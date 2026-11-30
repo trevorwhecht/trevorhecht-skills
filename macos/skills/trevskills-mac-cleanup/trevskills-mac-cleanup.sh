@@ -771,10 +771,12 @@ for repo in repos:
         continue
     # Paths git knows as worktrees. When git cannot list them, known is None and
     # every dir keeps the git remove path, never the Trash.
-    wl = subprocess.run(["git", "-C", repo, "worktree", "list", "--porcelain"], capture_output=True, text=True)
+    # -z ends each field with NUL, so a path holding a tab, quote or newline is
+    # read whole instead of being split by the line-based output.
+    wl = subprocess.run(["git", "-C", repo, "worktree", "list", "--porcelain", "-z"], capture_output=True)
     known = None
     if wl.returncode == 0:
-        known = {os.path.realpath(l[len("worktree "):]) for l in wl.stdout.splitlines() if l.startswith("worktree ")}
+        known = {os.path.realpath(os.fsdecode(f[len(b"worktree "):])) for f in wl.stdout.split(b"\0") if f.startswith(b"worktree ")}
     for job in jobs:
         if not isinstance(job, dict) or job.get("stage") not in ("done", "aborted"):
             continue
