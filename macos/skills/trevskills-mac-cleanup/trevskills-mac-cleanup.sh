@@ -733,12 +733,14 @@ do_report() {
 # Reads the scrum registry (same file board.projects() reads) and lists
 # <repo>/.claude/worktrees/scrum-<id> and scrum-<id>-base for jobs whose
 # board stage is done or aborted. --apply runs `git worktree remove --force` and `git branch -d`
-# (never -D, so an unmerged branch is kept). Anything unreadable is skipped
-# with a note, never treated as stale.
+# (never -D, so an unmerged branch is kept). A dir `git worktree list` does not
+# know (leftover test-results, a .git pointing at a pre-move repo path) is moved
+# to ~/.Trash instead, since git remove fails on it with "is not a working tree".
+# Anything unreadable is skipped with a note, never treated as stale.
 stale_worktrees() {
   local apply=0; [[ "${1:-}" == "--apply" ]] && apply=1
   python3 - "$apply" <<'PY'
-import json, os, subprocess, sys
+import json, os, shutil, subprocess, sys, time
 apply = sys.argv[1] == "1"
 print(">>> APPLY — removing stale scrum worktrees" if apply else ">>> DRY RUN — nothing will be removed (add --apply)")
 reg = os.environ.get("SCRUM_REGISTRY") or os.path.expanduser("~/.claude/trevskills-scrum/projects.json")
@@ -767,6 +769,12 @@ for repo in repos:
     except (OSError, ValueError, KeyError, TypeError) as e:
         print(f"   note: {board} unreadable or malformed ({e}); skipped")
         continue
+    # Paths git knows as worktrees. When git cannot list them, known is None and
+    # every dir keeps the git remove path, never the Trash.
+    wl = subprocess.run(["git", "-C", repo, "worktree", "list", "--porcelain"], capture_output=True, text=True)
+    known = None
+    if wl.returncode == 0:
+        known = {os.path.realpath(l[len("worktree "):]) for l in wl.stdout.splitlines() if l.startswith("worktree ")}
     for job in jobs:
         if not isinstance(job, dict) or job.get("stage") not in ("done", "aborted"):
             continue
@@ -787,21 +795,41 @@ for repo in repos:
             size = size[0] if size else "?"
             total_kb += kb; n += 1
             line = f"   {size:>6}  {repo}  {name}  [{job['stage']}]"
+            unknown = known is not None and os.path.realpath(path) not in known
             if not apply:
-                print("   would remove" + line[2:])
+                if unknown:
+                    print("   would move to ~/.Trash" + line[2:] + " (git does not list it as a worktree)")
+                else:
+                    print("   would remove" + line[2:])
                 continue
-            r = subprocess.run(["git", "-C", repo, "worktree", "remove", "--force", path], capture_output=True, text=True)
-            if r.returncode != 0:
-                print(f"   FAILED remove{line[2:]}: {(r.stderr.strip() or 'git refused').splitlines()[0]}")
-                continue
-            if branch is None:
-                print(f"   removed{line[2:]}")
-                continue
-            b = subprocess.run(["git", "-C", repo, "branch", "-d", branch], capture_output=True, text=True)
-            if b.returncode == 0:
-                print(f"   removed{line[2:]}; branch {branch} deleted")
+            if unknown:
+                trash = os.path.expanduser("~/.Trash")
+                dest = os.path.join(trash, name)
+                if os.path.lexists(dest):
+                    dest = os.path.join(trash, f"{name} {time.strftime('%Y%m%d-%H%M%S')}-{os.getpid()}")
+                try:
+                    os.makedirs(trash, exist_ok=True)
+                    shutil.move(path, dest)
+                except OSError as e:
+                    print(f"   FAILED move to ~/.Trash{line[2:]}: {e}")
+                    continue
+                done = f"   moved to ~/.Trash{line[2:]} (git does not list it as a worktree)"
             else:
-                print(f"   removed{line[2:]}; branch {branch} kept as unmerged ({(b.stderr.strip() or 'git refused').splitlines()[0]})")
+                r = subprocess.run(["git", "-C", repo, "worktree", "remove", "--force", path], capture_output=True, text=True)
+                if r.returncode != 0:
+                    print(f"   FAILED remove{line[2:]}: {(r.stderr.strip() or 'git refused').splitlines()[0]}")
+                    continue
+                done = f"   removed{line[2:]}"
+            if branch is None:
+                print(done)
+                continue
+            b = subprocess.run(["git", "-C", repo, "branch", "-d", "--", branch], capture_output=True, text=True)
+            if b.returncode == 0:
+                print(f"{done}; branch {branch} deleted")
+            elif "not found" in b.stderr:
+                print(done)
+            else:
+                print(f"{done}; branch {branch} kept as unmerged ({(b.stderr.strip() or 'git refused').splitlines()[0]})")
 print(f"\n   {n} stale worktree(s), ~{total_kb / 1024:.1f} MB total")
 PY
 }
