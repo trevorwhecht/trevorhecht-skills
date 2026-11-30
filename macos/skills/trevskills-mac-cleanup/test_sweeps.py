@@ -133,6 +133,62 @@ class Sweeps(unittest.TestCase):
                                      env=env, capture_output=True, text=True).stdout
             self.assertNotIn("scrum-1-done-base", wt_list)
 
+    def test_worktrees_dir_git_does_not_list_goes_to_trash(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            env = env_for(t, t / "projects.json")
+            repo = make_repo(t, env, [
+                {"id": "5-done", "stage": "done"},
+                {"id": "6-aborted", "stage": "aborted"},
+                {"id": "7-build", "stage": "build"},
+            ])
+            (t / "projects.json").write_text(json.dumps([str(repo)]))
+            wt_root = repo / ".claude" / "worktrees"
+            # Only test-results left behind; git never knew it or has forgotten it.
+            orphan = wt_root / "scrum-5-done"
+            (orphan / "test-results").mkdir(parents=True)
+            (orphan / "test-results" / "r.txt").write_text("r\n")
+            # A .git pointer at a pre-move repo path that no longer exists.
+            moved = wt_root / "scrum-6-aborted"
+            moved.mkdir()
+            (moved / ".git").write_text("gitdir: /nonexistent/old/repo/.git/worktrees/scrum-6-aborted\n")
+            live = wt_root / "scrum-7-build"
+            live.mkdir()
+            known = add_wt(env, repo, "scrum-5-done-base")
+            dry = run(env, "worktrees")
+            trash_lines = [l for l in dry.splitlines() if "would move to ~/.Trash" in l]
+            self.assertEqual(len(trash_lines), 2)
+            self.assertIn("  scrum-5-done  [done]", trash_lines[0] + trash_lines[1])
+            self.assertIn("  scrum-6-aborted  [aborted]", trash_lines[0] + trash_lines[1])
+            for l in trash_lines:
+                self.assertIn("git does not list it as a worktree", l)
+            self.assertEqual([l.split()[-2] for l in listed(dry)], ["scrum-5-done-base"])
+            self.assertTrue(orphan.is_dir() and moved.is_dir())
+            out = run(env, "worktrees", "--apply")
+            self.assertNotIn("FAILED", out)
+            self.assertNotIn("is not a working tree", out)
+            self.assertFalse(orphan.exists())
+            self.assertFalse(moved.exists())
+            self.assertFalse(known.exists())
+            self.assertTrue(live.is_dir())
+            trash = t / ".Trash"
+            self.assertEqual((trash / "scrum-5-done" / "test-results" / "r.txt").read_text(), "r\n")
+            self.assertTrue((trash / "scrum-6-aborted" / ".git").is_file())
+            moved_line = next(l for l in out.splitlines() if "scrum-5-done " in l)
+            self.assertIn("moved to ~/.Trash", moved_line)
+            self.assertIn("git does not list it as a worktree", moved_line)
+            self.assertNotIn("kept as unmerged", moved_line)  # its branch never existed
+            base_line = next(l for l in out.splitlines() if "scrum-5-done-base" in l)
+            self.assertIn("removed", base_line)
+            self.assertNotIn("Trash", base_line)
+            # A second run finds nothing left, and a same-name dir in the Trash is not overwritten.
+            self.assertIn("0 stale worktree(s)", run(env, "worktrees", "--apply"))
+            (orphan / "x").mkdir(parents=True)
+            run(env, "worktrees", "--apply")
+            self.assertFalse(orphan.exists())
+            self.assertTrue((trash / "scrum-5-done" / "test-results").is_dir())
+            self.assertEqual(len([p for p in trash.iterdir() if p.name.startswith("scrum-5-done")]), 2)
+
     def test_worktrees_bad_registry_or_board_skipped(self):
         with tempfile.TemporaryDirectory() as tmp:
             t = Path(tmp)
