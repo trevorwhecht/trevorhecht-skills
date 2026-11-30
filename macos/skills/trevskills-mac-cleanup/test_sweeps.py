@@ -98,6 +98,19 @@ class Sweeps(unittest.TestCase):
             for p in wts:
                 self.assertTrue(p.is_dir(), p)
 
+    def test_worktrees_repo_path_with_tab_quote_newline_not_misread_as_unlisted(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp) / 'odd\t"dir\nname'
+            t.mkdir()
+            env = env_for(t, t / "projects.json")
+            repo = make_repo(t, env, [{"id": "1-done", "stage": "done"}])
+            (t / "projects.json").write_text(json.dumps([str(repo)]))
+            add_wt(env, repo, "scrum-1-done", "scrum/1-done")
+            out = run(env, "worktrees")
+            self.assertNotIn("would move to ~/.Trash", out)
+            self.assertIn("would remove", out)
+            self.assertIn("1 stale worktree(s)", out)
+
     def test_worktrees_apply_removes_and_keeps_unmerged(self):
         with tempfile.TemporaryDirectory() as tmp:
             t = Path(tmp)
