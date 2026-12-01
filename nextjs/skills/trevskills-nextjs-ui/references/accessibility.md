@@ -47,6 +47,9 @@ Keep transitions fast and purposeful. Decorative-only animation is noise.
 - **Rubber band (WWDC):** dragging past an edge resists in proportion to the distance, never a hard wall.
 - **Follow the finger (WWDC):** a dragged element tracks the pointer one to one while held, with no easing lag.
 - **Same motion in and out (WWDC):** an element leaves along the path it came in on, and a dismiss gesture matches the open one.
+- **Origin-aware:** a popover or menu scales from the control that opened it (set `transform-origin` to that edge), never from its own centre.
+- **Stagger:** list items enter about 30 to 50 ms apart, and the whole stagger stays inside the 400 ms ceiling above.
+- **Shared element:** when a card opens into a detail view, the same image or title moves between the two (a shared-element transition) instead of a cut; it follows the duration, property and reduced-motion rules above.
 
 ```tsx
 // ✓ — performant, respects reduced motion

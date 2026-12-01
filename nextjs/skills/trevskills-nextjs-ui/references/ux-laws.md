@@ -9,3 +9,6 @@ Design checks for a new screen. Where a UB rule already sets the floor, it is ci
 - **Postel:** accept messy input such as phone formats, spaces and case, and store it clean.
 - **Jakob:** work like the sites people already know, for example the logo at top left goes home.
 - **Frequency of use:** the most used action is the nearest and largest.
+- **Optimistic update:** show the result at once and send the save in the background; if the server refuses, roll back and show an error message (UB-47 still applies to the wait).
+- **Progressive disclosure:** rare options sit behind a "More" control, so the common path stays short; this does not conflict with Hick, which counts the choices shown at once.
+- **Layout shift:** reserve space for images and late content (a fixed size or aspect ratio, a skeleton), so nothing jumps while the page loads.

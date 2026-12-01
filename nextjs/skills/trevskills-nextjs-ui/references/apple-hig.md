@@ -21,3 +21,16 @@ Source: Jesse Rurka's Apple design reel (https://www.instagram.com/reel/DeW9hxyA
 - **Concentric corners:** a rounded element inside a rounded container uses the container radius minus the padding between them.
 - **Depth:** layers (a sheet over a page, a menu over a row) get a soft shadow or a dimmed backdrop so the order of layers is clear.
 - **Plain labels:** a button names its result in a verb ("Save changes"); no jargon, no all caps.
+
+## Type and Colour Polish
+
+Web rules for finishing type and colour. Body text stays at 16 px or more (Body text above).
+
+- **Line length:** a block of body text is about 65 characters wide (`max-w-prose` or `max-w-[65ch]`), never full width on a wide screen; the text size stays 16 px or more.
+- **Widows and orphans:** no single word alone on the last line; use `text-pretty` on paragraphs and `text-balance` on headings.
+- **Optical centring:** an icon or play triangle that looks off-centre when mathematically centred is nudged by eye until it looks centred.
+- **Tinted neutrals:** greys carry a hint of the brand hue, never pure grey, and still meet the 4.5:1 contrast above.
+- **OKLCH:** generate palettes and tints in OKLCH so steps look evenly bright; store the result as theme variables.
+- **Tabular numbers:** figures that change or line up (a price, a count, a timer) use `tabular-nums`, so the width does not jitter.
+- **Tracking and leading:** large headings get slightly tighter tracking and tighter leading; small caption text gets slightly looser tracking; body line height stays 1.4 to 1.5.
+- **Empty state:** a screen or list with no data says what it is for and offers one next action (a button), never a blank area; persistent chrome stays in `layout.tsx` (Skeleton Loaders section).
