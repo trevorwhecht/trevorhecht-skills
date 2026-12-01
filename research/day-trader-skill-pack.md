@@ -9,7 +9,7 @@ and is any of it worth adopting or copying into this repo, which has no investin
   `2026-12-01-DffbVTVvU02` (on-screen text plus speech). It is a promo. Every claim in the next section is the
   transcript's claim, unverified.
 - **The repo.** The transcript's on-screen link is garbled, and `feature.md` spells the owner one way
-  (`github.com/jakeschincarol/day-trader-skill`). That exact spelling does **not** resolve: `github.com` returned 404
+  (a `github.com/<owner>/day-trader-skill` link). That exact spelling does **not** resolve: `github.com` returned 404
   on 2026-12-01. A repository search for the name `day-trader-skill` found one repo whose name matches and whose
   description matches the video, under an owner spelled with extra letters. It resolves, is public and is MIT
   licensed. It was read only through the public GitHub API and raw file URLs (README, file tree, the broker
