@@ -410,7 +410,7 @@ Use it to build an **empty** database when the repo's migration folders cannot r
 
 ### B1 — Make `prisma/migrations/0_init/` (once)
 
-If `0_init/` is already on the default branch (`git ls-tree --name-only origin/HEAD prisma/migrations/ | grep -x 0_init`, or on `$BASE`), **reuse it as it is and never regenerate it**; go to B2. Otherwise make it from a clean checkout of the default branch:
+If `0_init/` is already on the default branch (`git cat-file -e origin/HEAD:prisma/migrations/0_init/migration.sql`, or the same on `$BASE`; exit 0 means it is there), **reuse it as it is and never regenerate it**; go to B2. Otherwise make it from a clean checkout of the default branch:
 
 1. Make the schema SQL. It reads only the schema file and touches no database:
    ```bash
