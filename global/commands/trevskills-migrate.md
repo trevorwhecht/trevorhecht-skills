@@ -456,11 +456,15 @@ Each command runs from the repo root, one at a time. A stop means: report and as
 
 ### B3 — Commit `0_init`
 
-After the dev pass, run `/trevskills-commitpush` so `0_init` lands on the default branch. This happens before any prod step: prod applies the committed folder, not a regenerated one. If B1 reused a committed `0_init`, there is nothing to commit.
+After the dev pass, commit `0_init` before any prod step: prod applies the committed folder, not a regenerated one. If B1 reused a committed `0_init`, there is nothing to commit.
+
+- **Scrum-registered repo.** Commit `0_init` on the lilguy job branch in the job worktree, never on main: gitguard refuses any commit on main there. `0_init` then reaches the default branch when the job merges.
+- **Repo that is not scrum-registered.** Run `/trevskills-commitpush` so `0_init` lands on the default branch.
 
 ### B4 — Prod (`baseline env=prod`)
 
-- **Gate.** Only after a dev pass of the **same** `0_init` in the **same session** (B2 passed, B3 done). Otherwise STOP.
+- **Gate.** Only after a dev pass of the **same** `0_init` in the **same session** (B2 passed on dev for the same `0_init`) and `0_init` is committed on the job branch (scrum repo) or on the default branch (other repos). Otherwise STOP.
+- **Scrum repo: order.** Run B4 on prod from the job worktree **before Merge**, using the worktree's `.env.prod` symlink (passed to Prisma only, never read). Merge's Migrate then finds dev and prod both up to date. If prod is not baselined first, Merge's Step 8.4 `migrate deploy` would run on the still-empty prod, replay the old folders and fail.
 - **`.env.prod`.** Trevor writes it with the direct connection string. This command never reads, cats, lists or greps `.env.prod`, and only passes it to Prisma as `-e .env.prod`. If Prisma refuses the URL's `sslmode`, tell Trevor; do not open the file.
 - Run B2 steps 2 to 7 with `-e .env.prod` in place of `-e .env.local`. The host printed by `migrate status` must be the prod host on its **direct** port. STOP on the pooler port `6432`, on `:3001`, or on any host that belongs to another repo's database. A Prisma CLI command never gets a pooled URL.
 - The same fallback order, stops and verify checks apply. Report the result in Step 9's format.
