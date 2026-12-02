@@ -344,7 +344,7 @@ you stop, print that sha on its own line as `prod-approval-sha: <sha>`.
 **8.3 — Before counts (read-only).** Row counts on every table the migration touches, plus a
 column/index existence check for what it adds.
 
-**8.4 — Deploy.** `npx dotenv -e .env.prod -- npx prisma migrate deploy`. It applies each pending
+**8.4 — Deploy.** For merged-in folders where `0_init` is pending on a database that already has the `replaces.txt` folders applied, first do the `0_init` recording step of "Apply merged-in folders" with the prod prefix, only after the dev pass. `npx dotenv -e .env.prod -- npx prisma migrate deploy`. It applies each pending
 migration in its own transaction and records it. Nothing else touches production: never
 `migrate dev` or `db push`, and none of the forbidden flags listed at the top of this file.
 
@@ -396,9 +396,11 @@ If any unapplied folder is not in that list, the Step 0c stop stands. Otherwise:
 
 1. **Only additions.** `git diff --name-status --diff-filter=MDR $BASE...HEAD -- prisma/migrations` must print nothing. A folder edited, deleted or renamed is a STOP: databases already recorded its old checksum.
 2. **Danger scan.** Read every new `migration.sql` in full and run the Step 4 scan on it, with the dev row counts for anything flagged. Also compare its tables with the tables this repo's own folders changed since the last merge (the Step 6b same-tables check). A conflict is a STOP for Trevor's decision.
-3. **Apply on dev.** Confirm the Step 0a target guard, then `npx prisma migrate deploy` (with the Step 0b prefix). Never `migrate dev`, and never make a copy of the folders with Step 3.
-4. **Checks.** `migrate status` says up to date; the drift diff and the Step 6.4 `migrate diff --exit-code` must exit `0`. If the merge changed `schema.prisma` beyond what the new folders do, that remainder is a new migration made by Step 3 on its own.
-5. Continue at Step 7. Step 8.1 accepts these folders as "migrations you can name and have read".
+3. **Gates for merged-in folders.** Step 5 does not apply: no `down.sql` is generated for folders this branch did not write, and the report says the rollback is the folder author's. Step 6.1 to 6.3 do not apply: `migrate deploy` replaces them. The Step 6 `prisma validate`, `npx tsc --noEmit` and test run do apply, and run before Step 7.
+4. **Existing database and `0_init`.** When `0_init` is among the unapplied folders and `0_init/replaces.txt` names folders already applied on this database, `migrate deploy` would run `0_init` SQL on tables that already exist. Instead, record it without running SQL. First confirm the Step 0a target guard; STOP if it was not confirmed. Then run `migrate status` (with the Step 0b prefix) and STOP unless every name in `replaces.txt` shows as applied. Then run `npx prisma migrate resolve --applied 0_init` (with the Step 0b prefix). This is dev only in Steps 0 to 7; Step 8.4 reuses this step with the prod prefix.
+5. **Apply on dev.** Confirm the Step 0a target guard, then `npx prisma migrate deploy` (with the Step 0b prefix). Never `migrate dev`, and never make a copy of the folders with Step 3.
+6. **Checks.** `migrate status` says up to date; the drift diff and the Step 6.4 `migrate diff --exit-code` must exit `0`. If the merge changed `schema.prisma` beyond what the new folders do, that remainder is a new migration made by Step 3 on its own.
+7. Continue at Step 7. Step 8.1 accepts these folders as "migrations you can name and have read".
 
 ---
 
