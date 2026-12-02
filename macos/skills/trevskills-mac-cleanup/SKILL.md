@@ -57,7 +57,7 @@ The report persists free-space + timestamp to `~/.mac-cleanup/last-run`, so each
 | `./trevskills-mac-cleanup.sh clean system-caches --apply` | Aggressive: sweep remaining `~/Library/Caches`. |
 | `./trevskills-mac-cleanup.sh assets scan` | List scoped `Asset` export files + size. |
 | `./trevskills-mac-cleanup.sh assets trash --apply` | Move those to Trash. |
-| `./trevskills-mac-cleanup.sh clean build-caches --apply` | Delete Next.js/Turbo `.next`/`.turbo` build caches under `~/Developer` (auto-rebuild). |
+| `./trevskills-mac-cleanup.sh clean build-caches --apply` | Delete Next.js/Turbo `.next`/`.next-*` (e2e worker caches)/`.turbo` build caches under `~/Developer` (auto-rebuild). |
 | `./trevskills-mac-cleanup.sh snapshots` | Thin Time Machine local snapshots (prompts for admin password — never stored). |
 | `./trevskills-mac-cleanup.sh audit [security\|malware\|extensions\|systemdata\|space\|orphans\|unusedapps\|largefiles\|storage\|all]` | Read-only deep audit. `storage` = every disk-space check. |
 | `./trevskills-mac-cleanup.sh audit space` | Biggest folders in home, Library, Application Support, Containers, /Applications, Homebrew. |

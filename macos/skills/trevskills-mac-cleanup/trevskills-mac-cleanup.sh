@@ -158,7 +158,7 @@ cat_system_caches() {
 }
 
 cat_build_caches() {
-  echo "== build-caches (Next.js/Turbo .next & .turbo — auto-rebuild, break nothing) =="
+  echo "== build-caches (Next.js/Turbo .next, .next-* & .turbo — auto-rebuild, break nothing) =="
   # These live under ~/Developer (a protected root), so purge_dir would skip them.
   # They are known-safe regenerable build output, so delete the dir directly.
   local d sz
@@ -166,7 +166,7 @@ cat_build_caches() {
     sz="$(human "$d")"
     if [[ "$APPLY" == "1" ]]; then rm -rf "$d" && printf '   [freed ~%s] %s\n' "${sz:-0}" "$d"
     else printf '   [would free ~%s] %s\n' "${sz:-0}" "$d"; fi
-  done < <(find "${HOME_DIR}/Developer" -type d \( -name ".next" -o -name ".turbo" \) -prune 2>/dev/null)
+  done < <(find "${HOME_DIR}/Developer" -type d \( -name ".next" -o -name ".next-*" -o -name ".turbo" \) -prune 2>/dev/null)
 }
 
 do_scan() {
