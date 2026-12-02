@@ -35,6 +35,7 @@ Read-only. Do not skip; the rest of the command depends on knowing the real setu
 
 - `git status` and `git diff -- prisma/schema.prisma` — see exactly what schema change is being migrated. If `schema.prisma` has no changes and there are no unapplied migration folders, say so and stop.
 - `npx prisma migrate status` — confirm the dev database has no failed migration and nothing unapplied. If there is a failed migration, STOP and report it. Drift is resolved by conversation with Trevor, never by resetting.
+- If `migrate status` shows an empty database whose folders cannot replay (P3006), or the caller asked for `baseline`, use the Baseline mode section below instead of this list. If it shows unapplied folders and every one was added by this branch, use "Apply merged-in folders" below.
 - `npx prisma validate` — the schema must be valid before anything else happens.
 - **Drift baseline.** Before this change, dev must already match the schema it started from. Otherwise Step 3's diff mixes old drift into this migration, and Step 6.4 can never pass. Diff dev against the schema as it was **before** this change: the merge-base with the branch this work is based on. Use the branch the caller named (`/trevskills-scrum` passes `base=<its job's BASE>`, e.g. `origin/finalchanges2`). Only when none was named, use `origin/HEAD` (run `git remote set-head origin -a` if it's missing). Never assume `main`: a feature branch based elsewhere would show that branch's whole schema history as drift.
   ```bash
@@ -83,6 +84,8 @@ Check the changed models against these before generating SQL. Report violations;
 - **Nothing is added that isn't needed** — no column "for later." Same YAGNI rule that applies to code, and a speculative column is far harder to remove than to add.
 
 ## Step 3 — Generate the migration WITHOUT applying it
+
+When the pending folders were merged in by this branch ("Apply merged-in folders" below), skip this step: never make a folder that copies their changes.
 
 **Do not use `prisma migrate dev --create-only`.** It builds a shadow database by replaying every
 folder in `prisma/migrations/`, and in onewitharts that replay fails (P3006). The drift-safe
@@ -321,6 +324,7 @@ and report the host from its `Datasource "db": ... at "<host>"` line. Never read
 `.env.prod` directly: the project denies reading it, and that denial parks headless jobs. The pending list must be exactly the
 migration(s) this run created, or migrations you can name and have read. A failed migration, or an
 unexpected pending one, is a STOP — report it.
+Folders merged in by this branch and read under "Apply merged-in folders" count as migrations you can name and have read.
 
 **8.2 — Destructive check.** For each pending `migration.sql` statement that is `DROP TABLE/COLUMN/SCHEMA`,
 `TRUNCATE`, `DELETE FROM`, or a column type change, run a read-only prod query. The statement is
@@ -377,3 +381,84 @@ One report at the end covering the whole run:
 is history — fix it forward with a new migration. The one exception is a **branch-only** folder that
 exists nowhere but your working branch and the dev database: that may be re-timestamped, or rolled
 back and redone, under Step 6b and nowhere else.
+
+---
+
+## Apply merged-in folders
+
+Use this when Step 0c would stop because dev has unapplied folders and **every** one of them is a folder this branch added. The list of folders the branch added:
+
+```bash
+git diff --name-only --diff-filter=A $BASE...HEAD -- prisma/migrations
+```
+
+If any unapplied folder is not in that list, the Step 0c stop stands. Otherwise:
+
+1. **Only additions.** `git diff --name-status --diff-filter=MDR $BASE...HEAD -- prisma/migrations` must print nothing. A folder edited, deleted or renamed is a STOP: databases already recorded its old checksum.
+2. **Danger scan.** Read every new `migration.sql` in full and run the Step 4 scan on it, with the dev row counts for anything flagged. Also compare its tables with the tables this repo's own folders changed since the last merge (the Step 6b same-tables check). A conflict is a STOP for Trevor's decision.
+3. **Apply on dev.** Confirm the Step 0a target guard, then `npx prisma migrate deploy` (with the Step 0b prefix). Never `migrate dev`, and never make a copy of the folders with Step 3.
+4. **Checks.** `migrate status` says up to date; the drift diff and the Step 6.4 `migrate diff --exit-code` must exit `0`. If the merge changed `schema.prisma` beyond what the new folders do, that remainder is a new migration made by Step 3 on its own.
+5. Continue at Step 7. Step 8.1 accepts these folders as "migrations you can name and have read".
+
+---
+
+## Baseline mode
+
+Invocations: `/trevskills-migrate baseline` (dev) and `/trevskills-migrate baseline env=prod` (prod).
+
+Use it to build an **empty** database when the repo's migration folders cannot replay (P3006), for example a database that has to be built from a schema that other databases reached partly outside the folders. Example: billmeez's `docs/architecture/database-baseline.md`. The same prime directive applies: this mode never destroys data. The forbidden operations listed at the top of this file and `db push` stay forbidden, and `migrate dev` stays out. When an empty check fails, the answer is to stop; clearing the database is Trevor's call, never this command's. Use the Step 0b Prisma prefix on every command below (shown as `npx dotenv -e .env.local --`; prod uses `-e .env.prod`).
+
+### B1 — Make `prisma/migrations/0_init/` (once)
+
+If `0_init/` is already on the default branch (`git ls-tree --name-only origin/HEAD prisma/migrations/ | grep -x 0_init`, or on `$BASE`), **reuse it as it is and never regenerate it**; go to B2. Otherwise make it from a clean checkout of the default branch:
+
+1. Make the schema SQL. It reads only the schema file and touches no database:
+   ```bash
+   mkdir prisma/migrations/0_init
+   npx prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script \
+     > prisma/migrations/0_init/migration.sql
+   ```
+2. **Scan every migration folder for raw SQL the schema cannot express**, and append what an empty database needs to `0_init/migration.sql`, each with a comment naming the folder it came from. There is no fixed list of kinds: read every `migration.sql` and judge each statement. Look for partial indexes (Prisma ignores them, so `migrate diff` never makes or checks them), `INSERT`s of rows the code needs, triggers, functions, extensions, views, policies and anything else the diff output lacks. Do not carry statements that leave nothing behind (one-shot `DO` blocks, a CHECK a later folder drops) or objects the schema already makes in the same form. An `UPDATE` or `DELETE` on a table that is empty in a new database carries nothing. List what you carried and what you left out, with the reason, in the report.
+3. Write `0_init/replaces.txt`, every other folder, one per line:
+   ```bash
+   find prisma/migrations -mindepth 1 -maxdepth 1 -type d ! -name 0_init -exec basename {} \; \
+     | LC_ALL=C sort > prisma/migrations/0_init/replaces.txt
+   ```
+4. Write `0_init/check.sql`, read-only. It raises an error naming what is missing for every object step 2 carried: the partial index in `pg_indexes` (`indexdef` has `WHERE`), the row by its key, the trigger, function or extension in its catalog. A raised error is a failed check; success prints "Script executed successfully".
+
+Prisma reads only `migration.sql`, so the extra files change nothing for it. `0_init` sorts before every timestamped folder and the Step 0c `grep -E '^[0-9]{14}_'` ignores it.
+
+### B2 — Dev (steps 1 to 7)
+
+Each command runs from the repo root, one at a time. A stop means: report and ask Trevor.
+
+1. **Target host.** If the dev database is a local container, run `docker info`; if it fails, start Docker (`open -ga Docker`) and poll `docker info` every 5 seconds for up to 2 minutes, then start the dev container. Print the host and port only (never the password) of the URL this run uses. It must be the dev host that `.env.local` names. STOP on `:3001` or on a prod host.
+2. **Target and history (read-only).** `migrate status`: the `Datasource "db"` host must be the same dev host. On an empty database it exits 1 and lists every folder as not yet applied; that is expected.
+3. **Empty check (read-only).** `npx prisma migrate diff --from-schema-datasource prisma/schema.prisma --to-empty --exit-code` must exit `0` (no tables). Exit `2` means something is there: STOP. Never reset the database.
+4. **Record the old folders as applied** (writes `_prisma_migrations` rows only, never tables):
+   ```bash
+   while read -r m <&3; do
+     out=$(npx dotenv -e .env.local -- npx prisma migrate resolve --applied "$m" </dev/null 2>&1)
+     if [ $? -ne 0 ] && ! grep -q P3008 <<<"$out"; then echo "$out"; echo "STOPPED at $m"; break; fi
+   done 3< prisma/migrations/0_init/replaces.txt
+   ```
+   `</dev/null` keeps `npx` from eating the loop's input. Only P3008 ("already recorded as applied") is skipped, so a re-run after a partial run is safe. Any other error stops the loop: report it.
+5. **Pending list (read-only).** `migrate status` again. The pending list must be exactly `0_init` plus any folder newer than the `0_init` commit. STOP if any name in `replaces.txt` is still pending.
+6. **Apply.** `npx prisma migrate deploy`. It applies `0_init` in one transaction and records it, then any newer folder. If it fails, nothing from `0_init` stays and the folder is marked failed: report the error, and run `migrate resolve --rolled-back 0_init` once the cause is fixed.
+7. **Verify (all three must pass).**
+   - `migrate status` says up to date and exits 0.
+   - The Step 6.4 `migrate diff --from-schema-datasource ... --to-schema-datamodel ... --exit-code` exits `0`.
+   - `npx prisma db execute --file prisma/migrations/0_init/check.sql --schema prisma/schema.prisma` prints "Script executed successfully"; a raised error is a STOP.
+
+**Fallback order.** If step 4 or 6 refuses to run against the empty database, use this order instead: (1) apply `0_init/migration.sql` with `db execute`, wrapped in `BEGIN;`/`COMMIT;` as Step 6.1 does; (2) `migrate resolve --applied 0_init`; (3) the step 4 loop; (4) `migrate deploy`. Then step 7.
+
+### B3 — Commit `0_init`
+
+After the dev pass, run `/trevskills-commitpush` so `0_init` lands on the default branch. This happens before any prod step: prod applies the committed folder, not a regenerated one. If B1 reused a committed `0_init`, there is nothing to commit.
+
+### B4 — Prod (`baseline env=prod`)
+
+- **Gate.** Only after a dev pass of the **same** `0_init` in the **same session** (B2 passed, B3 done). Otherwise STOP.
+- **`.env.prod`.** Trevor writes it with the direct connection string. This command never reads, cats, lists or greps `.env.prod`, and only passes it to Prisma as `-e .env.prod`. If Prisma refuses the URL's `sslmode`, tell Trevor; do not open the file.
+- Run B2 steps 2 to 7 with `-e .env.prod` in place of `-e .env.local`. The host printed by `migrate status` must be the prod host on its **direct** port. STOP on the pooler port `6432`, on `:3001`, or on any host that belongs to another repo's database. A Prisma CLI command never gets a pooled URL.
+- The same fallback order, stops and verify checks apply. Report the result in Step 9's format.
