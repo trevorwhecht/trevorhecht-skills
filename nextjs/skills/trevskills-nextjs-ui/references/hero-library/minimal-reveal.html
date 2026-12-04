@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Minimal reveal</title>
+<style>
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+:root{--brand:#4f46e5;--ink:#111827;--bg:#f8fafc;--on-brand:#fff}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+h1{font-size:max(1rem,min(clamp(1.75rem,6vw,4.25rem),9vh));line-height:1.05;letter-spacing:-.02em;font-weight:800}
+.sub{font-size:max(.75rem,min(clamp(.95rem,2vw,1.25rem),6vh));max-width:34ch;opacity:.85}
+.name{font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:min(.85rem,6vh)}
+.logo{width:min(56px,13vh);height:min(56px,13vh);display:grid;place-items:center;flex:none}
+.logo img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.logo b{width:100%;height:100%;border-radius:50%;background:var(--brand);color:var(--on-brand);display:grid;place-items:center;font-size:min(1.5rem,6.5vh)}
+.replay{position:fixed;right:12px;bottom:12px;z-index:10;min-width:44px;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:var(--ink);color:var(--bg);font:inherit;font-weight:600;cursor:pointer}
+.replay:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.framed .replay{display:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.stage{height:100%;display:grid;align-content:center;justify-items:start;gap:min(16px,3vh);padding:min(24px,4vh) clamp(20px,8vw,96px)}
+.row{display:flex;align-items:center;gap:14px}
+.mask{overflow:hidden;padding-bottom:.08em}
+.rule{height:2px;width:100%;max-width:520px;background:var(--brand);transform-origin:left}
+.play .rule{animation:line 1s cubic-bezier(.76,0,.24,1) backwards}
+.play .mask>*{animation:up .9s cubic-bezier(.2,.7,.2,1) backwards}
+.play .m1>*{animation-delay:.5s}.play .m2>*{animation-delay:.65s}.play .m3>*{animation-delay:.85s}
+@keyframes line{from{transform:scaleX(0)}}
+@keyframes up{from{transform:translateY(110%)}}
+</style>
+</head>
+<body>
+<main class="stage"><div class="row mask m1"><div class="row"><span class="logo" data-logo><img alt="" hidden><b aria-hidden="true"></b></span><span class="name" data-t="name"></span></div></div><div class="rule"></div><div class="mask m2"><h1 data-t="headline"></h1></div><div class="mask m3"><p class="sub" data-t="subline"></p></div></main>
+<button class="replay" type="button">&#8635; Replay</button>
+<script>
+
+(function(){
+var q=new URLSearchParams(location.search),r=document.documentElement;
+if(window.self!==window.top){r.classList.add('framed');}
+var D={name:'Your Shop',headline:'Make a first impression that lasts',subline:'A short line about what you do and who it is for.'};
+['brand','ink','bg'].forEach(function(k){var v=q.get(k);if(v&&/^#?[0-9a-f]{3,8}$/i.test(v)){r.style.setProperty('--'+k,(v.charAt(0)==='#'?'':'#')+v);}});
+var b=getComputedStyle(r).getPropertyValue('--brand').trim().replace('#','');
+if(b.length===3){b=b.replace(/./g,'$&$&');}
+var n=parseInt(b.slice(0,6),16),L=0;
+if(!isNaN(n)){L=(0.299*(n>>16)+0.587*((n>>8)&255)+0.114*(n&255))/255;}
+r.style.setProperty('--on-brand',L>0.6?'#111827':'#ffffff');
+document.querySelectorAll('[data-t]').forEach(function(e){var k=e.getAttribute('data-t');e.textContent=q.get(k)||D[k];});
+var logo=q.get('logo'),ok=logo&&/^data:image\/(png|jpe?g|gif|webp|svg\+xml);/i.test(logo);
+document.querySelectorAll('[data-logo]').forEach(function(e){
+var img=e.querySelector('img'),m=e.querySelector('b');
+m.textContent=(q.get('name')||D.name).trim().charAt(0).toUpperCase();
+if(ok){img.src = logo;img.hidden=false;m.hidden=true;}
+});
+function replay(){document.body.classList.remove('play');void document.body.offsetWidth;document.body.classList.add('play');if(window.onReplay){window.onReplay();}}
+window.replay=replay;
+document.querySelector('.replay').addEventListener('click',replay);
+window.addEventListener('message',function(e){if(e.data==='hero-replay'){replay();}});
+document.body.classList.add('play');
+})();
+</script>
+</body>
+</html>
