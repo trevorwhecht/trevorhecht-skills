@@ -56,6 +56,9 @@ Know who they are first. Look each number/handle/email up in Contacts (all sourc
 numbers: the Contacts name, else the business or order name from the thread, else `new number (…1234)` with the last
 four digits. A number saved in Contacts means they already know Trevor, so a draft never opens with an introduction.
 
+A person keeps the same number in the follow-up reply of that chat, so "3 send" still means the same row after drafts
+are redone.
+
 ## 4. Decide (Jev, not Claude)
 
 Every yes/no about the text itself follows the Jev rule in global CLAUDE.md: ask Jev, and use Claude only to write the
@@ -80,30 +83,32 @@ Then place each person:
 
 ## 5. Output
 
-Organized markdown tables, in this order. Every table has a **Source** column (`Text`, `Email`, `Insta`, or several
-joined with ` + `) and a last **Draft** column (rules in section 6). An empty table is the heading plus one line: `None.`
+Organized markdown tables, in this order. Every table starts with a **#** column, has a **Source** column (`Text`,
+`Email`, `Insta`, or several joined with ` + `), then **Do first** and a last **Draft** column (rules in section 6). Rows
+are numbered 1, 2, 3 … straight through all four tables in output order; the count never restarts per table, so Trevor
+can answer "3 send, 7 drop". An empty table is the heading plus one line: `None.`
 
 ### Order asks waiting
 Oldest first.
 
-| Name | Source | Waiting | Gist | Draft |
-|---|---|---|---|---|
+| # | Name | Source | Waiting | Gist | Do first | Draft |
+|---|---|---|---|---|---|---|
 
 ### Other replies waiting
 Oldest first.
 
-| Name | Source | Waiting | Gist | Draft |
-|---|---|---|---|---|
+| # | Name | Source | Waiting | Gist | Do first | Draft |
+|---|---|---|---|---|---|---|
 
 ### Stale, not resolved
 
-| Name | Source | Quiet for | Last message (who) | What's open | Draft |
-|---|---|---|---|---|---|
+| # | Name | Source | Quiet for | Last message (who) | What's open | Do first | Draft |
+|---|---|---|---|---|---|---|---|
 
 ### Maybe sorted by a call
 
-| Name | Source | Call date | Their last message | Draft |
-|---|---|---|---|---|
+| # | Name | Source | Call date | Their last message | Do first | Draft |
+|---|---|---|---|---|---|---|
 
 `Waiting` and `Quiet for` are durations since the last message (`3 h`, `2 d`, `3 wk`). `Gist` and `What's open` are
 one short line each.
@@ -115,8 +120,10 @@ voice, the OWA profile) for the channel they last used. One line per cell: a mul
 line with its greeting and sign-off kept. Stale rows get a short nudge; *Maybe sorted by a call* rows get a draft that
 answers their open item from their last message, as if the call never happened (no mention of the call, no "all good?").
 
-A step Trevor must do first goes in front in italics (e.g. *Update quote 311 first.*). An Instagram row whose last DM
-from them is over 24 h old starts with *Send in the Instagram app (past 24 h).* (the API rejects replies after 24 h).
+A step Trevor must do before sending (e.g. update quote 311, place the order) goes in the **Do first** column, empty
+when there is none. The Draft cell holds only the exact text to send, never italics or notes. An Instagram row whose
+last DM from them is over 24 h old gets `Send in the Instagram app (past 24 h).` in **Do first** (the API rejects
+replies after 24 h).
 
 The skill never sends anything. Trevor sends each draft himself.
 
@@ -124,9 +131,9 @@ The skill never sends anything. Trevor sends each draft himself.
 
 ```
 ### Order asks waiting
-| Name | Source | Waiting | Gist | Draft |
-|---|---|---|---|---|
-| Sam (Corner Café 🌀) | Text + Email | 2 d | 48 tote bags, wants a price by Friday | Hey Sam, 48 totes one color comes to ... Want me to send a mockup? |
+| # | Name | Source | Waiting | Gist | Do first | Draft |
+|---|---|---|---|---|---|---|
+| 1 | Sam (Corner Café 🌀) | Text + Email | 2 d | 48 tote bags, wants a price by Friday | Update quote 311 | Hey Sam, 48 totes one color comes to ... Want me to send a mockup? |
 
 ### Other replies waiting
 None.
