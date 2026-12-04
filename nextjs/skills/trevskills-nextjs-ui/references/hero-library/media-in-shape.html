@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Media in a shape</title>
+<style>
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+:root{--brand:#4f46e5;--ink:#111827;--bg:#f8fafc;--on-brand:#fff}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+h1{font-size:clamp(1.75rem,6vw,4.25rem);line-height:1.05;letter-spacing:-.02em;font-weight:800}
+.sub{font-size:clamp(.95rem,2vw,1.25rem);max-width:34ch;opacity:.85}
+.name{font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:.85rem}
+.logo{width:56px;height:56px;display:grid;place-items:center;flex:none}
+.logo img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.logo b{width:100%;height:100%;border-radius:50%;background:var(--brand);color:var(--on-brand);display:grid;place-items:center;font-size:1.5rem}
+.replay{position:fixed;right:12px;bottom:12px;z-index:10;min-width:44px;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:var(--ink);color:var(--bg);font:inherit;font-weight:600;cursor:pointer}
+.replay:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.stage{height:100%;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:clamp(12px,4vw,56px);padding:0 clamp(16px,6vw,80px)}
+.copy{display:grid;gap:14px;justify-items:start}
+.shape{position:relative;height:min(78vh,560px);overflow:hidden;clip-path:inset(0 round 999px 999px 24px 24px);background:linear-gradient(160deg,var(--brand),color-mix(in srgb,var(--brand) 45%,var(--ink)))}
+.shape img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.play .shape{animation:open 1.3s cubic-bezier(.76,0,.24,1) backwards}
+.play .shape img{animation:zoom 1.6s cubic-bezier(.2,.7,.2,1) backwards}
+.play .copy>*{animation:rise .8s cubic-bezier(.2,.7,.2,1) backwards}
+.play .copy>:nth-child(1){animation-delay:.6s}.play .copy>:nth-child(2){animation-delay:.7s}.play .copy>:nth-child(3){animation-delay:.85s}.play .copy>:nth-child(4){animation-delay:1s}
+@keyframes open{from{clip-path:inset(100% 0 0 0 round 999px 999px 24px 24px)}}
+@keyframes zoom{from{transform:scale(1.35)}}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}}
+@media (max-width:560px){.stage{grid-template-columns:1fr;align-content:center;gap:16px}.shape{height:38vh}}
+</style>
+</head>
+<body>
+<main class="stage"><div class="copy"><span class="logo" data-logo><img alt="" hidden><b aria-hidden="true"></b></span><span class="name" data-t="name"></span><h1 data-t="headline"></h1><p class="sub" data-t="subline"></p></div><div class="shape"><img id="pic" alt="" hidden></div></main>
+<button class="replay" type="button">&#8635; Replay</button>
+<script>
+(function(){var l=new URLSearchParams(location.search).get('logo');if(l&&/^data:image\//i.test(l)){var i=document.getElementById('pic');i.src = l;i.hidden=false;}})();
+(function(){
+var q=new URLSearchParams(location.search),r=document.documentElement;
+var D={name:'Your Shop',headline:'Make a first impression that lasts',subline:'A short line about what you do and who it is for.'};
+['brand','ink','bg'].forEach(function(k){var v=q.get(k);if(v&&/^#?[0-9a-f]{3,8}$/i.test(v)){r.style.setProperty('--'+k,(v.charAt(0)==='#'?'':'#')+v);}});
+var b=getComputedStyle(r).getPropertyValue('--brand').trim().replace('#','');
+if(b.length===3){b=b.replace(/./g,'$&$&');}
+var n=parseInt(b.slice(0,6),16),L=0;
+if(!isNaN(n)){L=(0.299*(n>>16)+0.587*((n>>8)&255)+0.114*(n&255))/255;}
+r.style.setProperty('--on-brand',L>0.6?'#111827':'#ffffff');
+document.querySelectorAll('[data-t]').forEach(function(e){var k=e.getAttribute('data-t');e.textContent=q.get(k)||D[k];});
+var logo=q.get('logo'),ok=logo&&/^data:image\/(png|jpe?g|gif|webp|svg\+xml);/i.test(logo);
+document.querySelectorAll('[data-logo]').forEach(function(e){
+var img=e.querySelector('img'),m=e.querySelector('b');
+m.textContent=(q.get('name')||D.name).trim().charAt(0).toUpperCase();
+if(ok){img.src = logo;img.hidden=false;m.hidden=true;}
+});
+function replay(){document.body.classList.remove('play');void document.body.offsetWidth;document.body.classList.add('play');if(window.onReplay){window.onReplay();}}
+window.replay=replay;
+document.querySelector('.replay').addEventListener('click',replay);
+window.addEventListener('message',function(e){if(e.data==='hero-replay'){replay();}});
+document.body.classList.add('play');
+})();
+</script>
+</body>
+</html>
