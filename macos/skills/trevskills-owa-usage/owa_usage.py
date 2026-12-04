@@ -20,7 +20,7 @@ PLAN_USD = 200
 WEIGHTS = {"input": 1, "output": 5, "cache_write": 1.25, "cache_read": 0.1}
 RESET_WEEKDAY = 2  # Wednesday
 RESET_HOUR = 11
-DEFAULT_OTHER = "user@users-MacBook-Air.local"
+DEFAULT_OTHER = ["user@users-MacBook-Air.local", "wesleecourtright@Weslee-Courtright.local"]
 LABEL = "com.trevskills.owa-usage"
 USAGE_FIELDS = {
     "input": "input_tokens",
@@ -121,13 +121,16 @@ def finish(totals):
     return totals
 
 
-def other_host():
-    return os.environ.get("OWA_USAGE_OTHER", DEFAULT_OTHER)
+def other_hosts():
+    """Other Macs: OWA_USAGE_OTHER (comma separated, empty = none) or DEFAULT_OTHER."""
+    env = os.environ.get("OWA_USAGE_OTHER")
+    if env is None:
+        return list(DEFAULT_OTHER)
+    return [h.strip() for h in env.split(",") if h.strip()]
 
 
-def other_mac(since, until):
-    """The other Mac's count dict, or None when it is unreachable."""
-    host = other_host()
+def other_mac(host, since, until):
+    """One other Mac's count dict, or None when it is unreachable."""
     if host.startswith("-"):
         return None
     cmd = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "--", host,
@@ -163,23 +166,28 @@ def fmt_pct(x):
 def cmd_week(now):
     start, end = week_bounds(now)
     mine = count(start, end, True)["weighted"]
-    other = None
-    if other_host():
-        other = other_mac(start, end)
-    theirs = other["weighted"] if other else 0
-    total = mine + theirs
+    ups, down = [], []
+    for host in other_hosts():
+        got = other_mac(host, start, end)
+        if got:
+            ups.append((host, got["weighted"]))
+        else:
+            down.append(host)
+    total = mine + sum(w for _h, w in ups)
     sd = seven_day()
     print("OWA week {} -> {}".format(start.strftime("%a %Y-%m-%d %H:%M"), end.strftime("%a %Y-%m-%d %H:%M")))
     rows = [("this Mac ({})".format(socket.gethostname()), mine)]
-    if other:
-        rows.append(("other Mac ({})".format(other_host()), theirs))
+    for host, w in ups:
+        rows.append(("other Mac ({})".format(host), w))
     for label, w in rows:
         share = w / total if total else (1.0 if len(rows) == 1 else 0.0)
         pts = "{:.1f} pts".format(share * sd[0]) if sd else "- pts"
         print("{:<40} {:>16,} weighted  {:>6}  {:>9}  ${:.2f}".format(
             label, w, fmt_pct(share * 100), pts, PLAN_USD * share))
-    if other_host() and other is None:
+    if down:
         print("other Mac unreachable")
+        for host in down:
+            print("  down: {}".format(host))
     if sd and isinstance(sd[2], (int, float)):
         when = dt.datetime.fromtimestamp(sd[2]).strftime("%Y-%m-%d %H:%M")
         print("7d: {}% (as of {})".format(sd[0], when))
@@ -256,13 +264,14 @@ def recount(start, end, now, old):
     mine = count(start, end, True)["weighted"]
     pending = False
     other = 0
-    if other_host():
-        got = other_mac(start, end)
+    for host in other_hosts():
+        got = other_mac(host, start, end)
         if got is None:
             pending = True
-            other = old["other"] if old else None
         else:
-            other = got["weighted"]
+            other += got["weighted"]
+    if pending:
+        other = old["other"] if old else None
     pct = old["pct"] if old else "-"
     sd = seven_day()
     if sd and isinstance(sd[1], (int, float)) and abs(sd[1] - end.timestamp()) < 60:

@@ -167,6 +167,53 @@ class TestWeek(Base):
         self.assertEqual(self.run_cli("week", "--now", "2026-11-16T12:00").stdout.splitlines()[-1], "7d: unknown")
 
 
+    def test_two_other_macs(self):
+        self.seed()
+        self.usage(40, 1795028400)
+        third = self.tmp / "third"
+        third.mkdir()
+        self.write(third, "y.jsonl", rec("any", "m9", "r9", "2026-11-13T00:00:00Z", 1000))
+        homes = {"a@one": self.other, "b@two": third}
+        body = ("#!{py}\nimport os, subprocess, sys\na = sys.argv[1:]\nh = a[a.index('--') + 1]\n"
+                "homes = {homes!r}\n"
+                "if h not in homes: sys.exit(255)\n"
+                "sys.exit(subprocess.call([{py!r}] + a[a.index('python3') + 1:], env=dict(os.environ, HOME=homes[h])))\n"
+                ).format(py=PY, homes={k: str(v) for k, v in homes.items()})
+        ssh = self.bin / "ssh"
+        ssh.write_text(body)
+        ssh.chmod(0o755)
+        r = self.run_cli("week", "--now", "2026-11-16T12:00", other="a@one,b@two")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        lines = r.stdout.splitlines()
+        self.assertEqual(len([l for l in lines if l.startswith("other Mac (")]), 2, r.stdout)
+        mine = [l for l in lines if l.startswith("this Mac")][0]
+        for want in ("2,400 weighted", "60.0%", "$120.00"):
+            self.assertIn(want, mine)
+        self.assertIn("1,000 weighted", [l for l in lines if l.startswith("other Mac (b@two)")][0])
+        self.assertNotIn("unreachable", r.stdout)
+        r = self.run_cli("week", "--now", "2026-11-16T12:00", other="a@one,c@down")
+        lines = r.stdout.splitlines()
+        self.assertEqual(len([l for l in lines if l.startswith("other Mac (")]), 1, r.stdout)
+        self.assertIn("other Mac unreachable", lines)
+        self.assertIn("  down: c@down", lines)
+        self.assertNotIn("  down: a@one", lines)
+        # report: other column is the sum; pending when any is down, old value kept
+        self.assertEqual(self.run_cli("report", "--now", "2026-11-16T12:00", other="a@one,b@two").returncode, 0)
+        text = self.month_file("2026-11").read_text()
+        self.assertIn("| 2026-11-11 -> 2026-11-18 | 2,400 | 60.0% | 1,600 | 40.0% |", text)
+        self.assertIn("in progress |", text)
+        self.assertEqual(self.run_cli("report", "--now", "2026-11-16T12:00", other="a@one,c@down").returncode, 0)
+        text = self.month_file("2026-11").read_text()
+        self.assertIn("| 2026-11-11 -> 2026-11-18 | 2,400 | 60.0% | 1,600 | 40.0% |", text)
+        self.assertIn("other Mac pending |", text)
+
+    def test_empty_override_means_no_other(self):
+        self.seed()
+        self.fake_ssh(True)
+        r = self.run_cli("week", "--now", "2026-11-16T12:00", other="")
+        self.assertFalse([l for l in r.stdout.splitlines() if l.startswith("other Mac")], r.stdout)
+
+
 W1_END = 1793818800  # 2026-11-04 11:00 PST
 W2_END = 1794423600  # 2026-11-11 11:00 PST
 
