@@ -20,7 +20,8 @@ PLAN_USD = 200
 WEIGHTS = {"input": 1, "output": 5, "cache_write": 1.25, "cache_read": 0.1}
 RESET_WEEKDAY = 2  # Wednesday
 RESET_HOUR = 11
-DEFAULT_OTHER = ["user@users-MacBook-Air.local", "wesleecourtright@Weslee-Courtright.local"]
+# "weslee" is an ssh alias from ~/.ssh/config (no personal names in this public repo).
+DEFAULT_OTHER = ["user@users-MacBook-Air.local", "weslee"]
 LABEL = "com.trevskills.owa-usage"
 USAGE_FIELDS = {
     "input": "input_tokens",
