@@ -498,15 +498,32 @@ proc_reset() {
   fi
 }
 
+# vm_app <pid>: the app behind a com.apple.Virtualization.VirtualMachine process, read from its open files.
+# Prints "<display name>|<used_by term>" or nothing. Claude desktop's term is "Claude desktop", never "Claude",
+# which nearly every SKILL.md names.
+vm_app() {
+  local f
+  while IFS= read -r f; do
+    case "$f" in
+      *com.docker.docker*|*/Docker.raw) echo "Docker Desktop|Docker"; return 0 ;;
+      *com.utmapp.UTM*|*.utm/*) echo "UTM|UTM"; return 0 ;;
+      */Application\ Support/Claude/*) echo "Claude desktop|Claude desktop"; return 0 ;;
+    esac
+  done < <(lsof -p "$1" -Fn 2>/dev/null | sed -n 's/^n//p')
+  return 0
+}
+
 # Biggest memory holder, called by mem_summary when swap is 2 GB or more.
 # `top -o mem` counts compressed + swapped pages; ps RSS hides them (2026-11-22:
 # an orphaned next-server showed RSS 49 MB while holding a 23 GB footprint).
 # Walks the parent chain up to launchd: an orphan is a process whose topmost
 # ancestor is no app bundle and no system binary, so nothing on screen owns it.
-# Sets MEM_HOG to "<name> (pid N, <mem>, orphan|started under <app>)".
-MEM_HOG=""
+# Sets MEM_HOG to "<name> (pid N, <mem>, orphan|started under <app>|VM of <app>)".
+# A Virtualization VM whose app (vm_app) is USED BY scrum or a skill (deep-audit.sh used_by) is no stop
+# target: MEM_HOG stays empty and MEM_VM_NOTE holds the plan line to restart that app when idle.
+MEM_HOG=""; MEM_VM_NOTE=""
 mem_hog() {
-  local pid mem name ppid comm cur top_comm="" depth=0 owner live="" cwd etime secs
+  local pid mem name ppid comm cur top_comm="" depth=0 owner live="" cwd etime secs app="" app_name used
   read -r pid mem < <(top -l 1 -o mem -n 1 -stats pid,mem 2>/dev/null | \
     awk 'f && NF {print $1, $NF; exit} $1=="PID" {f=1}')
   [[ "${pid:-}" =~ ^[0-9]+$ ]] || return 0
@@ -536,6 +553,17 @@ mem_hog() {
     printf '  It is live work (%s): let it finish; not a stop target.\n' "$live"
     return 0
   fi
+  [[ "$name" == "com.apple.Virtualization.VirtualMachine" ]] && app="$(vm_app "$pid")"
+  if [[ -n "$app" ]]; then
+    app_name="${app%%|*}"
+    used="$("$(dirname "$0")/deep-audit.sh" usedby "${app#*|}" 2>/dev/null)"
+    if [[ -n "$used" ]]; then
+      printf "  It is %s's VM, %s: not a stop target.\n" "$app_name" "$used"
+      MEM_VM_NOTE="RESTART $app_name when idle: its VM (pid $pid, $mem) likely holds the swap."
+      return 0
+    fi
+    printf "  It is %s's VM; no scrum project or skill uses %s.\n" "$app_name" "$app_name"
+  fi
   if [[ "$top_comm" == *.app/* ]] || [[ "$top_comm" =~ ^/(System|usr|sbin|Library/Apple)/ ]]; then
     owner="${top_comm##*/}"
     printf '  Started under %s: quit it there, or kill %s.\n' "$owner" "$pid"
@@ -545,11 +573,12 @@ mem_hog() {
     echo "  so nothing will ever stop it."
     MEM_HOG="$name (pid $pid, $mem, orphan)"
   fi
+  [[ -n "$app" ]] && MEM_HOG="$name (pid $pid, $mem, VM of $app_name)"
   printf '  >>> STOP IT FIRST: kill %s, then check swap again before restarting.\n' "$pid"
 }
 
 # Shared memory/uptime summary — used by `processes` and the run `report`.
-# Sets globals MEM_UP_DAYS / MEM_SWAP_MB / MEM_RESTART / MEM_HOG so callers can reuse the numbers.
+# Sets globals MEM_UP_DAYS / MEM_SWAP_MB / MEM_RESTART / MEM_HOG / MEM_VM_NOTE so callers can reuse the numbers.
 MEM_UP_DAYS=0; MEM_SWAP_MB=0
 mem_summary() {
   local comp_mb wired_mb swap_int
@@ -560,7 +589,7 @@ mem_summary() {
   wired_mb=$(vm_stat | awk '/Pages wired down/{gsub(/[^0-9]/,"",$NF); printf "%d", $NF*16384/1048576}')
   printf '  Uptime: %s day(s)   Swap used: %s MB   Compressed RAM: %s MB   Wired: %s MB\n' \
     "$MEM_UP_DAYS" "${MEM_SWAP_MB:-?}" "${comp_mb:-?}" "${wired_mb:-?}"
-  swap_int=$(printf '%.0f' "${MEM_SWAP_MB:-0}"); MEM_RESTART=0; MEM_HOG=""
+  swap_int=$(printf '%.0f' "${MEM_SWAP_MB:-0}"); MEM_RESTART=0; MEM_HOG=""; MEM_VM_NOTE=""
   [[ "$swap_int" -ge 2048 ]] && mem_hog
   if [[ "$MEM_UP_DAYS" -ge 7 ]] || { [[ "$swap_int" -ge 2048 ]] && [[ "$MEM_UP_DAYS" -ge 1 ]]; }; then
     MEM_RESTART=1
@@ -715,6 +744,7 @@ do_report() {
   printf '  • Run this cleanup: %s\n' "$rec_freq"
   printf '    %s\n' "$rec_note"
   [[ -n "$MEM_HOG" ]] && printf '  • STOP FIRST: %s. It likely holds the swap; restart only if swap stays high after.\n' "$MEM_HOG"
+  [[ -n "$MEM_VM_NOTE" ]] && printf '  • %s\n' "$MEM_VM_NOTE"
   if [[ "$MEM_RESTART" -eq 1 ]]; then
     printf '  • RESTART NOW-ISH: %s days uptime, %s MB swap. Reboot weekly — it clears swap + the memory compressor, the biggest speed win.\n' "$MEM_UP_DAYS" "$MEM_SWAP_MB"
   else
