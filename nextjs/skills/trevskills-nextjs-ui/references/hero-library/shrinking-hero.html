@@ -10,23 +10,29 @@
 :root{--brand:#4f46e5;--ink:#111827;--bg:#f8fafc;--on-brand:#fff}
 html,body{height:100%}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
-h1{font-size:clamp(1.75rem,6vw,4.25rem);line-height:1.05;letter-spacing:-.02em;font-weight:800}
-.sub{font-size:clamp(.95rem,2vw,1.25rem);max-width:34ch;opacity:.85}
-.name{font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:.85rem}
-.logo{width:56px;height:56px;display:grid;place-items:center;flex:none}
+h1{font-size:max(1rem,min(clamp(1.75rem,6vw,4.25rem),9vh));line-height:1.05;letter-spacing:-.02em;font-weight:800}
+.sub{font-size:max(.75rem,min(clamp(.95rem,2vw,1.25rem),6vh));max-width:34ch;opacity:.85}
+.name{font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:min(.85rem,6vh)}
+.logo{width:min(56px,13vh);height:min(56px,13vh);display:grid;place-items:center;flex:none}
 .logo img{max-width:100%;max-height:100%;object-fit:contain;display:block}
-.logo b{width:100%;height:100%;border-radius:50%;background:var(--brand);color:var(--on-brand);display:grid;place-items:center;font-size:1.5rem}
+.logo b{width:100%;height:100%;border-radius:50%;background:var(--brand);color:var(--on-brand);display:grid;place-items:center;font-size:min(1.5rem,6.5vh)}
 .replay{position:fixed;right:12px;bottom:12px;z-index:10;min-width:44px;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:var(--ink);color:var(--bg);font:inherit;font-weight:600;cursor:pointer}
 .replay:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.framed .replay{display:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 body{overflow:auto}
+/* end card insets (top, sides, bottom); the copy sits inside the card from the start, the subline in the strip below it */
+:root{--it:16%;--ix:24%;--ib:26%}
+@media (max-width:600px){:root{--ix:7%}}
+@media (max-height:480px){:root{--it:7%;--ix:8%;--ib:27%}}
 .track{height:230vh}
 .stage{position:sticky;top:0;height:100vh;overflow:hidden}
-.media{position:absolute;inset:0;background:linear-gradient(160deg,var(--brand),color-mix(in srgb,var(--brand) 50%,var(--ink)));display:grid;place-items:center;text-align:center;color:var(--on-brand);clip-path:inset(0 round 0)}
-.copy{display:grid;gap:14px;justify-items:center;padding:24px}
-.below{position:absolute;left:0;right:0;bottom:8%;text-align:center;padding:0 24px;display:grid;justify-items:center;gap:8px;opacity:0}
-.hint{position:absolute;left:0;right:0;top:12px;text-align:center;font-size:.8rem;color:var(--on-brand);opacity:.8}
+.media{position:absolute;inset:0;background:linear-gradient(160deg,var(--brand),color-mix(in srgb,var(--brand) 50%,var(--ink)));text-align:center;color:var(--on-brand);clip-path:inset(0 round 0)}
+.copy{position:absolute;top:var(--it);right:var(--ix);bottom:var(--ib);left:var(--ix);display:grid;align-content:center;justify-items:center;gap:min(14px,3vh);padding:min(24px,4vh) min(24px,4vw)}
+.below,.hint{position:absolute;left:0;right:0;top:calc(100% - var(--ib));bottom:0;display:grid;place-items:center;text-align:center;padding:0 24px}
+.below{opacity:0}
+.hint{font-size:.8rem;opacity:.8}
 .play .copy>*{animation:rise .8s cubic-bezier(.2,.7,.2,1) backwards}
 .play .copy>:nth-child(2){animation-delay:.1s}.play .copy>:nth-child(3){animation-delay:.2s}.play .copy>:nth-child(4){animation-delay:.3s}
 @keyframes rise{from{opacity:0;transform:translateY(24px)}}
@@ -37,14 +43,17 @@ body{overflow:auto}
 <button class="replay" type="button">&#8635; Replay</button>
 <script>
 var reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
-function upd(){var t=document.getElementById('track'),max=t.offsetHeight-innerHeight,p=reduce?1:Math.min(1,Math.max(0,scrollY/max));
-document.getElementById('media').style.clipPath='inset('+(p*16)+'% '+(p*24)+'% '+(p*26)+'% '+(p*24)+'% round '+(p*28)+'px)';
+function upd(){var t=document.getElementById('track'),max=t.offsetHeight-innerHeight,p=reduce?1:Math.min(1,Math.max(0,scrollY/max)),cs=getComputedStyle(document.documentElement);
+function at(k){return p*parseFloat(cs.getPropertyValue(k));}
+document.getElementById('media').style.clipPath='inset('+at('--it')+'% '+at('--ix')+'% '+at('--ib')+'% '+at('--ix')+'% round '+(p*28)+'px)';
 document.getElementById('below').style.opacity=p;}
 if(!reduce){addEventListener('scroll',upd,{passive:true});}
+addEventListener('resize',upd);
 window.onReplay=function(){scrollTo(0,0);upd();};
 upd();
 (function(){
 var q=new URLSearchParams(location.search),r=document.documentElement;
+if(window.self!==window.top){r.classList.add('framed');}
 var D={name:'Your Shop',headline:'Make a first impression that lasts',subline:'A short line about what you do and who it is for.'};
 ['brand','ink','bg'].forEach(function(k){var v=q.get(k);if(v&&/^#?[0-9a-f]{3,8}$/i.test(v)){r.style.setProperty('--'+k,(v.charAt(0)==='#'?'':'#')+v);}});
 var b=getComputedStyle(r).getPropertyValue('--brand').trim().replace('#','');

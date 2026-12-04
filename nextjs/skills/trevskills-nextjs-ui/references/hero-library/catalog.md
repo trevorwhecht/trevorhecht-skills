@@ -8,7 +8,7 @@ A new reel is one demo file plus one catalog line.
 
 1. Find the site's own write-up (for example Codrops on Telha Clarke, 2026-02-25, and Better Off, 2026-03-03) and an open source demo of the effect.
 2. Copy code only from a repo whose licence allows it (Codrops demos are MIT). Otherwise learn the motion from the write-up, the live site and the reel, and write our own. Never copy a named site's code, fonts, images or branding.
-3. Save it as `<id>.html` in this folder: CSS and vanilla JS only, no libraries, CDNs, web fonts or network requests. Brand through `--brand`, `--ink`, `--bg`; text and logo through the URL params `logo`, `name`, `headline`, `subline`, `brand`, `ink`, `bg`. Plays on load, has a replay control, shows the end state under `prefers-reduced-motion`, animates only `transform`, `opacity` and `clip-path`, causes no layout shift.
+3. Save it as `<id>.html` in this folder: CSS and vanilla JS only, no libraries, CDNs, web fonts or network requests. Brand through `--brand`, `--ink`, `--bg`; text and logo through the URL params `logo`, `name`, `headline`, `subline`, `brand`, `ink`, `bg`. Plays on load, has a replay control, shows the end state under `prefers-reduced-motion`, animates only `transform`, `opacity` and `clip-path`, causes no layout shift. It must also fit the gallery's 340x213 px frame (cap the logo, type and gaps with `min(..., vh)` as the other demos do) and hide its replay control when framed, since the gallery has Replay all.
 4. Add the id to the list in `gallery.html`.
 5. Add one line below: id | name | what moves | best for | cost | source reel | live site | source link (write-up or open source demo, with its licence).
 
