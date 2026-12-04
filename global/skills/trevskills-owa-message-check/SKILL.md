@@ -43,6 +43,9 @@ Drop these before any judgement:
   Never draft work texts to friends.
 - Tapbacks/reactions, short codes and 2FA codes, group chats.
 - Newsletters, receipts, notifications, marketing mail.
+- An Instagram thread where our only messages are a keyword or a bot button text ("HERO", "Send me the links") sent to
+  get a creator's links (reel keyword offers). The other side is a bot (ManyChat), not a customer. First seen: @kopp,
+  2026-12-03.
 
 ## 3. One row per person
 
