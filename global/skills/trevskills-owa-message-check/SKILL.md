@@ -1,6 +1,6 @@
 ---
 name: trevskills-owa-message-check
-description: One follow-up check for One With Arts (OWA) work across texts (iMessage/SMS), the onewitharts Gmail and OWA Instagram DMs. Finds who still needs a reply, merges each person across channels, checks the call log, and prints organized tables plus a draft reply for each row. Never sends. Use for /trevskills-owa-message-check, "check my messages", "who needs a reply", "OWA inbox", "follow-up check".
+description: One follow-up check for One With Arts (OWA) work across texts (iMessage/SMS), the onewitharts Gmail and OWA Instagram DMs. Finds who still needs a reply, merges each person across channels, checks the call log, and prints numbered cards with a draft reply for each person. Never sends. Use for /trevskills-owa-message-check, "check my messages", "who needs a reply", "OWA inbox", "follow-up check".
 ---
 
 # OWA message check
@@ -47,17 +47,18 @@ Drop these before any judgement:
   get a creator's links (reel keyword offers). The other side is a bot (ManyChat), not a customer. First seen: @kopp,
   2026-12-03.
 
-## 3. One row per person
+## 3. One card per person
 
-Merge each person across channels into **one row**: one person, one thread of work. If you are already texting
-someone, their email or DM about the same work is not a separate item; list every channel in the Source column.
+Merge each person across channels into **one card**: one person, one thread of work. If you are already texting
+someone, their email or DM about the same work is not a separate item; list every channel in the card title.
 
 Know who they are first. Look each number/handle/email up in Contacts (all sources) and use names, never bare
 numbers: the Contacts name, else the business or order name from the thread, else `new number (…1234)` with the last
 four digits. A number saved in Contacts means they already know Trevor, so a draft never opens with an introduction.
 
-A person keeps the same number in the follow-up reply of that chat, so "3 send" still means the same row after drafts
-are redone.
+A person keeps the same number in the follow-up reply of that chat, so "3 send" still means the same card after drafts
+are redone, and new people get the next numbers. In a follow-up reply every person still waiting is shown again as a
+full card, still in number order down the page. Never "send draft 1?" alone.
 
 ## 4. Decide (Jev, not Claude)
 
@@ -83,61 +84,58 @@ Then place each person:
 
 ## 5. Output
 
-Organized markdown tables, in this order. Every table starts with a **#** column, has a **Source** column (`Text`,
-`Email`, `Insta`, or several joined with ` + `), then **Do first** and a last **Draft** column (rules in section 6). Rows
-are numbered 1, 2, 3 … straight through all four tables in output order; the count never restarts per table, so Trevor
-can answer "3 send, 7 drop". An empty table is the heading plus one line: `None.`
+Everything goes inside `## Summary`, right under the call to action, as numbered cards, one per person, never as
+tables in the body. Cards are numbered 1, 2, 3 … top to bottom, and the numbers always read in order down the page, so
+Trevor can answer "3 send, 7 drop". Order follows section 4's placement: order asks waiting (oldest first), then other
+replies waiting (oldest first), then stale, then maybe sorted by a call. No group headings and no `None.` lines.
 
-### Order asks waiting
-Oldest first.
+Card shape, exactly:
 
-| # | Name | Source | Waiting | Gist | Do first | Draft |
-|---|---|---|---|---|---|---|
+```
+**3. Sean Franks 🌀 - Text**
+- **Draft:** Yo Sean, any thoughts on that quote?
+- **Action needed:** pick the hoodie colour first
+```
 
-### Other replies waiting
-Oldest first.
+- The bold title line is the number, the name with its emoji, ` - `, and the Source (`Text`, `Email`, `Insta`, or
+  several joined with ` + `).
+- **Action needed** is left out when there is nothing for Trevor to do but say send. It holds the step before sending
+  (update a quote, place the order), the Instagram `Send in the Instagram app (past 24 h).` note, and any question he
+  must answer.
+- No other field lines (no Waiting, Quiet for, Gist, Last message or What's open lines).
+- A `---` line between cards.
+- Number with bold text (`**3. Name**`), not markdown list syntax, so a `---` can't restart the count.
 
-| # | Name | Source | Waiting | Gist | Do first | Draft |
-|---|---|---|---|---|---|---|
+## 6. Drafts (the Draft line)
 
-### Stale, not resolved
+Every card gets a draft in its **Draft** line, written with the `trevskills-email` skill (Trevor's voice, the OWA
+profile) for the channel they last used. A multi-line email draft is written on one line with its greeting and sign-off
+kept. Stale people get a short nudge; *Maybe sorted by a call* people get a draft that answers their open item from
+their last message, as if the call never happened (no mention of the call, no "all good?").
 
-| # | Name | Source | Quiet for | Last message (who) | What's open | Do first | Draft |
-|---|---|---|---|---|---|---|---|
+The Draft line holds only the exact text to send, never italics or notes. A step Trevor must do before sending goes in
+**Action needed** (left out when there is none). An Instagram person whose last DM from them is over 24 h old gets
+`Send in the Instagram app (past 24 h).` in **Action needed** (the API rejects replies after 24 h).
 
-### Maybe sorted by a call
-
-| # | Name | Source | Call date | Their last message | Do first | Draft |
-|---|---|---|---|---|---|---|
-
-`Waiting` and `Quiet for` are durations since the last message (`3 h`, `2 d`, `3 wk`). `Gist` and `What's open` are
-one short line each.
-
-## 6. Drafts (the Draft column)
-
-Every row in all four tables gets a draft in its **Draft** cell, written with the `trevskills-email` skill (Trevor's
-voice, the OWA profile) for the channel they last used. One line per cell: a multi-line email draft is written on one
-line with its greeting and sign-off kept. Stale rows get a short nudge; *Maybe sorted by a call* rows get a draft that
-answers their open item from their last message, as if the call never happened (no mention of the call, no "all good?").
-
-A step Trevor must do before sending (e.g. update quote 311, place the order) goes in the **Do first** column, empty
-when there is none. The Draft cell holds only the exact text to send, never italics or notes. An Instagram row whose
-last DM from them is over 24 h old gets `Send in the Instagram app (past 24 h).` in **Do first** (the API rejects
-replies after 24 h).
+A quote change behind a draft (build a new quote, or update a quote's qty, sizes, prints or garments) is never left for
+Trevor as "update quote 311 first". The check itself stays read only; once Trevor decides the card ("5 update the quote
+and send"), Claude makes the change in that same chat with the agent quote API (`POST /api/quotes/agent`, the same run
+on dev first) or the quote builder, opens every mockup, and puts the order link in the draft. **Action needed** then
+holds only what Trevor must decide (a colour, a price he hasn't OK'd).
 
 The skill never sends anything. Trevor sends each draft himself.
 
 ## Example
 
 ```
-### Order asks waiting
-| # | Name | Source | Waiting | Gist | Do first | Draft |
-|---|---|---|---|---|---|---|
-| 1 | Sam (Corner Café 🌀) | Text + Email | 2 d | 48 tote bags, wants a price by Friday | Update quote 311 | Hey Sam, 48 totes one color comes to ... Want me to send a mockup? |
+**1. Sam (Corner Café 🌀) - Text + Email**
+- **Draft:** Hey Sam, 48 totes one color comes to ... Want me to send a mockup?
+- **Action needed:** pick the tote colour first
 
-### Other replies waiting
-None.
-...
+---
+
+**2. Dana 🌀 - Insta**
+- **Draft:** Hey Dana, yes we can have them Thursday.
 ```
 
 ## Out of scope
