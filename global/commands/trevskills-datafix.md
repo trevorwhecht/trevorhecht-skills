@@ -84,4 +84,9 @@ If it fails midway, read the error, restore from the prod snapshot using the und
 - Prod: dry run, apply, after counts, re-run showing 0 changes.
 - Snapshot paths for dev and prod, and the undo command.
 - If you stopped at the Step 3 gate or later, which check failed and what would clear it.
-- **Remind Trevor to run `/trevskills-commitpush`** so the script and test are committed. Do not commit them yourself.
+- **Commit the script through scrum, never commitpush.** In a repo with a `scrum/` folder, create a job
+  (`board.py --dir <repo>/scrum new "Commit the <name> datafix script"`), move the script and its test out of
+  `scripts/` into that job's folder (`scrum/jobs/<id>/files/`) so the main checkout holds no copy that would block the
+  merge, and write a feature.md with `Lane: lilguy — mechanical` and `Complex: no` that copies them back to `scripts/`
+  unchanged, typechecks, lints and runs the one test file. Start it like any chat hand-off. Only a repo with no
+  `scrum/` folder uses `/trevskills-commitpush` (job: onewitharts 2686).
