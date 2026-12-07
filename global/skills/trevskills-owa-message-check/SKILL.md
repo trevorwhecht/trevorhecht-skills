@@ -153,7 +153,7 @@ file, since the API always bills new screens and film, edits to a quote the cust
 
 A change to a quote he already sent (qty, sizes, prints or garments) still waits for his decision on the card, and is
 never left for him as "update quote 311 first". Once he decides ("5 update the quote
-and send"), Claude makes the change in that same chat with the agent quote API (`POST /api/quotes/agent`, the same run
+and send"), Claude makes the change in that same chat with the agent quote API (`POST /api/quotes/agent/update`, the same run
 on dev first) or the quote builder, opens every mockup, and puts the order link in the draft. **Action needed** then
 holds only what Trevor must decide (a colour, a price he hasn't OK'd).
 
