@@ -64,8 +64,9 @@ full card, still in number order down the page. Never "send draft 1?" alone.
 
 Every yes/no about the text itself follows the Jev rule in global CLAUDE.md: ask Jev, and use Claude only to write the
 drafts. Pipe one line per person (name, source, last few messages, who spoke last) through
-`~/.claude/scripts/jev-rank.py "<question>" --min 0.5` and treat a listed line as yes. Flatten each message's newlines
-to single spaces first, so each person is exactly one line. Questions:
+`~/.claude/scripts/jev-rank.py "<question>" --top 1000 --min 0.5` and treat a listed line as yes. Always pass
+`--top 1000`: jev-rank prints only its top 10 by default, so the 11th yes would read as no. Flatten each message's
+newlines to single spaces first, so each person is exactly one line. Questions:
 - "Is this a work ask about printing, an order, a quote, pricing, artwork, pickup or payment?"
 - "Does the last message need a reply from Trevor?"
 - "Is this work resolved (order placed, paid or picked up, or a clear thanks, all set)?"
