@@ -74,10 +74,6 @@ newlines to single spaces first, so each person is exactly one line. Questions:
 - "Is this conversation ready for a quote: the garment, its colour, a quantity (or sizes) and the print spot are all
   known, and the art is on file or was sent?"
 
-Then rank every person still listed, with `--top 1000 --min 0` so every line gets a score: "How likely is a reply from
-Trevor right now to turn into a big paid order soon? A bigger order (more pieces, more prints, a past big customer) and
-one closer to paying ranks higher." That score orders the cards (section 5), nothing else.
-
 Jev reads text only; decide an image from its thread context, never as if seen. If Jev fails, say so in the report
 and decide by reading the short list yourself, marking those rows "(no Jev)".
 
@@ -89,6 +85,10 @@ Then place each person:
 - **They spoke last, needs a reply, not a work ask** → *Other replies waiting*.
 - **Trevor spoke last, not resolved, quiet 3+ days, within 30 days** → *Stale, not resolved*.
 - Anything else is left out.
+
+Then rank every person still listed, with `--top 1000 --min 0` so every line gets a score: "How likely is a reply from
+Trevor right now to turn into a big paid order soon? A bigger order (more pieces, more prints, a past big customer) and
+one closer to paying ranks higher." That score orders the cards (section 5), nothing else.
 
 ## 5. Output
 
