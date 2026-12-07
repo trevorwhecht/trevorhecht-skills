@@ -67,6 +67,7 @@ A HeroUI project has no sub-skill; read `references/heroui.md`, then the compone
 | `references/apple-hig.md` | Apple HIG look rules for the web: hierarchy, type scale, spacing grid, grouping, concentric corners, line length, widows and orphans, optical centring, tinted neutrals, OKLCH, tabular numbers, tracking and leading, empty states | `## Apple HIG Look Rules`, `## Type and Colour Polish` |
 | `references/ux-laws.md` | UX laws as design checks: Fitts, Hick, Miller, Doherty, Postel, Jakob, frequency of use, optimistic update, progressive disclosure, layout shift | `## UX Laws` |
 | `references/hero-library/catalog.md` | Hero, landing or loading animation: read the catalog first, pick up to 3 that fit the brand, show them in `gallery.html` with the customer's logo and text before building one, then port the pick into the app as a component with CSS variables mapped to the app's theme tokens | `## How to add one`, `## Patterns` |
+| `references/inspiration.md` | Saved UI inspiration videos (links and notes only): read it when looking for design ideas or starting a hero, landing or marketing page | `## How to add one`, `## Videos` |
 | `references/links.md` | Descriptive share URLs and Open Graph images | `## Shareable Links — Descriptive URLs`, `## Shareable Links — Open Graph Metadata` |
 
 ## Component Placement
