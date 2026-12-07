@@ -127,10 +127,15 @@ The Draft line holds only the exact text to send, never italics or notes. A step
 **Action needed** (left out when there is none). An Instagram person whose last DM from them is over 24 h old gets
 `Send in the Instagram app (past 24 h).` in **Action needed** (the API rejects replies after 24 h).
 
-**New quotes are built during the check**, without waiting for Trevor, for a thread Jev calls ready for a quote with no
-quote yet that covers that ask (check the customer's orders on the agent API `/lines` or their open quotes first).
-`POST /api/quotes/agent` on dev first, then the identical body on live, then open every mockup and put the order link in
-that card's draft. OWA quote rules:
+**New quotes are built during the check**, without waiting for Trevor, for a listed person (section 4) whose thread Jev
+calls ready for a quote and holds no quote yet that covers that ask. No agent route lists a customer's orders or quotes:
+an order link in the thread (`/order/<id>`) is a quote already made, so read its lines with
+`GET /api/quotes/agent/lines?orderId=<id>` to see whether it covers the ask. `POST /api/quotes/agent` on dev first, then
+the identical body and `Idempotency-Key` on live, then open every mockup and put the order link in that card's draft.
+The key is built only from values that stay the same on every run, with designs numbered in the order the thread first
+names them: `msgcheck:<phone, handle or email>:<date of the message that made the ask>:<design number>`. A 200 with
+`replayed: true` is the quote an earlier run built, so use its link; a 409 means that key already built a quote from a
+different body, so none is built and **Action needed** says that quote exists. OWA quote rules:
 - One quote per design, every line reusing that design, with a real order name.
 - Art already on file is reused from the customer's past order.
 - A screen already on file is priced at the combined tier, with no new screen or film.
@@ -138,8 +143,9 @@ that card's draft. OWA quote rules:
 Never guess: a colour, style or size the thread does not settle (a colour the style does not come in, "teal" with no past
 order naming it) is asked in **Action needed**, and that quote is not built. Use the colour and style the customer bought
 before when the thread points to it ("more teal" and a past order of 5001 Atlantic). What the create API can't make
-(customer provided garments, different prints on different garments of one quote, edits to a quote the customer already
-has) is not built either: **Action needed** names it for Trevor.
+(customer provided garments, different prints on different garments of one quote, a design whose screen is already on
+file, since the API always bills new screens and film, edits to a quote the customer already has) is not built either:
+**Action needed** names it for Trevor.
 
 A change to a quote he already sent (qty, sizes, prints or garments) still waits for his decision on the card, and is
 never left for him as "update quote 311 first". Once he decides ("5 update the quote
