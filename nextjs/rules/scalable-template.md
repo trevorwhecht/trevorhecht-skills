@@ -13,10 +13,11 @@ description: Scalable and reusable template standards — applies when building 
 These rules apply whenever building from or contributing to the base template project, and should inform any project scaffolded from it.
 
 **Component boundaries — no domain logic in shared components:**
-- `components/ui/` = fully generic, zero domain assumptions, props-only, no hardcoded strings or business rules
-- `components/layout/` = nav, footer, wrappers — generic structure, no project-specific content baked in
-- `components/[feature]/` = domain-specific; never bleeds into ui/ or layout/
-- If a component imports a domain model, a service, or a hardcoded label — it does not belong in ui/ or layout/
+- `src/components/ui/` = kit primitives: fully generic, zero domain assumptions, props-only, no hardcoded strings or business rules
+- `src/components/shared/` = app composites reused across features, in `tables/`, `modals/`, `forms/` and `layout/` (nav, footer, wrappers) — generic structure, no project-specific content baked in
+- These are the only two homes for shared components, the same two trevskills-nextjs-ui's Component Placement names; never add a third root such as `components/layout/`
+- `src/components/[feature]/` = domain-specific; never bleeds into ui/ or shared/
+- If a component imports a domain model, a service, or a hardcoded label — it does not belong in ui/ or shared/
 
 **Framework isolation — keep Next.js at the edges:**
 - Server components, route handlers, and middleware live at the route layer only

@@ -30,7 +30,7 @@ A HeroUI project has no sub-skill; read `references/heroui.md`, then the compone
 
 ## Core Rules
 
-**Kit-first:** Before building any UI element, check what the project's kit and `src/components/shared/` already provide. Never build from scratch what either provides (UB-30).
+**Kit-first:** Before building any UI element, check what the project's kit (`src/components/ui/`) and `src/components/shared/` already provide. Never build from scratch what either provides (UB-30).
 
 **Modal-first:** Prefer overlays over page navigation.
 
@@ -73,9 +73,9 @@ A HeroUI project has no sub-skill; read `references/heroui.md`, then the compone
 ## Component Placement
 
 Before creating any new component:
-1. Check `src/components/shared/` for an existing match.
+1. Check `src/components/ui/` (kit primitives) and `src/components/shared/` (app composites) for an existing match; these are the only two shared homes, the same two `scalable-template.md` names.
 2. A near-match exists → extend it with a prop, never build a visual twin (UB-30).
-3. New shared components go in the right subfolder: `tables/`, `modals/`, `forms/`, `layout/`.
+3. New kit primitives go in `src/components/ui/`; new app composites go in the right `src/components/shared/` subfolder: `tables/`, `modals/`, `forms/`, `layout/`. Never a third root such as `components/layout/`.
 4. Drop the container prefix when promoting a feature component to shared.
 
 ## Quick Reference
