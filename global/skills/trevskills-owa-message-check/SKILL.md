@@ -133,7 +133,11 @@ an order link in the thread (`/order/<id>`) is a quote already made, so read its
 `GET /api/quotes/agent/lines?orderId=<id>` to see whether it covers the ask. `POST /api/quotes/agent` on dev first, then
 the identical body and `Idempotency-Key` on live, then open every mockup and put the order link in that card's draft.
 The key is built only from values that stay the same on every run, with designs numbered in the order the thread first
-names them: `msgcheck:<phone, handle or email>:<date of the message that made the ask>:<design number>`. A 200 with
+names them: `msgcheck:<contact>:<date>:<design number>`. `<contact>` is the phone, else the handle, else the email (the
+first one that exists, always in that order). `<date>` is the Pacific (America/Los_Angeles) calendar date of the message
+that made the ask, never the date of the run. The body is fixed too: the order name is built from fixed parts (the
+customer name and design number from the thread), never from the run date or time, a counter or a random value.
+A 200 with
 `replayed: true` is the quote an earlier run built, so use its link; a 409 means that key already built a quote from a
 different body, so none is built and **Action needed** says that quote exists. OWA quote rules:
 - One quote per design, every line reusing that design, with a real order name.
