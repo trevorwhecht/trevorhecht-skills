@@ -12,11 +12,11 @@ Only lists what the file says. Never invents an item.
 
 Open `~/Developer/repos/onewitharts/docs/feedback-needed.md` (one line per open item).
 If the file does not exist, say "feedback-needed.md does not exist yet" in one line and stop.
-Skip lines already marked done. If none are open, say "Nothing is waiting on you." and stop.
+If the file has no rows, say "Nothing is waiting on you." and stop.
 
 ## 2. List
 
-Print the open items as a short numbered list, oldest first. Each line: the item, then where it is used
+Print the open items as a short numbered list, in file order. Each line: the item, then where it is used
 (the file, page or feature the line names). No other prose.
 
 ## 3. Ask, one item at a time
@@ -33,7 +33,7 @@ or "stop" (end the run).
 Save his answer where the item line says it goes.
 - A file in a repo: queue a scrum knowledge-save job, per the global CLAUDE.md "Save what I teach" rule.
   Never hand-edit the file.
-- Mark the item done in `feedback-needed.md` through that same job, so the answer and the mark land together.
+- Remove the answered row from `feedback-needed.md` through that same job (never mark it done), so the answer and the removal land together.
 - When the line names no place to save, ask Trevor where it should go. Never guess.
 
 ## 5. Finish
