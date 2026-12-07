@@ -1,5 +1,5 @@
 """assets scan matching. Run: python3 -m unittest discover -s macos/skills/trevskills-mac-cleanup -p 'test_*.py'"""
-import os, re, subprocess, tempfile, unittest
+import os, re, subprocess, sys, tempfile, unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).with_name("trevskills-mac-cleanup.sh")
@@ -15,6 +15,8 @@ def scan(home, folder):
 
 
 class AssetsScan(unittest.TestCase):
+    # The script is macOS only (BSD find -E, stat -f), so Linux cannot run it.
+    @unittest.skipUnless(sys.platform == "darwin", "mac-cleanup script needs macOS find/stat")
     def test_lists_only_asset_exports(self):
         with tempfile.TemporaryDirectory() as tmp:
             home, folder = Path(tmp) / "home", Path(tmp) / "exports"
