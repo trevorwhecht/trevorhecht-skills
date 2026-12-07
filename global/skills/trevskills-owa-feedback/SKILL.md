@@ -31,8 +31,12 @@ or "stop" (end the run).
 ## 4. Save
 
 Save his answer where the item line says it goes.
-- A file in a repo: queue a scrum knowledge-save job, per the global CLAUDE.md "Save what I teach" rule.
-  Never hand-edit the file.
+- A file in a repo: queue a scrum knowledge-save job at the top of that repo's backlog. Never hand-edit the file.
+  ```bash
+  python3 ~/.claude/skills/trevskills-scrum/board.py --dir <repo>/scrum backlog-add --top -- 'Lane: lilguy — knowledge save: <answer> → <file> "<section>", and remove its row from docs/feedback-needed.md'
+  ```
+  Escape any `'` in the answer as `'\''`. Use `Lane: fast — knowledge save` instead when it adds more than ~30 lines
+  or needs a new .md. The repo has no `scrum/backlog.md` → tell Trevor and leave the row open.
 - Remove the answered row from `feedback-needed.md` through that same job (never mark it done), so the answer and the removal land together.
 - When the line names no place to save, ask Trevor where it should go. Never guess.
 
