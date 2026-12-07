@@ -81,7 +81,7 @@ This is the point of the command. Format:
 
 If the harness you are running under mandates its own additional `Co-Authored-By:` trailer, append it on its own line after the standard one. Do not replace the standard one.
 
-Write the message to a file with the Write tool, never a heredoc: messages often quote code in backticks, `$(` or `${`, which the shell rule's hook denies inside a heredoc. Get the folder with `git rev-parse --absolute-git-dir` and write `<that folder>/COMMITPUSH_MSG`; inside the git folder, `git add -A` never stages it. The file holds:
+Write the message to a file with the Write tool, never a heredoc: messages often quote code in backticks, `$(` or `${`, which the shell rule's hook denies inside a heredoc. First run `mktemp -d "${TMPDIR:-/tmp}/commitpush.XXXXXX"` with Bash and print the folder it returns (the Write tool refuses files inside `.git`). Write `<that folder>/COMMITPUSH_MSG`; the folder is outside the repo, so `git add -A` never stages it. The file holds:
 
 ```text
 <title>
@@ -99,8 +99,9 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>
 Execute as ONE chained command so the repo owner gets exactly one approval prompt:
 
 ```bash
-MSG_FILE="$(git rev-parse --absolute-git-dir)/COMMITPUSH_MSG"
-git add -A && git commit -F "$MSG_FILE" && rm -f "$MSG_FILE" && git push
+TMP_DIR="<the folder from Step 4>"
+MSG_FILE="$TMP_DIR/COMMITPUSH_MSG"
+git add -A && git commit -F "$MSG_FILE" && rm -rf "$TMP_DIR" && git push
 ```
 
 If the branch has no upstream, use `git push -u origin <branch>` in the chain instead.
@@ -119,7 +120,8 @@ One chained command, same message file you wrote in Step 4:
 
 ```bash
 BRANCH="$(git rev-parse --abbrev-ref HEAD)"
-MSG_FILE="$(git rev-parse --absolute-git-dir)/COMMITPUSH_MSG"
+TMP_DIR="<the folder from Step 4>"
+MSG_FILE="$TMP_DIR/COMMITPUSH_MSG"
 git add -A && git commit -F "$MSG_FILE" && rm -f "$MSG_FILE" && git push -u origin "$BRANCH"
 ```
 
@@ -157,7 +159,7 @@ gh pr view "$BRANCH" --json number,url,state,isDraft
 - Returns a PR with `"state": "OPEN"` → reuse it. Your new commit is already on it because you pushed the branch. If it is not a draft (`"isDraft": false`), convert it back to one first: `gh pr edit "$BRANCH" --draft`. Skip to 5B.5.
 - Returns a PR with `"state": "MERGED"` or `"CLOSED"` → STOP and report. Someone else has moved this branch and you need the repo owner to say what happens next.
 
-To create it, write the body with the Write tool to `<git dir>/COMMITPUSH_PR_BODY` (the folder from Step 4), never a heredoc, so nothing in the markdown is re-read by the shell:
+To create it, write the body with the Write tool to `<the folder from Step 4>/COMMITPUSH_PR_BODY`, never a heredoc, so nothing in the markdown is re-read by the shell:
 
 ```text
 ## What changed
@@ -175,10 +177,11 @@ Ready for the repo owner to review and squash-merge. This PR was not merged by a
 Then:
 
 ```bash
-BODY_FILE="$(git rev-parse --absolute-git-dir)/COMMITPUSH_PR_BODY"
+TMP_DIR="<the folder from Step 4>"
+BODY_FILE="$TMP_DIR/COMMITPUSH_PR_BODY"
 gh pr create --draft --base "$BASE" --head "$BRANCH" \
   --title "<title>" --body-file "$BODY_FILE"
-rm -f "$BODY_FILE"
+rm -rf "$TMP_DIR"
 ```
 
 `--draft` is required, not optional. The PR starts as a draft so that a half-finished push never looks reviewable.
