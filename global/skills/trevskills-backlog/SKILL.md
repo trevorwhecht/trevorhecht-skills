@@ -15,7 +15,7 @@ Two different tools. Pick by whether the code exists yet.
 | Situation | Where it goes |
 |---|---|
 | A feature, page, or refactor that hasn't been started — no code to point at | **BACKLOG.md** (this skill) |
-| A specific line or file that needs revisiting later | **`// TODO[n]:`** comment in that file, read back with `/trevskills-todo-report` |
+| A specific line or file that needs revisiting later | **`// TODO[n]:`** comment in that file, read back when the user types `/trevskills-todo-report` (slash-command only; the model cannot run it) |
 
 If you're tempted to add a `TODO` to a file you aren't otherwise editing, it belongs in the backlog instead.
 
