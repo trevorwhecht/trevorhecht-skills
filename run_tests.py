@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Run every skill's unittest suite: one subprocess per folder holding a test_*.py under */skills/*/."""
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -16,7 +17,7 @@ def main() -> int:
     for folder in folders:
         rel = folder.relative_to(ROOT).as_posix()
         print("=== {} ===".format(rel), flush=True)
-        r = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", str(folder), "-p", "test_*.py"], cwd=str(ROOT))
+        r = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", str(folder), "-p", "test_*.py"], cwd=str(ROOT), env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
         if r.returncode != 0:
             failed.append(rel)
     if failed:
