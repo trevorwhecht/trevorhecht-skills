@@ -1,6 +1,6 @@
 ---
 name: trevskills-mac-cleanup
-description: Use when a Mac is low on disk space, "System Data" is huge, running slow / sluggish, high CPU or memory use, or the user wants to reclaim space or clean up processes — clearing caches, Adobe/Photoshop/Illustrator junk, stray "Asset" export files, offloading large files to iCloud, auditing questionable system data, reviewing/quitting running processes, or checking for malware/adware persistence. Also covers fixing iCloud Contacts not syncing to the Mac.
+description: Use when a Mac is low on disk space, "System Data" is huge, running slow / sluggish, high CPU or memory use, or the user wants to reclaim space or clean up processes — clearing caches, Adobe/Photoshop/Illustrator junk, stray "Asset" export files, offloading large files to iCloud, auditing questionable system data, reviewing/quitting running processes, or checking for malware/adware persistence. Also covers auditing connected accounts (OAuth) app grants and Chrome extensions, an account acting on its own (follows, posts or playlists the user didn't make), and fixing iCloud Contacts not syncing to the Mac.
 ---
 
 # Mac Cleanup
