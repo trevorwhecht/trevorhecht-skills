@@ -24,7 +24,8 @@ If you're tempted to add a `TODO` to a file you aren't otherwise editing, it bel
 0. If `scrum/backlog.md` exists at the repo root, that is the backlog. Add an item only through board.py, never by
    editing the file and never by creating a `BACKLOG.md`:
    `python3 ~/.claude/skills/trevskills-scrum/board.py --dir <repo>/scrum backlog-add -- '<item>'`
-   (one plain line, no `- [ ]`). List by reading `scrum/backlog.md`.
+   (one plain line, no `- [ ]`). If the item contains an apostrophe, write each `'` in it as `'\''` (or reword).
+   List by reading `scrum/backlog.md`.
 1. Look for an existing `docs/superpowers/plans/BACKLOG.md`, then `docs/BACKLOG.md`. Use whichever exists.
 2. If neither exists, create it at `docs/superpowers/plans/BACKLOG.md` when `docs/superpowers/plans/` is already there, otherwise at `docs/BACKLOG.md`.
 
