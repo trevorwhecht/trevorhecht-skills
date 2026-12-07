@@ -12,6 +12,8 @@ A new reel is one demo file plus one catalog line.
 4. Add the id to the list in `gallery.html`.
 5. Add one line below: id | name | what moves | best for | cost | source reel | live site | source link (write-up or open source demo, with its licence).
 
+Also add or update the reel's line in `../inspiration.md`, with its `used in` set to `hero-library/<id>` for the new pattern.
+
 ## Patterns
 
 - `expanding-reveal` | Expanding reveal | A small rounded window in the brand colour grows to fill the screen, then the logo, name and headline rise in. | Bold brand-first landing pages | css | reel 1 | https://cominvi.com.mx | source: own build from the reel
