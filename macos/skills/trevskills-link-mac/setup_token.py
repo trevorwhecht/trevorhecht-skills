@@ -33,6 +33,8 @@ while time.time() < deadline:
     flat = strip(buf)
     if not r and not (D / "url.txt").exists():  # only once output has paused, so the URL is complete
         m = re.search(r"https://claude\.(ai|com)/\S*?oauth/authorize\?\S*?state=[A-Za-z0-9_\-]{43}", flat)
+        # 2.1.337+ prints a short link (authorize?<id>, no state=) inside an OSC 8 hyperlink: take its target
+        m = m or re.search(r"https://claude\.(?:ai|com)/[^\x07\x1b\s]*oauth/authorize\?[^\x07\x1b\s]+(?=\x07|\x1b\\)", buf)
         if m:
             (D / "url.txt").write_text(m.group(0))
             print("URL ready", flush=True)
