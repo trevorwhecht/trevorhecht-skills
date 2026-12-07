@@ -67,7 +67,7 @@ class Base(unittest.TestCase):
 
     def run_cli(self, *args, env=None):
         return subprocess.run([sys.executable, str(SCRIPT), *args], capture_output=True, text=True,
-                              env=env or os.environ.copy())
+                              env=env or dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
 
 
 class TestFind(Base):
@@ -305,7 +305,7 @@ class TestCli(Base):
     def test_default_out_missing_registry(self):
         home = self.root / "home"
         home.mkdir()
-        env = dict(os.environ, HOME=str(home))
+        env = dict(os.environ, HOME=str(home), PYTHONDONTWRITEBYTECODE="1")
         r = self.run_cli("--projects-dir", str(self.projects), "--no-jev", env=env)
         self.assertEqual(r.returncode, 2)
         self.assertIn("transcript_signals: no trevskills-scrum project registered; pass --out", r.stderr)
@@ -317,7 +317,7 @@ class TestCli(Base):
         reg = home / ".claude" / "trevskills-scrum" / "projects.json"
         reg.parent.mkdir(parents=True)
         reg.write_text(json.dumps([str(self.root / "other"), str(repo)]))
-        r = self.run_cli("--projects-dir", str(self.projects), "--no-jev", env=dict(os.environ, HOME=str(home)))
+        r = self.run_cli("--projects-dir", str(self.projects), "--no-jev", env=dict(os.environ, HOME=str(home), PYTHONDONTWRITEBYTECODE="1"))
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertTrue((repo / "scrum" / "digests" / "transcript-signals.md").is_file())
 
