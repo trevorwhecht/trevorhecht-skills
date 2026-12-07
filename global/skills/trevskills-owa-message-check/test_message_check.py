@@ -26,6 +26,16 @@ class NewQuotes(unittest.TestCase):
         ):
             self.assertIn(phrase, section)
 
+    def test_key_uses_pacific_date_and_fixed_contact_order(self):
+        section = flat(drafts_section())
+        for phrase in (
+            "`msgcheck:<contact>:<date>:<design number>`",
+            "the phone, else the handle, else the email",
+            "Pacific (America/Los_Angeles) calendar date of the message that made the ask, never the date of the run",
+            "never from the run date or time, a counter or a random value",
+        ):
+            self.assertIn(phrase, section)
+
     def test_existing_quote_is_found_from_an_order_link_in_the_thread(self):
         section = flat(drafts_section())
         self.assertIn("No agent route lists a customer's orders or quotes", section)
