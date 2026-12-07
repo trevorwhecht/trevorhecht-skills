@@ -81,6 +81,17 @@ This is the point of the command. Format:
 
 If the harness you are running under mandates its own additional `Co-Authored-By:` trailer, append it on its own line after the standard one. Do not replace the standard one.
 
+Write the message to a file with the Write tool, never a heredoc: messages often quote code in backticks, `$(` or `${`, which the shell rule's hook denies inside a heredoc. Get the folder with `git rev-parse --absolute-git-dir` and write `<that folder>/COMMITPUSH_MSG`; inside the git folder, `git add -A` never stages it. The file holds:
+
+```text
+<title>
+
+- <high-level change 1>
+- <high-level change 2>
+
+Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>
+```
+
 ---
 
 ## Step 5A — Execute (Path A, solo on main/master)
@@ -88,15 +99,8 @@ If the harness you are running under mandates its own additional `Co-Authored-By
 Execute as ONE chained command so the repo owner gets exactly one approval prompt:
 
 ```bash
-git add -A && git commit -m "$(cat <<'EOF'
-<title>
-
-- <high-level change 1>
-- <high-level change 2>
-
-Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>
-EOF
-)" && git push
+MSG_FILE="$(git rev-parse --absolute-git-dir)/COMMITPUSH_MSG"
+git add -A && git commit -F "$MSG_FILE" && rm -f "$MSG_FILE" && git push
 ```
 
 If the branch has no upstream, use `git push -u origin <branch>` in the chain instead.
@@ -111,19 +115,12 @@ Path B ends at **"ready for the repo owner"**: a non-draft pull request with gre
 
 ### 5B.1 — Commit and push the branch
 
-One chained command, same message you wrote in Step 4:
+One chained command, same message file you wrote in Step 4:
 
 ```bash
 BRANCH="$(git rev-parse --abbrev-ref HEAD)"
-git add -A && git commit -m "$(cat <<'EOF'
-<title>
-
-- <high-level change 1>
-- <high-level change 2>
-
-Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>
-EOF
-)" && git push -u origin "$BRANCH"
+MSG_FILE="$(git rev-parse --absolute-git-dir)/COMMITPUSH_MSG"
+git add -A && git commit -F "$MSG_FILE" && rm -f "$MSG_FILE" && git push -u origin "$BRANCH"
 ```
 
 `git push -u origin "$BRANCH"` pushes **your own branch only**. Never `git push origin HEAD:main`, never `git push origin main`, never `--force` in any form.
@@ -160,11 +157,9 @@ gh pr view "$BRANCH" --json number,url,state,isDraft
 - Returns a PR with `"state": "OPEN"` → reuse it. Your new commit is already on it because you pushed the branch. If it is not a draft (`"isDraft": false`), convert it back to one first: `gh pr edit "$BRANCH" --draft`. Skip to 5B.5.
 - Returns a PR with `"state": "MERGED"` or `"CLOSED"` → STOP and report. Someone else has moved this branch and you need the repo owner to say what happens next.
 
-To create it, write the body to a file first so nothing in the markdown is re-read by the shell:
+To create it, write the body with the Write tool to `<git dir>/COMMITPUSH_PR_BODY` (the folder from Step 4), never a heredoc, so nothing in the markdown is re-read by the shell:
 
-```bash
-BODY_FILE="$(mktemp)"
-cat > "$BODY_FILE" <<'EOF'
+```text
 ## What changed
 
 - <high-level change 1>
@@ -175,8 +170,12 @@ cat > "$BODY_FILE" <<'EOF'
 - <the check you ran and its result>
 
 Ready for the repo owner to review and squash-merge. This PR was not merged by an agent and must not be.
-EOF
+```
 
+Then:
+
+```bash
+BODY_FILE="$(git rev-parse --absolute-git-dir)/COMMITPUSH_PR_BODY"
 gh pr create --draft --base "$BASE" --head "$BRANCH" \
   --title "<title>" --body-file "$BODY_FILE"
 rm -f "$BODY_FILE"
