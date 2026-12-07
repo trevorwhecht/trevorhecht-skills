@@ -80,7 +80,7 @@ class MineTest(unittest.TestCase):
     def run_mine(self, *args, mode="ok", rclone=True, remotes="gdrive:"):
         env = {"HOME": str(self.home), "PATH": str(self.bin) if rclone else str(self.drive),
                "FAKE_DRIVE": str(self.drive), "FAKE_MODE": mode, "FAKE_REMOTES": remotes,
-               "FAKE_CALLED": str(self.called)}
+               "FAKE_CALLED": str(self.called), "PYTHONDONTWRITEBYTECODE": "1"}
         return subprocess.run([sys.executable, str(SCRIPT), *args], env=env, capture_output=True, text=True)
 
     def snapshot(self):
