@@ -303,5 +303,17 @@ class Wiring(unittest.TestCase):
         self.assertIn("| `./trevskills-mac-cleanup.sh tabs [--apply]` |", doc)
 
 
+class Python(unittest.TestCase):
+    def test_newer_python_found_on_path(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            old, new = Path(tmp) / "old", Path(tmp) / "new"
+            for d, ok in ((old, "False"), (new, "True")):
+                d.mkdir()
+                (d / "python3").write_text(f"#!/bin/sh\necho {ok}\n")
+                (d / "python3").chmod(0o755)
+            self.assertEqual(tabs.newer_python(f"{old}:{new}"), str(new / "python3"))
+            self.assertIsNone(tabs.newer_python(str(old)))
+
+
 if __name__ == "__main__":
     unittest.main()

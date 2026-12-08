@@ -23,6 +23,7 @@
 #   trevskills-mac-cleanup.sh report [baseline_free_kb] # GB freed + memory + maintenance plan
 #   trevskills-mac-cleanup.sh worktrees [--apply]  # remove scrum worktrees of done/aborted jobs
 #   trevskills-mac-cleanup.sh transcripts [--apply] # gzip-archive Claude transcripts untouched 30+ days
+#   trevskills-mac-cleanup.sh tabs [--apply]       # close Ghostty tabs of finished Claude chats (tabs.py)
 #
 # Categories: app-caches dev-caches adobe-caches messages-cache logs system-caches
 # "safe set" (default) = app-caches dev-caches adobe-caches messages-cache logs
@@ -972,6 +973,7 @@ case "$cmd" in
   report) do_report "$@" ;;
   worktrees)   stale_worktrees "$@" ;;
   transcripts) archive_transcripts "$@" ;;
+  tabs)        /usr/bin/python3 "$(dirname "$0")/tabs.py" "$@" ;;
   processes|proc)
     sub="${1:-report}"; shift || true
     case "$sub" in
@@ -981,5 +983,5 @@ case "$cmd" in
       ollama) ollama_unload "$@" ;;
       *) echo "processes: use 'report' (read-only), 'quit [--apply]', 'reset [--apply|--self-check]', or 'ollama [--apply]'"; exit 1 ;;
     esac ;;
-  *) echo "Unknown command: $cmd"; echo "Use: scan | clean | assets | junk | offload | archive | snapshots | audit | processes | report | worktrees | transcripts"; exit 1 ;;
+  *) echo "Unknown command: $cmd"; echo "Use: scan | clean | assets | junk | offload | archive | snapshots | audit | processes | report | worktrees | transcripts | tabs"; exit 1 ;;
 esac

@@ -8,7 +8,7 @@ yet), not this cleanup chat, untouched for 10+ minutes and not Ghostty's front t
 finds its terminal by a one-off OSC 2 title mark, SIGTERMs Claude, waits for it to exit, then closes the terminal.
 It never quits or force quits Ghostty.
 """
-import importlib.util, json, os, re, signal, subprocess, sys, time, uuid
+import importlib.util, json, os, re, shutil, signal, subprocess, sys, time, uuid
 from pathlib import Path
 
 IDLE_S = 600          # tty untouched this long before a chat may close
@@ -296,5 +296,27 @@ def close_chat(chat, home, tail, me, front_id, front_tty, run_ps, run_osascript,
     return True, ""
 
 
+def newer_python(path=None):
+    """A python3 >= 3.10 on PATH, or None. open_chats.py imports board.py, which needs 3.10, and the script runs
+    tabs.py under /usr/bin/python3, which is 3.9 on macOS."""
+    for d in (path if path is not None else os.environ.get("PATH", "")).split(os.pathsep):
+        cand = shutil.which("python3", path=d) if d else None
+        if not cand:
+            continue
+        try:
+            r = subprocess.run([cand, "-c", "import sys; print(sys.version_info >= (3, 10))"],
+                               capture_output=True, text=True, timeout=10)
+        except (OSError, subprocess.SubprocessError):
+            continue
+        if r.stdout.strip() == "True":
+            return cand
+    return None
+
+
 if __name__ == "__main__":
+    if sys.version_info < (3, 10) and not os.environ.get("MAC_CLEANUP_TABS_REEXEC"):
+        newer = newer_python()
+        if newer:
+            os.environ["MAC_CLEANUP_TABS_REEXEC"] = "1"
+            os.execv(newer, [newer, __file__, *sys.argv[1:]])
     sys.exit(main())
