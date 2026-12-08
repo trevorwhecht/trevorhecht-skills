@@ -18,7 +18,7 @@ class Decide(unittest.TestCase):
 
     def test_idle_no_prompt_closes(self):
         # no transcript yet: tail_result is None, so it closes like a complete chat
-        verdict, _ = tabs.decide(dict(IDLE), None, None, 700, None)
+        verdict, _ = tabs.decide(dict(IDLE), None, "ttys001", 700, None)
         self.assertEqual(verdict, "CLOSE")
 
     def test_busy_keeps(self):
@@ -32,6 +32,10 @@ class Decide(unittest.TestCase):
 
     def test_idle_action_needed_keeps(self):
         self.assertEqual(tabs.decide(IDLE, {"status": "action needed"}, "ttys001", 3600, None), ("KEEP", "open: action needed"))
+
+    def test_unknown_own_tty_keeps(self):
+        # the parent-chain walk found no tty: the cleanup chat can't be told apart, so nothing closes
+        self.assertEqual(tabs.decide(IDLE, None, None, 3600, None), ("KEEP", "own tty unknown"))
 
     def test_own_tty_keeps(self):
         self.assertEqual(tabs.decide(IDLE, None, "ttys003", 3600, None), ("KEEP", "this cleanup chat"))
@@ -54,16 +58,24 @@ FAKE_UNFINISHED = """def tail(path):
 """
 
 
-def session(cdir, pid, sid, name, status="idle", entrypoint="cli"):
+START = "Mon Dec  7 18:00:00 2026"
+
+
+def session(cdir, pid, sid, name, status="idle", entrypoint="cli", proc_start=START):
     (cdir / "sessions").mkdir(parents=True, exist_ok=True)
     f = cdir / "sessions" / f"{pid}.json"
-    f.write_text(json.dumps({"pid": pid, "sessionId": sid, "entrypoint": entrypoint, "status": status, "name": name}))
+    f.write_text(json.dumps({"pid": pid, "sessionId": sid, "entrypoint": entrypoint, "status": status, "name": name,
+                             "procStart": proc_start}))
     return f
 
 
 def transcript(cdir, sid, text):
     (cdir / "projects" / "-Users-x").mkdir(parents=True, exist_ok=True)
     (cdir / "projects" / "-Users-x" / f"{sid}.jsonl").write_text(text)
+
+
+def proc_line(pid, tty, command="claude", start=START):
+    return f"  {pid} {tty}  {start}     {command}\n"
 
 
 class Rig:
@@ -83,10 +95,11 @@ class Rig:
         self.pane = main / "state" / "free-panes" / "ttys002.json"
         self.pane.parent.mkdir(parents=True)
         self.pane.write_text("{}")
-        self.ps = {"pid=,tty=": "  101 ttys002\n  102 ttys004\n", "pid=,ppid=,tty=": f"{os.getpid()} 1 ttys001\n"}
+        self.ps = {tabs.PROC_FIELDS: proc_line(101, "ttys002") + proc_line(102, "ttys004", "/Users/x/.local/bin/claude"),
+                   "pid=,ppid=,tty=": f"{os.getpid()} 1 ttys001\n"}
         self.scripts, self.kills, self.marks = [], [], []
         self.find_out, self.close_rc, self.exits = None, 0, True
-        self.on_front, self.front_out = None, ""
+        self.on_front, self.front_out, self.on_find = None, "", None
 
     def run_ps(self, fields):
         return self.ps[fields]
@@ -100,6 +113,8 @@ class Rig:
         if "close t" in script:
             return self.close_rc, "closed" if self.close_rc == 0 else ""
         if "name of t" in script:
+            if self.on_find:
+                self.on_find()
             return 0, (self.find_out if self.find_out is not None else "term-7")
         raise AssertionError(f"unexpected script {script}")
 
@@ -276,6 +291,80 @@ class Apply(unittest.TestCase):
             self.assertIn("KEEP   alpha (main)  became busy", out)
             self.assertEqual((rig.kills, rig.marks, rig.closes()), ([], [], []))
             self.assertTrue(rig.pane.exists())
+
+
+class PidReuse(unittest.TestCase):
+    """A dead chat's session file names a pid macOS later gave to vim or a shell on the same tty."""
+
+    def assert_untouched(self, rig, out, reason):
+        self.assertIn(f"KEEP   alpha (main)  {reason}", out)
+        self.assertEqual((rig.kills, rig.marks, rig.closes()), ([], [], []))
+        self.assertTrue(rig.pane.exists())
+
+    def test_live_pid_running_vim_keeps(self):
+        for command in ("vim notes.txt", "-zsh"):
+            with tempfile.TemporaryDirectory() as tmp:
+                rig = Rig(Path(tmp))
+                rig.ps[tabs.PROC_FIELDS] = proc_line(101, "ttys002", command) + proc_line(102, "ttys004")
+                _, out = rig.main()
+                self.assertIn(f"KEEP   alpha (main)  not claude", out)
+                _, out = rig.main("--apply")
+                self.assertNotIn("CLOSED", out)
+                self.assertEqual((rig.kills, rig.marks, rig.closes()), ([], [], []))
+                self.assertTrue(rig.pane.exists())
+
+    def test_pid_turns_into_vim_before_mark_keeps(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            rig = Rig(Path(tmp))
+            # discovery saw claude; by the time --apply acts, the pid runs vim
+            rig.on_front = lambda: rig.ps.update({tabs.PROC_FIELDS: proc_line(101, "ttys002", "vim")})
+            _, out = rig.main("--apply")
+            self.assert_untouched(rig, out, "not claude")
+
+    def test_pid_turns_into_zsh_before_kill_keeps(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            rig = Rig(Path(tmp))
+            # the pid changes while the terminal lookup runs, after the mark was written
+            rig.on_find = lambda: rig.ps.update({tabs.PROC_FIELDS: proc_line(101, "ttys002", "-zsh")})
+            _, out = rig.main("--apply")
+            self.assertIn("KEEP   alpha (main)  not claude", out)
+            self.assertEqual((rig.kills, rig.closes()), ([], []))
+            self.assertTrue(rig.pane.exists())
+
+    def test_claude_started_after_session_is_reused_pid(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            rig = Rig(Path(tmp))
+            rig.ps[tabs.PROC_FIELDS] = proc_line(101, "ttys002", start="Mon Dec  7 19:30:00 2026") + proc_line(102, "ttys004")
+            _, out = rig.main("--apply")
+            self.assert_untouched(rig, out, "pid reused")
+
+    def test_started_at_decides_reuse(self):
+        import calendar, time
+        local = time.mktime(time.strptime(START, "%a %b %d %H:%M:%S %Y"))
+        ps = proc_line(101, "ttys002")
+        chat = {"pid": 101, "tty": "ttys002", "procStart": None}
+        self.assertIsNone(tabs.proc_check({**chat, "startedAt": (local + 1) * 1000}, ps))
+        self.assertEqual(tabs.proc_check({**chat, "startedAt": (local - 3600) * 1000}, ps), "pid reused")
+        # procStart written in UTC (as Claude Code does on this Mac) still matches the local lstart
+        utc = time.strftime("%a %b %d %H:%M:%S %Y", time.gmtime(local))
+        self.assertIsNone(tabs.proc_check({**chat, "procStart": utc}, ps))
+        self.assertEqual(tabs.proc_check({**chat, "procStart": "Sun Dec  6 01:00:00 2026"}, ps), "pid reused")
+
+    def test_node_running_claude_counts(self):
+        self.assertTrue(tabs.is_claude("node /opt/homebrew/lib/node_modules/@anthropic-ai/claude-code/cli.js"))
+        self.assertTrue(tabs.is_claude("/Users/x/.local/bin/claude --resume"))
+        self.assertFalse(tabs.is_claude("vim claude.md"))
+        self.assertFalse(tabs.is_claude("node server.js"))
+
+
+class OwnTty(unittest.TestCase):
+    def test_unknown_own_tty_keeps_every_chat(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            rig = Rig(Path(tmp))
+            rig.ps["pid=,ppid=,tty="] = f"{os.getpid()} 1 ??\n"
+            _, out = rig.main("--apply")
+            self.assertIn("KEEP   alpha (main)  own tty unknown", out)
+            self.assertEqual((rig.kills, rig.marks, rig.closes()), ([], [], []))
 
 
 class Wiring(unittest.TestCase):

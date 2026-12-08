@@ -8,13 +8,15 @@ yet), not this cleanup chat, untouched for 10+ minutes and not Ghostty's front t
 finds its terminal by a one-off OSC 2 title mark, SIGTERMs Claude, waits for it to exit, then closes the terminal.
 It never quits or force quits Ghostty.
 """
-import importlib.util, json, os, re, shutil, signal, subprocess, sys, time, uuid
+import calendar, importlib.util, json, os, re, shutil, signal, subprocess, sys, time, uuid
 from pathlib import Path
 
 IDLE_S = 600          # tty untouched this long before a chat may close
 EXIT_WAIT_S = 10      # how long Claude gets to exit after SIGTERM
 POLL_S = 0.2
 TTY_RE = re.compile(r"^ttys\d+$")
+PROC_FIELDS = "pid=,tty=,lstart=,command="  # lstart is always 5 words ("Mon Dec  7 18:42:49 2026") under LC_ALL=C
+LSTART = "%a %b %d %H:%M:%S %Y"
 
 # Every AppleScript string lives here, so the live check on a Mac with Ghostty can fix names in one place.
 # The `is running` test sits outside the tell block, so the query never launches Ghostty.
@@ -53,7 +55,9 @@ def decide(chat, tail_result, own_tty, tty_idle_s, front_tty):
     if tail_result is not None:
         return "KEEP", f"open: {tail_result.get('status') or 'not complete'}"
     tty = chat.get("tty")
-    if own_tty and tty == own_tty:
+    if not own_tty:
+        return "KEEP", "own tty unknown"
+    if tty == own_tty:
         return "KEEP", "this cleanup chat"
     if tty_idle_s is None:
         return "KEEP", "input time unknown"
@@ -96,7 +100,57 @@ def read_session(f):
     if not isinstance(d, dict):
         return None
     return {"pid": pid, "sessionId": str(d.get("sessionId") or ""), "entrypoint": d.get("entrypoint"),
-            "status": d.get("status"), "name": d.get("name") or ""}
+            "status": d.get("status"), "name": d.get("name") or "", "procStart": d.get("procStart"),
+            "startedAt": d.get("startedAt")}
+
+
+def _struct(lstart):
+    try:
+        return time.strptime(" ".join(str(lstart).split()), LSTART)
+    except ValueError:
+        return None
+
+
+def _epoch(lstart):
+    """ps lstart is local time."""
+    st = _struct(lstart)
+    return time.mktime(st) if st else None
+
+
+def procs(ps_out):
+    """{pid: (tty, start epoch or None, command)} from `ps -axo pid=,tty=,lstart=,command=`."""
+    return {int(p[0]): (p[1], _epoch(" ".join(p[2:7])), " ".join(p[7:])) for p in _ps_rows(ps_out) if len(p) >= 8}
+
+
+def is_claude(command):
+    """True when the command line is Claude Code: the claude binary, or node/bun running its cli."""
+    words = command.split()
+    if not words:
+        return False
+    exe = os.path.basename(words[0]).lstrip("-")
+    if exe == "claude":
+        return True
+    return exe in ("node", "bun") and any("claude" in w for w in words[1:3])
+
+
+def proc_check(chat, ps_out):
+    """None when chat's pid is still that Claude chat on its tty, else why not (a dead chat's pid can be reused)."""
+    p = procs(ps_out).get(chat["pid"])
+    if not p or p[0] != chat["tty"]:
+        return "process gone"
+    _, start, command = p
+    if not is_claude(command):
+        return "not claude"
+    if start is None:
+        return None
+    started = chat.get("startedAt")  # epoch ms, written just after Claude starts
+    if isinstance(started, (int, float)) and not isinstance(started, bool):
+        return "pid reused" if start > started / 1000 + 5 else None  # a process can't start after its own session
+    if chat.get("procStart"):  # seen in UTC on this Mac; accept either reading, since the zone isn't recorded
+        st = _struct(chat["procStart"])
+        if st and min(abs(start - calendar.timegm(st)), abs(start - time.mktime(st))) > 1:
+            return "pid reused"
+    return None
 
 
 def own_tty(ps_out, pid):
@@ -127,7 +181,8 @@ def load_tail(home):
 
 
 def _run_ps(fields):
-    return subprocess.run(["ps", "-axo", fields], capture_output=True, text=True).stdout
+    env = dict(os.environ, LC_ALL="C")  # English day and month names in lstart
+    return subprocess.run(["ps", "-axo", fields], capture_output=True, text=True, env=env).stdout
 
 
 def _run_osascript(script):
@@ -186,7 +241,8 @@ def main(argv=None, run_ps=_run_ps, run_osascript=_run_osascript, kill=os.kill, 
     home = Path(home or Path.home())
     config_dirs = [("main", home / ".claude"), ("owa", home / ".claude-owa")]
 
-    chats = find_chats(config_dirs, run_ps("pid=,tty="))
+    ps_out = run_ps(PROC_FIELDS)
+    chats = find_chats(config_dirs, ps_out)
     me = own_tty(run_ps("pid=,ppid=,tty="), os.getpid())
     front_id, front_tty = _front(run_osascript)
     tail, why = load_tail(home)
@@ -198,6 +254,9 @@ def main(argv=None, run_ps=_run_ps, run_osascript=_run_osascript, kill=os.kill, 
     def verdict(chat):
         if tail is None:
             return "KEEP", "completeness unknown"
+        bad = proc_check(chat, ps_out)
+        if bad:
+            return "KEEP", bad
         try:
             t = _tail_of(tail, chat)
         except Exception as e:  # noqa: BLE001 - an unreadable transcript keeps the tab
@@ -238,9 +297,9 @@ def close_chat(chat, home, tail, me, front_id, front_tty, run_ps, run_osascript,
         return False, "session gone"
     if fresh["status"] != "idle":
         return False, "became busy"
-    live = {int(p[0]): p[1] for p in _ps_rows(run_ps("pid=,tty=")) if len(p) >= 2}
-    if live.get(pid) != tty:
-        return False, "process gone"
+    bad = proc_check({**chat, **fresh, "tty": tty}, run_ps(PROC_FIELDS))
+    if bad:
+        return False, bad
     try:
         t = _tail_of(tail, chat)
     except Exception as e:  # noqa: BLE001
@@ -268,6 +327,9 @@ def close_chat(chat, home, tail, me, front_id, front_tty, run_ps, run_osascript,
         return False, "terminal not found"
     if front_id and tid == front_id:
         return False, "front terminal"
+    bad = proc_check({**chat, **fresh, "tty": tty}, run_ps(PROC_FIELDS))  # the lookup took time: check again
+    if bad:
+        return False, bad
 
     try:
         kill(pid, signal.SIGTERM)
