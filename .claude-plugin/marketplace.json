@@ -10,7 +10,7 @@
     {
       "name": "global",
       "source": "./global",
-      "description": "Stack-agnostic workflow: backlog (capture ideas), trevskills-todo-report (ranked TODO scan), trevskills-owa-feedback (collect owed OWA feedback one item at a time), trevskills-reddit-thread (read a Reddit thread via the official API), trevskills-screenprint (screen-print production reference), trevskills-skill-scan (SkillSpector security scan of skills and plugins), plus the /trevskills-commitpush (uses the repo's own build, or none), /trevskills-migrate and /trevskills-datafix (dev-first prod data scripts) safety commands.",
+      "description": "Stack-agnostic workflow: backlog (capture ideas), trevskills-todo-report (ranked TODO scan), trevskills-owa-feedback (collect owed OWA feedback one item at a time), trevskills-reddit-thread (read a Reddit thread via the official API), trevskills-screenprint (screen-print production reference), trevskills-skill-scan (SkillSpector security scan of skills and plugins), trevskills-leads-finder (find public leads and draft emails from their own quotes), trevskills-prospect (find, score and rank nearby businesses that may buy), trevskills-owa-message-check (one follow-up check across texts, Gmail and Instagram DMs), trevskills-mine (mine past chats for unfinished work), trevskills-transcript-mining (count process signals in scrum transcripts), plus the /trevskills-commitpush (uses the repo's own build, or none), /trevskills-migrate and /trevskills-datafix (dev-first prod data scripts) safety commands.",
       "category": "productivity"
     },
     {
@@ -22,7 +22,7 @@
     {
       "name": "macos",
       "source": "./macos",
-      "description": "macOS utilities: trevskills-mac-cleanup (disk space, System Data, runaway processes, adware checks) and trevskills-timecard (log work shifts to Apple Calendar).",
+      "description": "macOS utilities: trevskills-mac-cleanup (disk space, System Data, runaway processes, adware checks), trevskills-timecard (log work shifts to Apple Calendar), trevskills-link-mac (link another Mac as a scrum worker), and trevskills-owa-usage (split the OWA weekly limit between Macs).",
       "category": "productivity"
     }
   ]
