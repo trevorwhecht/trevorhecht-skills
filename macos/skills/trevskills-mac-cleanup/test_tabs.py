@@ -308,6 +308,12 @@ class ChromeUrls(unittest.TestCase):
                            _use("a", "Bash", {"command": "~/.local/bin/open-link 'https://WWW.Example.com/pay?x=1'"}))
         self.assertIn(self.KEPT, out)
 
+    def test_url_named_without_www_or_with_percent_escapes_keeps(self):
+        self.assertIn(self.KEPT, self.dry_run("https://www.example.com/pay", _text("open https://example.com/pay")))
+        self.assertIn(self.KEPT, self.dry_run("https://example.com/pay", _text("open https://www.example.com/pay")))
+        self.assertIn(self.KEPT, self.dry_run("https://example.com/a b", _text("open https://example.com/a%20b")))
+        self.assertIn(self.KEPT, self.dry_run("https://example.com/%7Euser", _text("open https://example.com/~user")))
+
     def test_artifact_with_a_different_path_closes(self):
         out = self.dry_run("https://claude.ai/artifact/AbCd123",
                            _text("https://claude.ai/artifact/ZzZz999 and https://claude.ai/"))
