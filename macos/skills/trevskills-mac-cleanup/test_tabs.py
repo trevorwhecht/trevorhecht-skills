@@ -267,6 +267,73 @@ class Chrome(unittest.TestCase):
         self.assertIn("(id of t as text) is", tabs.CHROME_CLOSE_SCRIPT)
 
 
+def say(cdir, sid, *content, sub=False):
+    """Append one message holding content blocks to a chat's (or its subagent's) transcript."""
+    d = cdir / "projects" / "-Users-x"
+    f = d / sid / "subagents" / "agent-1.jsonl" if sub else d / f"{sid}.jsonl"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    with f.open("a") as fh:
+        fh.write("\n" + _msg(*content) + "\n")
+
+
+def _text(text):
+    return {"type": "text", "text": text}
+
+
+class ChromeUrls(unittest.TestCase):
+    """A reopened tab has a new id and an open-link tab never had one: the URL a kept chat names holds it."""
+
+    KEPT = "KEEP   Tax page  used by beta (main), open: action needed"
+    CLOSED = "CLOSE  Tax page  no open chat uses it"
+
+    def dry_run(self, url, *content, sid="bbbb-2", sub=False):
+        with tempfile.TemporaryDirectory() as tmp:
+            rig = Rig(Path(tmp))
+            rig.chrome.open(("w1", "1", [("1", "Front page"), ("1000222", "Tax page", url)]))
+            say(rig.home / ".claude", sid, *content, sub=sub)
+            return rig.main()[1]
+
+    def test_new_tab_id_with_url_named_by_an_action_needed_chat_keeps(self):
+        out = self.dry_run("https://account.example.com/",
+                           _use("a", "mcp__claude-in-chrome__navigate",
+                                {"tabId": 1000172, "url": "https://account.example.com/"}))
+        self.assertIn(self.KEPT, out)
+
+    def test_url_named_only_by_a_complete_chat_closes(self):
+        out = self.dry_run("https://account.example.com/", _text("open https://account.example.com/"), sid="aaaa-1")
+        self.assertIn(self.CLOSED, out)
+
+    def test_url_differing_only_by_query_fragment_slash_or_host_case_keeps(self):
+        out = self.dry_run("https://www.example.com/pay/?session=9#top",
+                           _use("a", "Bash", {"command": "~/.local/bin/open-link 'https://WWW.Example.com/pay?x=1'"}))
+        self.assertIn(self.KEPT, out)
+
+    def test_artifact_with_a_different_path_closes(self):
+        out = self.dry_run("https://claude.ai/artifact/AbCd123",
+                           _text("https://claude.ai/artifact/ZzZz999 and https://claude.ai/"))
+        self.assertIn(self.CLOSED, out)
+
+    def test_url_in_a_subagent_tool_result_keeps(self):
+        out = self.dry_run("https://example.com/a", _res("zz", "Opened https://example.com/a\nok"), sub=True)
+        self.assertIn(self.KEPT, out)
+
+    def test_punctuation_after_a_url_in_reply_text_is_not_part_of_it(self):
+        for text in ("Sign in at https://example.com/a.", "[https://example.com/a](https://example.com/a)",
+                     "**https://example.com/a**", "`https://example.com/a`", "<https://example.com/a>,"):
+            self.assertIn(self.KEPT, self.dry_run("https://example.com/a", _text(text)), text)
+
+    def test_url_ending_in_punctuation_keeps(self):
+        for url in ("https://example.com/Foo_(bar)", "https://example.com/_"):
+            self.assertIn(self.KEPT, self.dry_run(url, _text(f"see {url}")), url)
+
+    def test_unparsable_url_in_a_transcript_is_skipped(self):
+        out = self.dry_run("https://example.com/a", _text("https://[ then https://example.com/a"))
+        self.assertIn(self.KEPT, out)
+
+    def test_list_script_returns_each_tab_url(self):
+        self.assertIn("(URL of t) & fs & (title of t)", tabs.CHROME_LIST_SCRIPT)
+
+
 SCRIPT = HERE / "trevskills-mac-cleanup.sh"
 SKILL = HERE / "SKILL.md"
 FAKE_UNFINISHED = """def tail(path):
@@ -295,7 +362,7 @@ def proc_line(pid, tty, command="claude", start=START):
 
 
 class FakeChrome:
-    """windows front first: [window id, active tab id, [(tab id, title)]]. A stubborn tab ignores close."""
+    """windows front first: [window id, active tab id, [(tab id, title[, url])]]. A stubborn tab ignores close."""
 
     def __init__(self):
         self.windows, self.running, self.stubborn, self.scripts, self.on_list = None, False, set(), [], None
@@ -305,7 +372,7 @@ class FakeChrome:
         self.running, self.windows = True, [[w, a, list(t)] for w, a, t in windows]
 
     def ids(self):
-        return [tid for _, _, ts in self.windows for tid, _ in ts]
+        return [t[0] for _, _, ts in self.windows for t in ts]
 
     def run(self, script):
         self.scripts.append(script)
@@ -322,8 +389,8 @@ class FakeChrome:
             self.on_list()
         if not self.running:
             return 0, "not running"
-        return 0, "".join(f"{w}\x1f{tid}\x1f{str(tid == a).lower()}\x1f{title}\x1e"
-                          for w, a, ts in self.windows for tid, title in ts).strip()
+        return 0, "".join(f"{w}\x1f{t[0]}\x1f{str(t[0] == a).lower()}\x1f{t[2] if len(t) > 2 else ''}\x1f{t[1]}\x1e"
+                          for w, a, ts in self.windows for t in ts).strip()
 
     def closes(self):
         return [s.split('(id of t as text) is "')[1].split('"')[0] for s in self.scripts if "close t\n" in s]
