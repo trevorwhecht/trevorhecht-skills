@@ -120,6 +120,14 @@ cat_dev_caches() {
   purge_dir "${HOME_DIR}/Library/Developer/Xcode/DerivedData"
   purge_dir "${HOME_DIR}/.npm/_logs"
   purge_dir "${HOME_DIR}/.npm/_npx"
+  # Test/compile caches in the per-user temp folder: Jest (one transform cache per scrum worktree, so it
+  # grows with every job) and Node/V8 compile caches. Regenerable; a running job may rewrite a file
+  # mid-delete ("Directory not empty"), which purge_dir ignores.
+  local tmp="${TMPDIR:-/tmp}" d
+  tmp="${tmp%/}"
+  purge_dir "${tmp}/jest_dx"
+  purge_dir "${tmp}/node-compile-cache"
+  for d in "${tmp}"/v8-compile-cache-*; do purge_dir "$d"; done
   command -v npm  >/dev/null && run_cmd "npm cache clean --force" npm cache clean --force
   command -v brew >/dev/null && run_cmd "brew cleanup --prune=all" brew cleanup --prune=all
   command -v pnpm >/dev/null && run_cmd "pnpm store prune" pnpm store prune

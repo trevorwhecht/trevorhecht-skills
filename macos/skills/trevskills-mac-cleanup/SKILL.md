@@ -62,7 +62,7 @@ The report persists free-space + timestamp to `~/.mac-cleanup/last-run`, so each
 | `./trevskills-mac-cleanup.sh clean build-caches --apply` | Delete Next.js/Turbo `.next`/`.next-*` (e2e worker caches)/`.turbo` build caches under `~/Developer` (auto-rebuild). |
 | `./trevskills-mac-cleanup.sh snapshots` | Thin Time Machine local snapshots (prompts for admin password — never stored). |
 | `./trevskills-mac-cleanup.sh audit [security\|malware\|extensions\|systemdata\|space\|orphans\|unusedapps\|largefiles\|storage\|all]` | Read-only deep audit. `storage` = every disk-space check. |
-| `./trevskills-mac-cleanup.sh audit space` | Biggest folders in home, Library, Application Support, Containers, /Applications, Homebrew. |
+| `./trevskills-mac-cleanup.sh audit space` | Biggest folders in home, Library, Application Support, Containers, /Applications, Homebrew, plus the temp folder's Jest and Node compile caches. |
 | `./trevskills-mac-cleanup.sh audit orphans` | Data folders (≥100 MB) whose app is no longer installed, plus Chrome native-messaging hosts pointing at a missing app. Name-matching heuristic: verify before trashing. |
 | `./trevskills-mac-cleanup.sh audit unusedapps` | Non-Apple apps not opened in 180+ days (`UNUSED_DAYS=` to change); `?` = macOS has no date, so check yourself (background apps like Karabiner show `?`). |
 | `./trevskills-mac-cleanup.sh audit extensions` | Every Chrome extension per profile, with flags: free VPN/proxy, coupon/cashback, crypto wallet, AI/SEO page reader, access to every site. |
@@ -79,6 +79,8 @@ The report persists free-space + timestamp to `~/.mac-cleanup/last-run`, so each
 | `./trevskills-mac-cleanup.sh transcripts [--apply]` | List (or gzip-archive to `~/.claude/transcript-archive`) Claude transcripts untouched 30+ days; verified before the original is removed. |
 | `./trevskills-mac-cleanup.sh tabs [--apply]` | List (or close) the Ghostty tabs of finished Claude chats in both accounts; keeps busy, open, recent, front and this chat's tabs. Never quits Ghostty. |
 | `./trevskills-mac-cleanup.sh archive "<src>" "<archive>" [months] [--apply]` | Move files in `<src>` not modified in `<months>` (default 6) into `<archive>` (a sibling folder), for offloading. |
+
+`dev-caches` also clears the temp folder's Jest cache (`$TMPDIR/jest_dx`, one ~150 MB transform cache per scrum worktree, 14 GB on 2026-12-07) and Node/V8 compile caches (`node-compile-cache`, `v8-compile-cache-*`): regenerable, safe while jobs run.
 
 Cache categories: `app-caches` `dev-caches` `adobe-caches` `messages-cache` `logs` `system-caches` `build-caches`. Default `clean` = the safe set (not `system-caches`/`build-caches`).
 
