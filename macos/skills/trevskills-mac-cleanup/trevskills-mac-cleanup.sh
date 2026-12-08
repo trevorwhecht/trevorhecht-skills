@@ -23,7 +23,7 @@
 #   trevskills-mac-cleanup.sh report [baseline_free_kb] # GB freed + memory + maintenance plan
 #   trevskills-mac-cleanup.sh worktrees [--apply]  # remove scrum worktrees of done/aborted jobs
 #   trevskills-mac-cleanup.sh transcripts [--apply] # gzip-archive Claude transcripts untouched 30+ days
-#   trevskills-mac-cleanup.sh tabs [--apply]       # close Ghostty tabs of finished Claude chats (tabs.py)
+#   trevskills-mac-cleanup.sh tabs [--apply]       # close finished Ghostty chat tabs and spare Chrome tabs (tabs.py)
 #
 # Categories: app-caches dev-caches adobe-caches messages-cache logs system-caches
 # "safe set" (default) = app-caches dev-caches adobe-caches messages-cache logs

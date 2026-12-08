@@ -51,6 +51,203 @@ class Decide(unittest.TestCase):
         self.assertEqual(tabs.decide({"status": "busy", "tty": "ttys003"}, None, "ttys003", 5, "ttys003"), ("KEEP", "busy"))
 
 
+def chrome_use(cdir, sid, tab_id, text="**Complete** done", sub=False):
+    """Append a claude-in-chrome call naming tab_id to a chat's (or its subagent's) transcript."""
+    d = cdir / "projects" / "-Users-x"
+    f = d / sid / "subagents" / "agent-1.jsonl" if sub else d / f"{sid}.jsonl"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    call = {"message": {"role": "assistant", "content": [
+        {"type": "tool_use", "id": f"t{tab_id}", "name": "mcp__claude-in-chrome__navigate", "input": {"tabId": tab_id}}]}}
+    with f.open("a") as fh:
+        fh.write("\n" + json.dumps(call) + "\n" + json.dumps({"message": {"content": text}}) + "\n")
+
+
+def chrome_rig(tmp, **kw):
+    rig = Rig(Path(tmp), **kw)
+    rig.chrome.open(("w1", "1000001", [("1000001", "Front page"), ("1000002", "Plain page")]),
+                    ("w2", "1000003", [("1000003", "IRS sign in"), ("1000004", "Busy page"),
+                                       ("1000005", "Done page")]))
+    return rig
+
+
+class DecideTab(unittest.TestCase):
+    def test_front_tab_keeps(self):
+        self.assertEqual(tabs.decide_tab({"id": "7", "front": True}, {}, None), ("KEEP", "front tab"))
+
+    def test_named_tab_keeps_plain_tab_closes(self):
+        needed = {"7": "used by beta (main), open: action needed"}
+        self.assertEqual(tabs.decide_tab({"id": "7", "front": False}, needed, None),
+                         ("KEEP", "used by beta (main), open: action needed"))
+        self.assertEqual(tabs.decide_tab({"id": "8", "front": False}, needed, None),
+                         ("CLOSE", "no open chat uses it"))
+
+    def test_unknown_chats_keep_everything(self):
+        self.assertEqual(tabs.decide_tab({"id": "8", "front": False}, {}, "completeness unknown"),
+                         ("KEEP", "completeness unknown"))
+
+
+def _msg(*content):
+    return json.dumps({"message": {"content": list(content)}})
+
+
+def _use(i, name, inp):
+    return {"type": "tool_use", "id": i, "name": name, "input": inp}
+
+
+def _res(i, text):
+    return {"type": "tool_result", "tool_use_id": i, "content": [{"type": "text", "text": text}]}
+
+
+class TabIds(unittest.TestCase):
+    def test_ids_from_calls_and_results_only_of_chrome_tools(self):
+        lines = [
+            _msg(_use("a", "mcp__claude-in-chrome__browser_batch",
+                      {"actions": [{"name": "computer", "input": {"tabId": 2000001}}]})),
+            _msg(_use("b", "mcp__claude-in-chrome__tabs_create_mcp", {})),
+            _msg(_res("b", "Created new tab. Tab ID: 2000002")),
+            _msg(_use("c", "mcp__claude-in-chrome__tabs_context_mcp", {})),
+            _msg(_res("c", '{"availableTabs":[{"tabId":2000003}],"tabGroupId":999}\n  tabId 2000004: "x"')),
+            _msg(_use("d", "Bash", {"command": "echo tabId 2000005"})),
+            _msg(_res("d", "tabId 2000006")),
+            "{not json mcp__claude-in-chrome__",
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            f = Path(tmp) / "t.jsonl"
+            f.write_text("\n".join(lines))
+            self.assertEqual(tabs.tab_ids(f), {"2000001", "2000002", "2000003", "2000004"})
+
+
+class Chrome(unittest.TestCase):
+    def setup_chats(self, rig):
+        """beta (idle, Action Needed) uses the IRS tab, gamma (busy) the busy tab, alpha (complete) the done tab."""
+        main = rig.home / ".claude"
+        chrome_use(main, "bbbb-2", 1000003, text="**Action Needed** sign in")
+        owa = rig.home / ".claude-owa"
+        session(owa, 103, "cccc-3", "gamma", status="busy")
+        chrome_use(owa, "cccc-3", 1000004)
+        chrome_use(main, "aaaa-1", 1000005)
+        rig.ps[tabs.PROC_FIELDS] += proc_line(103, "ttys006")
+
+    def test_dry_run_lists_each_tab_and_closes_nothing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            rig = chrome_rig(tmp)
+            self.setup_chats(rig)
+            _, out = rig.main()
+            self.assertIn("KEEP   Front page  front tab", out)
+            self.assertIn("CLOSE  Plain page  no open chat uses it", out)
+            self.assertIn("KEEP   IRS sign in  used by beta (main), open: action needed", out)
+            self.assertIn("KEEP   Busy page  used by gamma (owa), busy", out)
+            self.assertIn("CLOSE  Done page  no open chat uses it", out)
+            self.assertIn("2 of 5 Chrome tab(s) would close", out)
+            self.assertEqual(rig.chrome.closes(), [])
+
+    def test_apply_closes_only_the_close_tabs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            rig = chrome_rig(tmp)
+            self.setup_chats(rig)
+            _, out = rig.main("--apply")
+            self.assertEqual(rig.chrome.closes(), ["1000002", "1000005"])
+            self.assertEqual(rig.chrome.ids(), ["1000001", "1000003", "1000004"])
+            self.assertIn("CLOSED Plain page", out)
+            self.assertIn("2 of 5 Chrome tab(s) closed", out)
+            self.assertEqual(rig.chrome.dismisses(), [])
+
+    def test_headless_run_this_chat_and_subagent_keep_their_tabs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            rig = chrome_rig(tmp)
+            main = rig.home / ".claude"
+            session(main, 104, "dddd-4", "job", entrypoint="sdk-cli")
+            chrome_use(main, "dddd-4", 1000002)
+            rig.ps[tabs.PROC_FIELDS] += proc_line(104, "??", "/opt/homebrew/bin/claude -p x")
+            rig.own_session = "eeee-5"
+            chrome_use(main, "eeee-5", 1000003)
+            chrome_use(main, "bbbb-2", 1000004, sub=True)
+            _, out = rig.main()
+            self.assertIn("KEEP   Plain page  used by job (main), headless run", out)
+            self.assertIn("KEEP   IRS sign in  used by this cleanup chat", out)
+            self.assertIn("KEEP   Busy page  used by beta (main), open: action needed", out)
+            self.assertIn("CLOSE  Done page", out)
+
+    def test_dead_chat_does_not_hold_a_tab(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            rig = chrome_rig(tmp)
+            main = rig.home / ".claude"
+            session(main, 109, "gone-9", "gone", status="busy")
+            chrome_use(main, "gone-9", 1000002)
+            _, out = rig.main()
+            self.assertIn("CLOSE  Plain page", out)
+
+    def test_apply_keeps_a_tab_a_chat_takes_after_the_plan(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            rig = chrome_rig(tmp)
+
+            def take():  # the plan's list read; the chat names the tab before --apply reaches it
+                if rig.chrome.lists == 2:
+                    chrome_use(rig.home / ".claude", "bbbb-2", 1000005, text="**Action Needed** look")
+
+            rig.chrome.on_list = take
+            _, out = rig.main("--apply")
+            self.assertEqual(rig.chrome.closes(), ["1000002", "1000003", "1000004"])
+            self.assertIn("KEEP   Done page  used by beta (main), open: action needed", out)
+
+    def test_apply_keeps_a_tab_that_became_the_front_tab(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            rig = chrome_rig(tmp)
+
+            def switch():
+                if rig.chrome.lists == 2:
+                    rig.chrome.windows[0][1] = "1000002"
+
+            rig.chrome.on_list = switch
+            _, out = rig.main("--apply")
+            self.assertNotIn("1000002", rig.chrome.closes())
+            self.assertIn("KEEP   Plain page  front tab", out)
+
+    def test_tab_that_will_not_close_is_kept_and_its_dialog_dismissed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            rig = chrome_rig(tmp)
+            chrome_use(rig.home / ".claude", "bbbb-2", 1000003, text="**Action Needed** sign in")  # stays active
+            rig.chrome.stubborn = {"1000004"}
+            _, out = rig.main("--apply")
+            self.assertIn("KEEP   Busy page  will not close (switched tabs to cancel any dialog; check Chrome)", out)
+            self.assertNotIn("CLOSED Busy page", out)
+            self.assertEqual(len(rig.chrome.dismisses()), 1)
+            script = rig.chrome.dismisses()[0]
+            self.assertIn('is "1000004" then set stuckIdx', script)
+            self.assertIn('is "1000003" then set prevIdx', script)  # puts that window's active tab back
+            self.assertIn("2 of 5 Chrome tab(s) closed", out)
+
+    def test_no_chrome_running(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            rig = Rig(Path(tmp))
+            for argv in ((), ("--apply",)):
+                _, out = rig.main(*argv)
+                self.assertIn("Chrome is not running", out)
+            self.assertEqual(rig.chrome.closes(), [])
+
+    def test_unreadable_chats_close_no_tab(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            rig = chrome_rig(tmp, unfinished=None)
+            _, out = rig.main("--apply")
+            self.assertIn("KEEP   Plain page  completeness unknown", out)
+            self.assertEqual(rig.chrome.closes(), [])
+        with tempfile.TemporaryDirectory() as tmp:
+            rig = chrome_rig(tmp)
+            (rig.home / ".claude" / "sessions" / "101.json").write_text("{half")
+            _, out = rig.main("--apply")
+            self.assertIn("KEEP   Plain page  session file 101.json unreadable", out)
+            self.assertEqual(rig.chrome.closes(), [])
+
+    def test_scripts_never_bring_chrome_forward_or_launch_it(self):
+        for script in (tabs.CHROME_LIST_SCRIPT, tabs.CHROME_CLOSE_SCRIPT, tabs.CHROME_DISMISS_SCRIPT):
+            self.assertTrue(script.startswith('if application "Google Chrome" is not running then return'))
+            # "make new": live on Chrome 2026-12-07, `make new tab` brought Chrome to the front; set active tab
+            # index and close did not.
+            for word in ("activate", "set index of", "frontmost", "System Events", "quit", "make new"):
+                self.assertNotIn(word, script)
+        self.assertIn("(id of t as text) is", tabs.CHROME_CLOSE_SCRIPT)
+
+
 SCRIPT = HERE / "trevskills-mac-cleanup.sh"
 SKILL = HERE / "SKILL.md"
 FAKE_UNFINISHED = """def tail(path):
@@ -78,6 +275,44 @@ def proc_line(pid, tty, command="claude", start=START):
     return f"  {pid} {tty}  {start}     {command}\n"
 
 
+class FakeChrome:
+    """windows front first: [window id, active tab id, [(tab id, title)]]. A stubborn tab ignores close."""
+
+    def __init__(self):
+        self.windows, self.running, self.stubborn, self.scripts, self.on_list = None, False, set(), [], None
+        self.lists = 0
+
+    def open(self, *windows):
+        self.running, self.windows = True, [[w, a, list(t)] for w, a, t in windows]
+
+    def ids(self):
+        return [tid for _, _, ts in self.windows for tid, _ in ts]
+
+    def run(self, script):
+        self.scripts.append(script)
+        if "close t\n" in script:
+            tid = script.split('(id of t as text) is "')[1].split('"')[0]
+            if tid not in self.stubborn:
+                for w in self.windows:
+                    w[2] = [t for t in w[2] if t[0] != tid]
+            return 0, "closed"
+        if "set stuckIdx" in script:
+            return 0, "dismissed"
+        self.lists += 1
+        if self.on_list:
+            self.on_list()
+        if not self.running:
+            return 0, "not running"
+        return 0, "".join(f"{w}\x1f{tid}\x1f{str(tid == a).lower()}\x1f{title}\x1e"
+                          for w, a, ts in self.windows for tid, title in ts).strip()
+
+    def closes(self):
+        return [s.split('(id of t as text) is "')[1].split('"')[0] for s in self.scripts if "close t\n" in s]
+
+    def dismisses(self):
+        return [s for s in self.scripts if "set stuckIdx" in s]
+
+
 class Rig:
     """A temp HOME with two chats (alpha finished, beta on Action Needed) and recording runners."""
 
@@ -100,12 +335,17 @@ class Rig:
         self.scripts, self.kills, self.marks = [], [], []
         self.find_out, self.close_rc, self.exits = None, 0, True
         self.on_front, self.front_out, self.on_find = None, "", None
+        self.chrome, self.own_session = FakeChrome(), ""
 
     def run_ps(self, fields):
         return self.ps[fields]
 
     def run_osascript(self, script):
+        if "Google Chrome" in script:
+            return self.chrome.run(script)
         self.scripts.append(script)
+        if "character id 30" in script:  # every terminal's id and title, read before marking
+            return 0, "term-7\x1falpha title\x1e"
         if "focused terminal" in script:
             if self.on_front:
                 self.on_front()
@@ -132,7 +372,7 @@ class Rig:
         with redirect_stdout(buf):
             rc = tabs.main(list(argv), run_ps=self.run_ps, run_osascript=self.run_osascript, kill=self.kill,
                            pid_alive=self.pid_alive, home=self.home, tty_idle=lambda tty, now: 3600.0,
-                           write_mark=self.write_mark, sleep=lambda s: None)
+                           write_mark=self.write_mark, sleep=lambda s: None, own_session=self.own_session)
         return rc, buf.getvalue()
 
     def closes(self):
@@ -227,6 +467,25 @@ class DryRun(unittest.TestCase):
             _, out = rig.main("--apply")
             self.assertIn("KEEP   alpha (main)  front terminal", out)
             self.assertEqual((rig.kills, rig.closes()), ([], []))
+
+
+    def test_dry_run_keeps_front_terminal_found_by_id(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            rig = Rig(Path(tmp))
+            rig.front_out = "term-7"  # Ghostty gave no tty for the front terminal, only its id
+            _, out = rig.main()
+            self.assertIn("KEEP   alpha (main)  front terminal", out)
+            self.assertIn("0 of 2 chat tab(s) would close", out)
+            self.assertEqual((rig.kills, rig.closes()), ([], []))
+            self.assertEqual(rig.marks[-1], ("ttys002", "alpha title"))  # the title mark is undone
+
+    def test_dry_run_still_closes_a_terminal_that_is_not_front(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            rig = Rig(Path(tmp))
+            rig.front_out = "term-1"
+            _, out = rig.main()
+            self.assertIn("CLOSE  alpha (main)  complete, idle 60 min", out)
+            self.assertEqual(rig.marks[-1], ("ttys002", "alpha title"))
 
 
 class Apply(unittest.TestCase):
@@ -373,7 +632,11 @@ class Wiring(unittest.TestCase):
         self.assertIn('  tabs)        /usr/bin/python3 "$(dirname "$0")/tabs.py" "$@" ;;', src)
         self.assertIn("| report | worktrees | transcripts | tabs\"", src)
         with tempfile.TemporaryDirectory() as tmp:
-            r = subprocess.run(["bash", str(SCRIPT), "tabs"], env=dict(os.environ, HOME=tmp),
+            fake = Path(tmp) / "osascript"
+            fake.write_text("#!/bin/sh\necho 'not running'\n")
+            fake.chmod(0o755)
+            env = dict(os.environ, HOME=tmp, PATH=f"{tmp}{os.pathsep}{os.environ['PATH']}")
+            r = subprocess.run(["bash", str(SCRIPT), "tabs"], env=env,
                                capture_output=True, text=True, timeout=60)
             self.assertIn("DRY RUN", r.stdout)
             self.assertNotIn("Unknown command", r.stdout)
@@ -390,6 +653,13 @@ class Wiring(unittest.TestCase):
         self.assertIn("tabs closed", step4)
         self.assertIn("step 2f closes finished chat tabs, never the apps", doc)
         self.assertIn("| `./trevskills-mac-cleanup.sh tabs [--apply]` |", doc)
+        self.assertIn("Every Chrome tab closes except the active tab of the front Chrome window", step)
+        self.assertIn("and closes nothing.\n   Every Chrome tab closes", step)  # its own line
+        self.assertNotIn("\\n", step)
+        self.assertIn("selects another tab in its window to cancel any Leave site dialog", step)
+        self.assertIn("saved tab group chips", step)
+        self.assertNotIn("Chrome tabs are not covered yet", doc)
+        self.assertIn("Chrome tabs closed", step4)
 
 
 class Python(unittest.TestCase):

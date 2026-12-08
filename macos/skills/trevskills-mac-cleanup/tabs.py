@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Close the Ghostty tabs of finished Claude chats (both accounts). Dry run by default.
+"""Close the Ghostty tabs of finished Claude chats (both accounts) and spare Chrome tabs. Dry run by default.
 
 usage: trevskills-mac-cleanup.sh tabs [--apply]
 
@@ -7,6 +7,9 @@ A chat closes only when it is idle, complete (tail() in trevskills-unfinished/op
 yet), not this cleanup chat, untouched for 10+ minutes and not Ghostty's front terminal. --apply re-checks each one,
 finds its terminal by a one-off OSC 2 title mark, SIGTERMs Claude, waits for it to exit, then closes the terminal.
 It never quits or force quits Ghostty.
+
+Chrome: every tab closes except the active tab of the front window and any tab a claude-in-chrome call or result names
+in this cleanup chat or a live chat that is not finished. It never activates, launches or quits Chrome.
 """
 import calendar, importlib.util, json, os, re, shutil, signal, subprocess, sys, time, uuid
 from pathlib import Path
@@ -17,6 +20,10 @@ POLL_S = 0.2
 TTY_RE = re.compile(r"^ttys\d+$")
 PROC_FIELDS = "pid=,tty=,lstart=,command="  # lstart is always 5 words ("Mon Dec  7 18:42:49 2026") under LC_ALL=C
 LSTART = "%a %b %d %H:%M:%S %Y"
+CHROME_TOOL = "mcp__claude-in-chrome__"
+# "tabId": 5, tabId 5, Tab ID: 5, tab 5. Matching too much only keeps a tab; tabGroupId does not match.
+TAB_ID_RE = re.compile(r"""tab(?:[ _]?id)?["']?\s*[:=#]?\s*["']?(\d+)""", re.I)
+CLOSE_TRIES = 15      # POLL_S apart: how long a tab gets to disappear after close
 
 # Every AppleScript string lives here, so the live check on a Mac with Ghostty can fix names in one place.
 # The `is running` test sits outside the tell block, so the query never launches Ghostty.
@@ -36,6 +43,16 @@ tell application "Ghostty"
   end repeat
 end tell
 return ""'''
+NAMES_SCRIPT = '''if application "Ghostty" is not running then return ""
+set fs to character id 31
+set rs to character id 30
+set out to ""
+tell application "Ghostty"
+  repeat with t in terminals
+    set out to out & (id of t as text) & fs & (name of t as text) & rs
+  end repeat
+end tell
+return out'''
 CLOSE_SCRIPT = '''tell application "Ghostty"
   repeat with t in terminals
     if (id of t as text) is "{tid}" then
@@ -46,14 +63,87 @@ CLOSE_SCRIPT = '''tell application "Ghostty"
 end tell
 error "terminal {tid} not found"'''
 
+# `tab` means Chrome's tab class inside its tell block, so the separators are made outside it.
+CHROME_LIST_SCRIPT = '''if application "Google Chrome" is not running then return "not running"
+set fs to character id 31
+set rs to character id 30
+set out to ""
+tell application "Google Chrome"
+  repeat with w in windows
+    set activeId to (id of active tab of w as text)
+    repeat with t in tabs of w
+      set isActive to ((id of t as text) is activeId)
+      set out to out & (id of w as text) & fs & (id of t as text) & fs & (isActive as text) & fs & (title of t) & rs
+    end repeat
+  end repeat
+end tell
+return out'''
+CHROME_CLOSE_SCRIPT = '''if application "Google Chrome" is not running then return ""
+tell application "Google Chrome"
+  repeat with w in windows
+    repeat with t in tabs of w
+      if (id of t as text) is "{tid}" then
+        close t
+        return "closed"
+      end if
+    end repeat
+  end repeat
+end tell
+return ""'''
+# Chrome cancels a tab's Leave site dialog ("stay") when another tab of that window is selected. A window's only
+# tab is left alone: a spare tab would take `make new tab`, which brings Chrome to the front (live, 2026-12-07).
+CHROME_DISMISS_SCRIPT = '''if application "Google Chrome" is not running then return ""
+tell application "Google Chrome"
+  repeat with w in windows
+    set stuckIdx to 0
+    set prevIdx to 0
+    set n to count of tabs of w
+    repeat with i from 1 to n
+      if (id of tab i of w as text) is "{tid}" then set stuckIdx to i
+      if (id of tab i of w as text) is "{active}" then set prevIdx to i
+    end repeat
+    if stuckIdx > 0 then
+      if n is 1 then return "alone"
+      set active tab index of w to stuckIdx
+      if prevIdx is 0 or prevIdx is stuckIdx then
+        set active tab index of w to (stuckIdx mod n) + 1
+        if prevIdx is stuckIdx then set active tab index of w to stuckIdx
+      else
+        set active tab index of w to prevIdx
+      end if
+      return "dismissed"
+    end if
+  end repeat
+end tell
+return ""'''
+
+
+def open_reason(chat, tail_result):
+    """Why the chat is not finished (busy, waiting, or its last reply left something open), or None."""
+    status = chat.get("status")
+    if status != "idle":
+        return status if status in ("busy", "waiting") else f"status {status or 'unknown'}"
+    if tail_result is not None:
+        return f"open: {tail_result.get('status') or 'not complete'}"
+    return None
+
+
+def decide_tab(tab, needed, unknown):
+    """("CLOSE"|"KEEP", reason) for a Chrome tab. needed is {tab id: reason}; unknown is why chats can't be read."""
+    if tab["front"]:
+        return "KEEP", "front tab"
+    if unknown:
+        return "KEEP", unknown
+    if tab["id"] in needed:
+        return "KEEP", needed[tab["id"]]
+    return "CLOSE", "no open chat uses it"
+
 
 def decide(chat, tail_result, own_tty, tty_idle_s, front_tty):
     """("CLOSE"|"KEEP", reason). KEEP names the first check that failed."""
-    status = chat.get("status")
-    if status != "idle":
-        return "KEEP", status if status in ("busy", "waiting") else f"status {status or 'unknown'}"
-    if tail_result is not None:
-        return "KEEP", f"open: {tail_result.get('status') or 'not complete'}"
+    unfinished = open_reason(chat, tail_result)
+    if unfinished:
+        return "KEEP", unfinished
     tty = chat.get("tty")
     if not own_tty:
         return "KEEP", "own tty unknown"
@@ -75,14 +165,15 @@ def _ps_rows(ps_out):
             yield parts
 
 
-def find_chats(config_dirs, ps_out):
-    """Live interactive (cli) chats: session files whose pid runs on a ttys* tty. ps_out is `ps -axo pid=,tty=`."""
-    ttys = {int(p[0]): p[1] for p in _ps_rows(ps_out) if len(p) >= 2 and TTY_RE.match(p[1])}
+def find_chats(config_dirs, ps_out, headless=False):
+    """Live interactive (cli) chats: session files whose pid runs on a ttys* tty. ps_out is `ps -axo pid=,tty=`.
+    headless=True returns every live chat, whatever its entrypoint or tty."""
+    ttys = {int(p[0]): p[1] for p in _ps_rows(ps_out) if len(p) >= 2 and (headless or TTY_RE.match(p[1]))}
     chats = []
     for account, cdir in config_dirs:
         for f in sorted(Path(cdir).glob("sessions/*.json")):
             chat = read_session(f)
-            if not chat or chat["pid"] not in ttys or chat["entrypoint"] != "cli":
+            if not chat or chat["pid"] not in ttys or not (headless or chat["entrypoint"] == "cli"):
                 continue
             hits = sorted(Path(cdir).glob(f"projects/*/{chat['sessionId']}.jsonl")) if chat["sessionId"] else []
             chat.update(tty=ttys[chat["pid"]], account=account, transcript=hits[0] if hits else None, file=f)
@@ -230,16 +321,192 @@ def _front(run_osascript):
     return tid.strip() or None, (tty.strip() if TTY_RE.match(tty.strip()) else None)
 
 
+def mark_terminal(tty, run_osascript, write_mark, sleep):
+    """(terminal id, "") of the Ghostty terminal on tty, found by a one-off title mark; (None, why) when it fails."""
+    mark = f"mac-cleanup-close-{uuid.uuid4().hex[:12]}"
+    try:
+        write_mark(tty, mark)
+    except OSError as e:
+        return None, f"title mark failed: {e.strerror or e}"
+    for _ in range(3):  # Ghostty applies the title asynchronously
+        try:
+            rc, out = run_osascript(FIND_SCRIPT.format(mark=mark))
+        except Exception:  # noqa: BLE001
+            rc, out = 1, ""
+        if rc == 0 and out:
+            return out.strip(), ""
+        sleep(POLL_S)
+    return None, "terminal not found"
+
+
+def front_by_id(tty, front_id, run_osascript, write_mark, sleep):
+    """Why a chat Ghostty gave no front tty for must still be kept, or None. Puts the terminal's title back."""
+    try:
+        rc, out = run_osascript(NAMES_SCRIPT)
+    except Exception:  # noqa: BLE001
+        rc, out = 1, ""
+    names = dict(r.split("\x1f", 1) for r in out.split("\x1e") if "\x1f" in r) if rc == 0 else {}
+    tid, why = mark_terminal(tty, run_osascript, write_mark, sleep)
+    try:  # an empty title gives the terminal its default one back; control characters never reach the tty
+        write_mark(tty, re.sub(r"[\x00-\x1f\x7f-\x9f]", "", names.get(tid, "")))
+    except OSError:
+        pass
+    if not tid:
+        return why
+    return "front terminal" if tid == front_id else None
+
+
+def tab_ids(path):
+    """Tab ids (as text) named by claude-in-chrome calls and their results anywhere in one transcript."""
+    ids, calls = set(), set()
+    with open(path, errors="replace") as f:
+        for line in f:
+            if CHROME_TOOL not in line and '"tool_result"' not in line:
+                continue
+            try:
+                content = json.loads(line)["message"]["content"]
+            except (ValueError, KeyError, TypeError):
+                continue
+            for x in content if isinstance(content, list) else []:
+                if not isinstance(x, dict):
+                    continue
+                if x.get("type") == "tool_use" and str(x.get("name")).startswith(CHROME_TOOL):
+                    calls.add(x.get("id"))
+                    ids.update(TAB_ID_RE.findall(json.dumps(x.get("input"))))
+                elif x.get("type") == "tool_result" and x.get("tool_use_id") in calls:
+                    body = x.get("content")
+                    for part in body if isinstance(body, list) else [body]:
+                        text = part.get("text") if isinstance(part, dict) else part
+                        ids.update(TAB_ID_RE.findall(str(text or "")))
+    return ids
+
+
+def needed_tabs(config_dirs, ps_out, tail, me, own_session):
+    """({tab id: why it stays}, None), or ({}, reason) when the open chats can't be read, so no tab may close."""
+    if tail is None:
+        return {}, "completeness unknown"
+    live = procs(ps_out)
+    if not live:
+        return {}, "process list unavailable"
+    for _, cdir in config_dirs:
+        for f in Path(cdir).glob("sessions/*.json"):
+            if f.stem.isdigit() and int(f.stem) in live and read_session(f) is None:
+                return {}, f"session file {f.name} unreadable"
+
+    holders = [(cdir, own_session, "used by this cleanup chat") for _, cdir in config_dirs if own_session]
+    for chat in find_chats(config_dirs, ps_out, headless=True):
+        if proc_check(chat, ps_out) == "pid reused":
+            continue
+        try:
+            why = open_reason(chat, _tail_of(tail, chat))
+        except Exception as e:  # noqa: BLE001 - an unreadable transcript keeps its tabs
+            why = f"transcript unreadable: {type(e).__name__}"
+        if me and chat["tty"] == me:
+            why = "this cleanup chat"
+        elif chat["entrypoint"] != "cli":  # tail() can't judge a headless run: it is working until it exits
+            why = "headless run"
+        if why:
+            label = "this cleanup chat" if why == "this cleanup chat" else f"{_label(chat)}, {why}"
+            holders.append((chat["file"].parent.parent, chat["sessionId"], f"used by {label}"))
+
+    needed = {}
+    for cdir, sid, reason in holders:
+        if not sid:
+            continue
+        projects = Path(cdir) / "projects"
+        for f in [*projects.glob(f"*/{sid}.jsonl"), *projects.glob(f"*/{sid}/subagents/**/*.jsonl")]:
+            try:
+                for tid in tab_ids(f):
+                    needed.setdefault(tid, reason)
+            except OSError as e:
+                return {}, f"transcript unreadable: {type(e).__name__}"
+    return needed, None
+
+
+def chrome_tabs(run_osascript):
+    """(tabs front window first, "") or (None, why there is nothing to list)."""
+    try:
+        rc, out = run_osascript(CHROME_LIST_SCRIPT)
+    except Exception:  # noqa: BLE001
+        rc, out = 1, ""
+    if rc != 0:
+        return None, "closing nothing — Chrome's tabs could not be read"
+    if out == "not running":
+        return None, "Chrome is not running"
+    found = []
+    for record in out.split("\x1e"):
+        parts = record.split("\x1f", 3)
+        if len(parts) < 3:
+            continue
+        front = parts[2] == "true" and parts[0] == out.split("\x1f", 1)[0]
+        found.append({"window": parts[0], "id": parts[1], "active": parts[2] == "true", "front": front,
+                      "title": " ".join(parts[3].split()) if len(parts) > 3 else ""})
+    return found, ""
+
+
+def close_tab(tab, need, run_osascript, sleep):
+    """(True, "") when the tab closed, else (False, why it was kept). need() re-reads the open chats."""
+    needed, unknown = need()
+    now_open, why = chrome_tabs(run_osascript)  # read last: the front tab may have changed
+    if now_open is None:
+        return False, why
+    fresh = next((t for t in now_open if t["id"] == tab["id"]), None)
+    if not fresh:
+        return False, "already gone"
+    v, reason = decide_tab(fresh, needed, unknown)
+    if v != "CLOSE":
+        return False, reason
+    active = next((t["id"] for t in now_open if t["window"] == fresh["window"] and t["active"]), "")
+    try:
+        run_osascript(CHROME_CLOSE_SCRIPT.format(tid=tab["id"]))
+        for _ in range(CLOSE_TRIES):
+            left, _ = chrome_tabs(run_osascript)
+            if left is not None and all(t["id"] != tab["id"] for t in left):
+                return True, ""
+            sleep(POLL_S)
+        rc, out = run_osascript(CHROME_DISMISS_SCRIPT.format(tid=tab["id"], active=active))
+    except Exception:  # noqa: BLE001
+        rc, out = 1, ""
+    if rc == 0 and out == "dismissed":
+        return False, "will not close (switched tabs to cancel any dialog; check Chrome)"
+    return False, "will not close (check Chrome for a dialog)"
+
+
+def chrome_step(apply, need, run_osascript, sleep):
+    print("\n   Chrome tabs")
+    found, why = chrome_tabs(run_osascript)
+    if found is None:
+        print(f"   {why}")
+        return
+    needed, unknown = need()
+    plan = [(tab, *decide_tab(tab, needed, unknown)) for tab in found]
+    for tab, v, reason in plan:
+        print(f"   {v:<5}  {tab['title'] or tab['id']}  {reason}")
+    if not apply:
+        print(f"\n   {sum(v == 'CLOSE' for _, v, _ in plan)} of {len(plan)} Chrome tab(s) would close")
+        return
+    closed = 0
+    for tab, v, _ in plan:
+        if v != "CLOSE":
+            continue
+        ok, reason = close_tab(tab, need, run_osascript, sleep)
+        closed += ok
+        title = tab["title"] or tab["id"]
+        print(f"   CLOSED {title}" if ok else f"   KEEP   {title}  {reason}")
+    print(f"\n   {closed} of {len(plan)} Chrome tab(s) closed")
+
+
 def _label(chat):
     return f"{chat['name'] or chat['sessionId'][:8] or chat['pid']} ({chat['account']})"
 
 
 def main(argv=None, run_ps=_run_ps, run_osascript=_run_osascript, kill=os.kill, pid_alive=_pid_alive,
-         home=None, tty_idle=_tty_idle, write_mark=_write_mark, sleep=time.sleep, now=time.time):
+         home=None, tty_idle=_tty_idle, write_mark=_write_mark, sleep=time.sleep, now=time.time, own_session=None):
     argv = sys.argv[1:] if argv is None else argv
     apply = "--apply" in argv
     home = Path(home or Path.home())
     config_dirs = [("main", home / ".claude"), ("owa", home / ".claude-owa")]
+    own_session = os.environ.get("CLAUDE_CODE_SESSION_ID", "") if own_session is None else own_session
 
     ps_out = run_ps(PROC_FIELDS)
     chats = find_chats(config_dirs, ps_out)
@@ -247,7 +514,7 @@ def main(argv=None, run_ps=_run_ps, run_osascript=_run_osascript, kill=os.kill, 
     front_id, front_tty = _front(run_osascript)
     tail, why = load_tail(home)
 
-    print(">>> APPLY — closing finished chat tabs" if apply else ">>> DRY RUN — nothing will be closed (add --apply)")
+    print(">>> APPLY — closing finished chat tabs and spare Chrome tabs" if apply else ">>> DRY RUN — nothing will be closed (add --apply)")
     if tail is None:
         print(f"tabs: closing nothing — {why}")
 
@@ -261,15 +528,24 @@ def main(argv=None, run_ps=_run_ps, run_osascript=_run_osascript, kill=os.kill, 
             t = _tail_of(tail, chat)
         except Exception as e:  # noqa: BLE001 - an unreadable transcript keeps the tab
             return "KEEP", f"transcript unreadable: {type(e).__name__}"
-        return decide(chat, t, me, tty_idle(chat["tty"], now()), front_tty)
+        v, reason = decide(chat, t, me, tty_idle(chat["tty"], now()), front_tty)
+        if v == "CLOSE" and front_id and not front_tty:
+            kept = front_by_id(chat["tty"], front_id, run_osascript, write_mark, sleep)
+            if kept:
+                return "KEEP", kept
+        return v, reason
 
     plan = [(chat, *verdict(chat)) for chat in chats]
     for chat, v, reason in plan:
         print(f"   {v:<5}  {_label(chat)}  {reason}")
     if not plan:
         print("   no live Claude chats in a terminal")
+    def need():
+        return needed_tabs(config_dirs, run_ps(PROC_FIELDS), tail, me, own_session)
+
     if not apply:
         print(f"\n   {sum(v == 'CLOSE' for _, v, _ in plan)} of {len(plan)} chat tab(s) would close")
+        chrome_step(apply, need, run_osascript, sleep)
         return 0
 
     closed = 0
@@ -284,6 +560,7 @@ def main(argv=None, run_ps=_run_ps, run_osascript=_run_osascript, kill=os.kill, 
         else:
             print(f"   KEEP   {_label(chat)}  {reason}")
     print(f"\n   {closed} of {len(plan)} chat tab(s) closed")
+    chrome_step(apply, need, run_osascript, sleep)
     return 0
 
 
@@ -308,23 +585,9 @@ def close_chat(chat, home, tail, me, front_id, front_tty, run_ps, run_osascript,
     if v != "CLOSE":
         return False, reason
 
-    mark = f"mac-cleanup-close-{uuid.uuid4().hex[:12]}"
-    try:
-        write_mark(tty, mark)
-    except OSError as e:
-        return False, f"title mark failed: {e.strerror or e}"
-    tid = None
-    for _ in range(3):  # Ghostty applies the title asynchronously
-        try:
-            rc, out = run_osascript(FIND_SCRIPT.format(mark=mark))
-        except Exception:  # noqa: BLE001
-            rc, out = 1, ""
-        if rc == 0 and out:
-            tid = out.strip()
-            break
-        sleep(POLL_S)
+    tid, why = mark_terminal(tty, run_osascript, write_mark, sleep)
     if not tid:
-        return False, "terminal not found"
+        return False, why
     if front_id and tid == front_id:
         return False, "front terminal"
     bad = proc_check({**chat, **fresh, "tty": tty}, run_ps(PROC_FIELDS))  # the lookup took time: check again
