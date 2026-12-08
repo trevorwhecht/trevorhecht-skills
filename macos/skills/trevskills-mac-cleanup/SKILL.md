@@ -136,7 +136,7 @@ Only processes **over threshold** are reset (default CPU ≥ 20% or RSS ≥ 500 
 
 **Quitting — safe by default:**
 - `processes quit` (dry-run) → `--apply` quits ONLY background helpers that hold no user data (Creative Cloud UI/CCX/CCLibrary/Adobe Desktop Service) and relaunch automatically. Frees a few hundred MB.
-- It **never** auto-quits Illustrator, Photoshop, editors, terminals, or browsers — unsaved work / open tabs (step 2f closes finished chat tabs, never the apps; its Chrome tabs go too, see 2f). Those are printed as manual `osascript ... to quit` suggestions the user runs if they choose.
+- It **never** auto-quits Illustrator, Photoshop, editors, terminals, or browsers — unsaved work / open tabs (step 2f closes finished chat tabs, never the apps; it closes spare Chrome tabs too). Those are printed as manual `osascript ... to quit` suggestions the user runs if they choose.
 - **Malware flag:** investigate any `>>> UNSIGNED/UNKNOWN` line after ruling out the legitimately unsigned tools named under Deep audit (Homebrew binaries, open-source databases); for a true scan, point to Objective-See KnockKnock or Malwarebytes.
 - Implementation note: the signature check captures `codesign` output to a variable and matches with `case` — piping into `grep -q` races under `set -o pipefail` (grep's early exit SIGPIPEs codesign → false "unsigned" flags).
 
