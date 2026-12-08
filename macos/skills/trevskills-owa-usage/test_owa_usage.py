@@ -106,6 +106,80 @@ class TestCount(Base):
         self.assertEqual(json.loads(r.stdout)["weighted"], 0)
 
 
+ARGS = ("count", "--since", "2026-11-11T11:00:00-08:00", "--until", "2026-11-18T11:00:00-08:00")
+
+
+class TestMainLeftOut(Base):
+    def log(self, *lines):
+        p = self.home / ".claude/session-accounts.log"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        with open(str(p), "wb") as fh:
+            for ln in lines:
+                fh.write(ln if isinstance(ln, bytes) else ln.encode())
+
+    def weighted(self, *extra):
+        r = self.run_cli(*(ARGS + extra))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return json.loads(r.stdout)["weighted"]
+
+    def test_default_other_hosts(self):
+        old = os.environ.pop("OWA_USAGE_OTHER", None)
+        try:
+            self.assertEqual(owa_usage.other_hosts(), ["chang", "weslee", "korbin"])
+        finally:
+            if old is not None:
+                os.environ["OWA_USAGE_OTHER"] = old
+        self.assertNotIn("MacBook-Air", SCRIPT.read_text())
+
+    def test_account_log_skips_main(self):
+        s = "33333333-aaaa-bbbb-cccc-000000000003"
+        self.write(self.home, s + ".jsonl",
+                   rec(s, "m1", "r1", "2026-11-12T10:00:00.900Z", 1),   # owa line at same second
+                   rec(s, "m2", "r2", "2026-11-12T11:00:00Z", 10),      # before main line
+                   rec(s, "m3", "r3", "2026-11-12T12:00:00.100Z", 100),  # main line at same second
+                   rec(s, "m4", "r4", "2026-11-12T13:00:00Z", 1000))
+        self.write(self.home, s + "/subagents/agent-a.jsonl", rec(s, "m5", "r5", "2026-11-12T14:00:00Z", 10000))
+        self.log("2026-11-12T10:00:00Z " + s + " owa\n", "2026-11-12T12:00:00Z " + s + " main\n")
+        self.assertEqual(self.weighted(), 11)
+        self.assertEqual(self.weighted("--owa-only"), 0)  # unchanged: not in .claude-owa
+
+    def test_main_config_dir_sessions_skipped(self):
+        a, b, c = "4444-a", "4444-b", "4444-c"
+        for sid in (a, b, c):
+            self.write(self.home, sid + ".jsonl", rec(sid, "m" + sid, "r" + sid, "2026-11-12T10:00:00Z", 1))
+        (self.home / ".claude-main/session-env" / a).mkdir(parents=True)
+        (self.home / ".claude-main/session-env" / b).mkdir(parents=True)
+        (self.home / ".claude/session-env" / b).mkdir(parents=True)
+        self.assertEqual(self.weighted(), 2)  # b and c
+        self.log("2026-11-12T09:00:00Z " + b + " main\n", "2026-11-12T09:00:00Z " + a + " owa\n")
+        self.assertEqual(self.weighted(), 2)  # a counted by log, c; b left out by log
+
+    def test_account_log_missing_or_malformed(self):
+        s = "5555-a"
+        self.write(self.home, s + ".jsonl", rec(s, "m1", "r1", "2026-11-12T10:00:00Z", 7),
+                   rec(s, "m2", "r2", "2026-11-12T12:00:00Z", 70))
+        self.assertEqual(self.weighted(), 77)  # no log
+        self.log(b"\xff\xfe bad bytes\n", "only two\n", "2026-11-12T09:00:00Z " + s + " guest\n",
+                 "notatime " + s + " main\n", "a b c d\n",
+                 b"2026-11-12T09:00:00Z " + s.encode() + b" ma\xffin\n",
+                 "2026-11-12T11:00:00Z " + s + " main\n")
+        self.assertEqual(self.weighted(), 7)  # good line still applies
+        (self.home / ".claude/session-accounts.log").unlink()
+        (self.home / ".claude/session-accounts.log").mkdir()  # unreadable (a directory)
+        self.assertEqual(self.weighted(), 77)
+
+    def test_main_record_repeated_in_another_transcript(self):
+        s_main, s_owa = "6666-main", "6666-owa"
+        self.log("2026-11-12T09:00:00Z " + s_main + " main\n")
+        r_main = rec(s_main, "mx", "rx", "2026-11-12T10:00:00Z", 500)
+        r_copy = rec(s_owa, "mx", "rx", "2026-11-12T10:00:00Z", 500)
+        for first, second in (("a.jsonl", "b.jsonl"), ("b.jsonl", "a.jsonl")):
+            shutil.rmtree(str(self.home / ".claude/projects"), ignore_errors=True)
+            self.write(self.home, first, r_main)
+            self.write(self.home, second, r_copy)
+            self.assertEqual(self.weighted(), 0, (first, second))
+
+
 class TestWeeks(unittest.TestCase):
     def local(self, s):
         return dt.datetime.fromisoformat(s).astimezone()
