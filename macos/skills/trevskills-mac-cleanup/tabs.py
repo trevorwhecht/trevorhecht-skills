@@ -1,0 +1,300 @@
+#!/usr/bin/env python3
+"""Close the Ghostty tabs of finished Claude chats (both accounts). Dry run by default.
+
+usage: trevskills-mac-cleanup.sh tabs [--apply]
+
+A chat closes only when it is idle, complete (tail() in trevskills-unfinished/open_chats.py says so, or no prompt
+yet), not this cleanup chat, untouched for 10+ minutes and not Ghostty's front terminal. --apply re-checks each one,
+finds its terminal by a one-off OSC 2 title mark, SIGTERMs Claude, waits for it to exit, then closes the terminal.
+It never quits or force quits Ghostty.
+"""
+import importlib.util, json, os, re, signal, subprocess, sys, time, uuid
+from pathlib import Path
+
+IDLE_S = 600          # tty untouched this long before a chat may close
+EXIT_WAIT_S = 10      # how long Claude gets to exit after SIGTERM
+POLL_S = 0.2
+TTY_RE = re.compile(r"^ttys\d+$")
+
+# Every AppleScript string lives here, so the live check on a Mac with Ghostty can fix names in one place.
+# The `is running` test sits outside the tell block, so the query never launches Ghostty.
+FRONT_SCRIPT = '''if application "Ghostty" is not running then return ""
+tell application "Ghostty"
+  set t to focused terminal of selected tab of front window
+  set out to (id of t as text)
+  try
+    set out to out & tab & (tty of t as text)
+  end try
+  return out
+end tell'''
+FIND_SCRIPT = '''if application "Ghostty" is not running then return ""
+tell application "Ghostty"
+  repeat with t in terminals
+    if (name of t as text) is "{mark}" then return (id of t as text)
+  end repeat
+end tell
+return ""'''
+CLOSE_SCRIPT = '''tell application "Ghostty"
+  repeat with t in terminals
+    if (id of t as text) is "{tid}" then
+      close t
+      return "closed"
+    end if
+  end repeat
+end tell
+error "terminal {tid} not found"'''
+
+
+def decide(chat, tail_result, own_tty, tty_idle_s, front_tty):
+    """("CLOSE"|"KEEP", reason). KEEP names the first check that failed."""
+    status = chat.get("status")
+    if status != "idle":
+        return "KEEP", status if status in ("busy", "waiting") else f"status {status or 'unknown'}"
+    if tail_result is not None:
+        return "KEEP", f"open: {tail_result.get('status') or 'not complete'}"
+    tty = chat.get("tty")
+    if own_tty and tty == own_tty:
+        return "KEEP", "this cleanup chat"
+    if tty_idle_s is None:
+        return "KEEP", "input time unknown"
+    if tty_idle_s < IDLE_S:
+        return "KEEP", f"input {int(tty_idle_s // 60)} min ago"
+    if front_tty and tty == front_tty:
+        return "KEEP", "front terminal"
+    return "CLOSE", f"complete, idle {int(tty_idle_s // 60)} min"
+
+
+def _ps_rows(ps_out):
+    for line in ps_out.splitlines():
+        parts = line.split()
+        if parts and parts[0].isdigit():
+            yield parts
+
+
+def find_chats(config_dirs, ps_out):
+    """Live interactive (cli) chats: session files whose pid runs on a ttys* tty. ps_out is `ps -axo pid=,tty=`."""
+    ttys = {int(p[0]): p[1] for p in _ps_rows(ps_out) if len(p) >= 2 and TTY_RE.match(p[1])}
+    chats = []
+    for account, cdir in config_dirs:
+        for f in sorted(Path(cdir).glob("sessions/*.json")):
+            chat = read_session(f)
+            if not chat or chat["pid"] not in ttys or chat["entrypoint"] != "cli":
+                continue
+            hits = sorted(Path(cdir).glob(f"projects/*/{chat['sessionId']}.jsonl")) if chat["sessionId"] else []
+            chat.update(tty=ttys[chat["pid"]], account=account, transcript=hits[0] if hits else None, file=f)
+            chats.append(chat)
+    return chats
+
+
+def read_session(f):
+    """The fields tabs.py uses from one sessions/*.json, or None when it does not parse."""
+    try:
+        d = json.loads(Path(f).read_text())
+        pid = int(d["pid"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    if not isinstance(d, dict):
+        return None
+    return {"pid": pid, "sessionId": str(d.get("sessionId") or ""), "entrypoint": d.get("entrypoint"),
+            "status": d.get("status"), "name": d.get("name") or ""}
+
+
+def own_tty(ps_out, pid):
+    """The first ttys* tty up the parent chain of pid. ps_out is `ps -axo pid=,ppid=,tty=`."""
+    rows = {int(p[0]): (int(p[1]), p[2] if len(p) > 2 else "??") for p in _ps_rows(ps_out) if len(p) >= 2 and p[1].isdigit()}
+    seen = set()
+    while pid in rows and pid not in seen:
+        seen.add(pid)
+        ppid, tty = rows[pid]
+        if TTY_RE.match(tty):
+            return tty
+        pid = ppid
+    return None
+
+
+def load_tail(home):
+    """(tail, "") from trevskills-unfinished/open_chats.py, loaded by path; (None, reason) when it can't load."""
+    path = Path(home) / ".claude" / "skills" / "trevskills-unfinished" / "open_chats.py"
+    if not path.is_file():
+        return None, f"{path} not found"
+    try:
+        spec = importlib.util.spec_from_file_location("open_chats", path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod.tail, ""
+    except (Exception, SystemExit) as e:  # noqa: BLE001 - any import failure means close nothing
+        return None, f"importing {path.name} failed: {type(e).__name__}: {e}"
+
+
+def _run_ps(fields):
+    return subprocess.run(["ps", "-axo", fields], capture_output=True, text=True).stdout
+
+
+def _run_osascript(script):
+    r = subprocess.run(["osascript", "-e", script], capture_output=True, text=True)
+    return r.returncode, r.stdout.strip()
+
+
+def _pid_alive(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def _tty_idle(tty, now):
+    try:
+        return now - os.stat(f"/dev/{tty}").st_atime
+    except OSError:
+        return None
+
+
+def _write_mark(tty, mark):
+    with open(f"/dev/{tty}", "w") as f:
+        f.write(f"\033]2;{mark}\007")
+
+
+def _tail_of(tail, chat):
+    """tail()'s verdict for the chat's transcript: None = complete or no prompt yet; raises on an unreadable file."""
+    t = chat.get("transcript")
+    return tail(Path(t)) if t and Path(t).is_file() else None
+
+
+def _front(run_osascript):
+    """(terminal id, tty) of Ghostty's front window's focused terminal; (None, None) when not running or it fails."""
+    try:
+        rc, out = run_osascript(FRONT_SCRIPT)
+    except Exception:  # noqa: BLE001
+        return None, None
+    if rc != 0 or not out:
+        return None, None
+    tid, _, tty = out.partition("\t")
+    return tid.strip() or None, (tty.strip() if TTY_RE.match(tty.strip()) else None)
+
+
+def _label(chat):
+    return f"{chat['name'] or chat['sessionId'][:8] or chat['pid']} ({chat['account']})"
+
+
+def main(argv=None, run_ps=_run_ps, run_osascript=_run_osascript, kill=os.kill, pid_alive=_pid_alive,
+         home=None, tty_idle=_tty_idle, write_mark=_write_mark, sleep=time.sleep, now=time.time):
+    argv = sys.argv[1:] if argv is None else argv
+    apply = "--apply" in argv
+    home = Path(home or Path.home())
+    config_dirs = [("main", home / ".claude"), ("owa", home / ".claude-owa")]
+
+    chats = find_chats(config_dirs, run_ps("pid=,tty="))
+    me = own_tty(run_ps("pid=,ppid=,tty="), os.getpid())
+    front_id, front_tty = _front(run_osascript)
+    tail, why = load_tail(home)
+
+    print(">>> APPLY — closing finished chat tabs" if apply else ">>> DRY RUN — nothing will be closed (add --apply)")
+    if tail is None:
+        print(f"tabs: closing nothing — {why}")
+
+    def verdict(chat):
+        if tail is None:
+            return "KEEP", "completeness unknown"
+        try:
+            t = _tail_of(tail, chat)
+        except Exception as e:  # noqa: BLE001 - an unreadable transcript keeps the tab
+            return "KEEP", f"transcript unreadable: {type(e).__name__}"
+        return decide(chat, t, me, tty_idle(chat["tty"], now()), front_tty)
+
+    plan = [(chat, *verdict(chat)) for chat in chats]
+    for chat, v, reason in plan:
+        print(f"   {v:<5}  {_label(chat)}  {reason}")
+    if not plan:
+        print("   no live Claude chats in a terminal")
+    if not apply:
+        print(f"\n   {sum(v == 'CLOSE' for _, v, _ in plan)} of {len(plan)} chat tab(s) would close")
+        return 0
+
+    closed = 0
+    for chat, v, _ in plan:
+        if v != "CLOSE":
+            continue
+        ok, reason = close_chat(chat, home, tail, me, front_id, front_tty, run_ps, run_osascript, kill, pid_alive,
+                                tty_idle, write_mark, sleep, now)
+        if ok:
+            closed += 1
+            print(f"   CLOSED {_label(chat)}")
+        else:
+            print(f"   KEEP   {_label(chat)}  {reason}")
+    print(f"\n   {closed} of {len(plan)} chat tab(s) closed")
+    return 0
+
+
+def close_chat(chat, home, tail, me, front_id, front_tty, run_ps, run_osascript, kill, pid_alive, tty_idle,
+               write_mark, sleep, now):
+    """(True, "") when the chat's Claude exited and its terminal closed, else (False, why it was kept)."""
+    pid, tty = chat["pid"], chat["tty"]
+    # Re-read what we act on right before acting: the session file, the pid's tty and the verdict.
+    fresh = read_session(chat["file"])
+    if not fresh or fresh["pid"] != pid:
+        return False, "session gone"
+    if fresh["status"] != "idle":
+        return False, "became busy"
+    live = {int(p[0]): p[1] for p in _ps_rows(run_ps("pid=,tty=")) if len(p) >= 2}
+    if live.get(pid) != tty:
+        return False, "process gone"
+    try:
+        t = _tail_of(tail, chat)
+    except Exception as e:  # noqa: BLE001
+        return False, f"transcript unreadable: {type(e).__name__}"
+    v, reason = decide({**chat, **fresh, "tty": tty}, t, me, tty_idle(tty, now()), front_tty)
+    if v != "CLOSE":
+        return False, reason
+
+    mark = f"mac-cleanup-close-{uuid.uuid4().hex[:12]}"
+    try:
+        write_mark(tty, mark)
+    except OSError as e:
+        return False, f"title mark failed: {e.strerror or e}"
+    tid = None
+    for _ in range(3):  # Ghostty applies the title asynchronously
+        try:
+            rc, out = run_osascript(FIND_SCRIPT.format(mark=mark))
+        except Exception:  # noqa: BLE001
+            rc, out = 1, ""
+        if rc == 0 and out:
+            tid = out.strip()
+            break
+        sleep(POLL_S)
+    if not tid:
+        return False, "terminal not found"
+    if front_id and tid == front_id:
+        return False, "front terminal"
+
+    try:
+        kill(pid, signal.SIGTERM)
+    except ProcessLookupError:
+        pass
+    except PermissionError:
+        return False, "no permission to end claude"
+    for _ in range(int(EXIT_WAIT_S / POLL_S)):
+        if not pid_alive(pid):
+            break
+        sleep(POLL_S)
+    else:
+        return False, "claude did not exit"
+
+    try:
+        rc, _ = run_osascript(CLOSE_SCRIPT.format(tid=tid))
+    except Exception:  # noqa: BLE001
+        rc = 1
+    if rc != 0:
+        return False, "terminal did not close"
+    pane = home / ".claude" / "state" / "free-panes" / f"{tty}.json"
+    try:
+        pane.unlink()
+    except FileNotFoundError:
+        pass
+    return True, ""
+
+
+if __name__ == "__main__":
+    sys.exit(main())
