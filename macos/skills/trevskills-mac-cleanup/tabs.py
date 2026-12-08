@@ -16,7 +16,7 @@ says why: the tabs it can read may belong to the wrong copy.
 """
 import calendar, importlib.util, json, os, re, shutil, signal, subprocess, sys, time, uuid
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 IDLE_S = 600          # tty untouched this long before a chat may close
 EXIT_WAIT_S = 10      # how long Claude gets to exit after SIGTERM
@@ -366,12 +366,14 @@ def front_by_id(tty, front_id, run_osascript, write_mark, sleep):
 
 
 def url_key(url):
-    """Lowercase host + path, without query, fragment or trailing slash; None when there is no host."""
+    """Lowercase host without a leading www. + percent-decoded path, without query, fragment or trailing slash; None when there is no host."""
     try:
         parts = urlsplit(url)
     except ValueError:
         return None
-    return parts.netloc.lower() + parts.path.rstrip("/") if parts.netloc else None
+    host = parts.netloc.lower()
+    host = host[4:] if host.startswith("www.") else host
+    return host + unquote(parts.path).rstrip("/") if parts.netloc else None
 
 
 def tab_ids(path):
