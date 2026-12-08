@@ -172,6 +172,12 @@ audit_space() {
     echo "  [$d]"
     du -xhd1 "$d" 2>/dev/null | sort -rh | sed -n '2,9p' | sed 's/^/     /'
   done
+  local tmp="${TMPDIR:-/tmp}"; tmp="${tmp%/}"
+  echo "  [temp folder test caches: $tmp]"
+  for d in "$tmp/jest_dx" "$tmp/node-compile-cache" "$tmp"/v8-compile-cache-*; do
+    [[ -d "$d" ]] && printf '     %s\t%s\n' "$(sz "$d")" "$d"
+  done
+  echo "     (regenerable; trevskills-mac-cleanup.sh clean dev-caches --apply clears them)"
   echo "  Pointers: Library/Messages + com.apple.MobileSMS shrink via Messages → Keep Messages;"
   echo "  ~/.claude/projects is chat history (kept on purpose); vm_bundles = Claude desktop's VM."
 }
