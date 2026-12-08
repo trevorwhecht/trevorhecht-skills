@@ -9,7 +9,9 @@ finds its terminal by a one-off OSC 2 title mark, SIGTERMs Claude, waits for it 
 It never quits or force quits Ghostty.
 
 Chrome: every tab closes except the active tab of the front window and any tab a claude-in-chrome call or result names
-in this cleanup chat or a live chat that is not finished. It never activates, launches or quits Chrome.
+in this cleanup chat or a live chat that is not finished. It never activates, launches or quits Chrome. When more than one
+Google Chrome copy is running (an automation or test browser), it closes nothing and says why: the tabs it can read may
+belong to the wrong copy.
 """
 import calendar, importlib.util, json, os, re, shutil, signal, subprocess, sys, time, uuid
 from pathlib import Path
@@ -23,6 +25,8 @@ LSTART = "%a %b %d %H:%M:%S %Y"
 CHROME_TOOL = "mcp__claude-in-chrome__"
 # "tabId": 5, tabId 5, Tab ID: 5, tab 5. Matching too much only keeps a tab; tabGroupId does not match.
 TAB_ID_RE = re.compile(r"""tab(?:[ _]?id)?["']?\s*[:=#]?\s*["']?(\d+)""", re.I)
+# A browser's main process: its executable is Google Chrome (or Chrome for Testing) and it has no --type= (helpers do).
+CHROME_MAIN_RE = re.compile(r"/Contents/MacOS/Google Chrome(?: for Testing)?(?= |$)")
 CLOSE_TRIES = 15      # POLL_S apart: how long a tab gets to disappear after close
 
 # Every AppleScript string lives here, so the live check on a Mac with Ghostty can fix names in one place.
@@ -472,8 +476,22 @@ def close_tab(tab, need, run_osascript, sleep):
     return False, "will not close (check Chrome for a dialog)"
 
 
-def chrome_step(apply, need, run_osascript, sleep):
+def chrome_copies(ps_out):
+    """How many Google Chrome browser copies run: main processes only, never their helpers."""
+    n = 0
+    for parts in _ps_rows(ps_out):
+        cmd = " ".join(parts[7:])  # pid tty then lstart's 5 words
+        n += bool(CHROME_MAIN_RE.search(cmd)) and " --type=" not in cmd
+    return n
+
+
+def chrome_step(apply, need, run_osascript, sleep, run_ps):
     print("\n   Chrome tabs")
+    copies = chrome_copies(run_ps(PROC_FIELDS))
+    if copies > 1:
+        print(f"   closing nothing — {copies} Google Chrome copies are running (automation or test browser), "
+              "so these tabs may be from the wrong copy")
+        return
     found, why = chrome_tabs(run_osascript)
     if found is None:
         print(f"   {why}")
@@ -545,7 +563,7 @@ def main(argv=None, run_ps=_run_ps, run_osascript=_run_osascript, kill=os.kill, 
 
     if not apply:
         print(f"\n   {sum(v == 'CLOSE' for _, v, _ in plan)} of {len(plan)} chat tab(s) would close")
-        chrome_step(apply, need, run_osascript, sleep)
+        chrome_step(apply, need, run_osascript, sleep, run_ps)
         return 0
 
     closed = 0
@@ -560,7 +578,7 @@ def main(argv=None, run_ps=_run_ps, run_osascript=_run_osascript, kill=os.kill, 
         else:
             print(f"   KEEP   {_label(chat)}  {reason}")
     print(f"\n   {closed} of {len(plan)} chat tab(s) closed")
-    chrome_step(apply, need, run_osascript, sleep)
+    chrome_step(apply, need, run_osascript, sleep, run_ps)
     return 0
 
 

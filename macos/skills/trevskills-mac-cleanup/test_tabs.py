@@ -238,6 +238,25 @@ class Chrome(unittest.TestCase):
             self.assertIn("KEEP   Plain page  session file 101.json unreadable", out)
             self.assertEqual(rig.chrome.closes(), [])
 
+    def test_two_chrome_copies_close_nothing_and_say_why(self):
+        main_app = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+        testing = "/x/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing --remote-debugging-port=0"
+        helper = "/Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Helper (Renderer).app/Contents/MacOS/Google Chrome Helper (Renderer) --type=renderer"
+        with tempfile.TemporaryDirectory() as tmp:
+            rig = chrome_rig(tmp)
+            rig.ps[tabs.PROC_FIELDS] += proc_line(300, "??", main_app) + proc_line(301, "??", helper)
+            _, out = rig.main("--apply")  # one copy plus its helper still closes
+            self.assertIn("CLOSED Plain page", out)
+        for argv in ((), ("--apply",)):
+            with tempfile.TemporaryDirectory() as tmp:
+                rig = chrome_rig(tmp)
+                rig.ps[tabs.PROC_FIELDS] += proc_line(300, "??", main_app) + proc_line(302, "??", testing)
+                _, out = rig.main(*argv)
+                self.assertIn("closing nothing — 2 Google Chrome copies are running", out)
+                self.assertNotIn("Plain page", out)
+                self.assertEqual(rig.chrome.closes(), [])
+                self.assertEqual(rig.chrome.lists, 0)
+
     def test_scripts_never_bring_chrome_forward_or_launch_it(self):
         for script in (tabs.CHROME_LIST_SCRIPT, tabs.CHROME_CLOSE_SCRIPT, tabs.CHROME_DISMISS_SCRIPT):
             self.assertTrue(script.startswith('if application "Google Chrome" is not running then return'))
