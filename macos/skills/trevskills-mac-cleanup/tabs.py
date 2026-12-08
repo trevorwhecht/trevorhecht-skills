@@ -472,7 +472,7 @@ def close_tab(tab, need, run_osascript, sleep):
     except Exception:  # noqa: BLE001
         rc, out = 1, ""
     if rc == 0 and out == "dismissed":
-        return False, "will not close (Leave site dialog dismissed)"
+        return False, "will not close (switched tabs to cancel any dialog; check Chrome)"
     return False, "will not close (check Chrome for a dialog)"
 
 

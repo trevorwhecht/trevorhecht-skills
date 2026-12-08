@@ -209,7 +209,7 @@ class Chrome(unittest.TestCase):
             chrome_use(rig.home / ".claude", "bbbb-2", 1000003, text="**Action Needed** sign in")  # stays active
             rig.chrome.stubborn = {"1000004"}
             _, out = rig.main("--apply")
-            self.assertIn("KEEP   Busy page  will not close (Leave site dialog dismissed)", out)
+            self.assertIn("KEEP   Busy page  will not close (switched tabs to cancel any dialog; check Chrome)", out)
             self.assertNotIn("CLOSED Busy page", out)
             self.assertEqual(len(rig.chrome.dismisses()), 1)
             script = rig.chrome.dismisses()[0]
@@ -652,6 +652,9 @@ class Wiring(unittest.TestCase):
         self.assertIn("step 2f closes finished chat tabs, never the apps", doc)
         self.assertIn("| `./trevskills-mac-cleanup.sh tabs [--apply]` |", doc)
         self.assertIn("Every Chrome tab closes except the active tab of the front Chrome window", step)
+        self.assertIn("and closes nothing.\n   Every Chrome tab closes", step)  # its own line
+        self.assertNotIn("\\n", step)
+        self.assertIn("selects another tab in its window to cancel any Leave site dialog", step)
         self.assertIn("saved tab group chips", step)
         self.assertNotIn("Chrome tabs are not covered yet", doc)
         self.assertIn("Chrome tabs closed", step4)
