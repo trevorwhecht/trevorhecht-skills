@@ -36,6 +36,16 @@ tell application "Ghostty"
   end repeat
 end tell
 return ""'''
+NAMES_SCRIPT = '''if application "Ghostty" is not running then return ""
+set fs to character id 31
+set rs to character id 30
+set out to ""
+tell application "Ghostty"
+  repeat with t in terminals
+    set out to out & (id of t as text) & fs & (name of t as text) & rs
+  end repeat
+end tell
+return out'''
 CLOSE_SCRIPT = '''tell application "Ghostty"
   repeat with t in terminals
     if (id of t as text) is "{tid}" then
@@ -230,6 +240,41 @@ def _front(run_osascript):
     return tid.strip() or None, (tty.strip() if TTY_RE.match(tty.strip()) else None)
 
 
+def mark_terminal(tty, run_osascript, write_mark, sleep):
+    """(terminal id, "") of the Ghostty terminal on tty, found by a one-off title mark; (None, why) when it fails."""
+    mark = f"mac-cleanup-close-{uuid.uuid4().hex[:12]}"
+    try:
+        write_mark(tty, mark)
+    except OSError as e:
+        return None, f"title mark failed: {e.strerror or e}"
+    for _ in range(3):  # Ghostty applies the title asynchronously
+        try:
+            rc, out = run_osascript(FIND_SCRIPT.format(mark=mark))
+        except Exception:  # noqa: BLE001
+            rc, out = 1, ""
+        if rc == 0 and out:
+            return out.strip(), ""
+        sleep(POLL_S)
+    return None, "terminal not found"
+
+
+def front_by_id(tty, front_id, run_osascript, write_mark, sleep):
+    """Why a chat Ghostty gave no front tty for must still be kept, or None. Puts the terminal's title back."""
+    try:
+        rc, out = run_osascript(NAMES_SCRIPT)
+    except Exception:  # noqa: BLE001
+        rc, out = 1, ""
+    names = dict(r.split("\x1f", 1) for r in out.split("\x1e") if "\x1f" in r) if rc == 0 else {}
+    tid, why = mark_terminal(tty, run_osascript, write_mark, sleep)
+    try:  # an empty title gives the terminal its default one back; control characters never reach the tty
+        write_mark(tty, re.sub(r"[\x00-\x1f\x7f-\x9f]", "", names.get(tid, "")))
+    except OSError:
+        pass
+    if not tid:
+        return why
+    return "front terminal" if tid == front_id else None
+
+
 def _label(chat):
     return f"{chat['name'] or chat['sessionId'][:8] or chat['pid']} ({chat['account']})"
 
@@ -261,7 +306,12 @@ def main(argv=None, run_ps=_run_ps, run_osascript=_run_osascript, kill=os.kill, 
             t = _tail_of(tail, chat)
         except Exception as e:  # noqa: BLE001 - an unreadable transcript keeps the tab
             return "KEEP", f"transcript unreadable: {type(e).__name__}"
-        return decide(chat, t, me, tty_idle(chat["tty"], now()), front_tty)
+        v, reason = decide(chat, t, me, tty_idle(chat["tty"], now()), front_tty)
+        if v == "CLOSE" and front_id and not front_tty:
+            kept = front_by_id(chat["tty"], front_id, run_osascript, write_mark, sleep)
+            if kept:
+                return "KEEP", kept
+        return v, reason
 
     plan = [(chat, *verdict(chat)) for chat in chats]
     for chat, v, reason in plan:
@@ -308,23 +358,9 @@ def close_chat(chat, home, tail, me, front_id, front_tty, run_ps, run_osascript,
     if v != "CLOSE":
         return False, reason
 
-    mark = f"mac-cleanup-close-{uuid.uuid4().hex[:12]}"
-    try:
-        write_mark(tty, mark)
-    except OSError as e:
-        return False, f"title mark failed: {e.strerror or e}"
-    tid = None
-    for _ in range(3):  # Ghostty applies the title asynchronously
-        try:
-            rc, out = run_osascript(FIND_SCRIPT.format(mark=mark))
-        except Exception:  # noqa: BLE001
-            rc, out = 1, ""
-        if rc == 0 and out:
-            tid = out.strip()
-            break
-        sleep(POLL_S)
+    tid, why = mark_terminal(tty, run_osascript, write_mark, sleep)
     if not tid:
-        return False, "terminal not found"
+        return False, why
     if front_id and tid == front_id:
         return False, "front terminal"
     bad = proc_check({**chat, **fresh, "tty": tty}, run_ps(PROC_FIELDS))  # the lookup took time: check again

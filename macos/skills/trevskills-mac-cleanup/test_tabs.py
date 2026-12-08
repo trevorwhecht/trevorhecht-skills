@@ -106,6 +106,8 @@ class Rig:
 
     def run_osascript(self, script):
         self.scripts.append(script)
+        if "character id 30" in script:  # every terminal's id and title, read before marking
+            return 0, "term-7\x1falpha title\x1e"
         if "focused terminal" in script:
             if self.on_front:
                 self.on_front()
@@ -227,6 +229,25 @@ class DryRun(unittest.TestCase):
             _, out = rig.main("--apply")
             self.assertIn("KEEP   alpha (main)  front terminal", out)
             self.assertEqual((rig.kills, rig.closes()), ([], []))
+
+
+    def test_dry_run_keeps_front_terminal_found_by_id(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            rig = Rig(Path(tmp))
+            rig.front_out = "term-7"  # Ghostty gave no tty for the front terminal, only its id
+            _, out = rig.main()
+            self.assertIn("KEEP   alpha (main)  front terminal", out)
+            self.assertIn("0 of 2 chat tab(s) would close", out)
+            self.assertEqual((rig.kills, rig.closes()), ([], []))
+            self.assertEqual(rig.marks[-1], ("ttys002", "alpha title"))  # the title mark is undone
+
+    def test_dry_run_still_closes_a_terminal_that_is_not_front(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            rig = Rig(Path(tmp))
+            rig.front_out = "term-1"
+            _, out = rig.main()
+            self.assertIn("CLOSE  alpha (main)  complete, idle 60 min", out)
+            self.assertEqual(rig.marks[-1], ("ttys002", "alpha title"))
 
 
 class Apply(unittest.TestCase):
