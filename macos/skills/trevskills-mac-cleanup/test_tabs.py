@@ -241,7 +241,9 @@ class Chrome(unittest.TestCase):
     def test_scripts_never_bring_chrome_forward_or_launch_it(self):
         for script in (tabs.CHROME_LIST_SCRIPT, tabs.CHROME_CLOSE_SCRIPT, tabs.CHROME_DISMISS_SCRIPT):
             self.assertTrue(script.startswith('if application "Google Chrome" is not running then return'))
-            for word in ("activate", "set index of", "frontmost", "System Events", "quit"):
+            # "make new": live on Chrome 2026-12-07, `make new tab` brought Chrome to the front; set active tab
+            # index and close did not.
+            for word in ("activate", "set index of", "frontmost", "System Events", "quit", "make new"):
                 self.assertNotIn(word, script)
         self.assertIn("(id of t as text) is", tabs.CHROME_CLOSE_SCRIPT)
 

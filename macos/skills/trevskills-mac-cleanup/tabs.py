@@ -90,7 +90,8 @@ tell application "Google Chrome"
   end repeat
 end tell
 return ""'''
-# Chrome cancels a tab's Leave site dialog ("stay") when another tab of that window is selected.
+# Chrome cancels a tab's Leave site dialog ("stay") when another tab of that window is selected. A window's only
+# tab is left alone: a spare tab would take `make new tab`, which brings Chrome to the front (live, 2026-12-07).
 CHROME_DISMISS_SCRIPT = '''if application "Google Chrome" is not running then return ""
 tell application "Google Chrome"
   repeat with w in windows
@@ -102,18 +103,13 @@ tell application "Google Chrome"
       if (id of tab i of w as text) is "{active}" then set prevIdx to i
     end repeat
     if stuckIdx > 0 then
-      if n is 1 then
-        make new tab at end of tabs of w
-        delay 0.5
-        close tab 2 of w
+      if n is 1 then return "alone"
+      set active tab index of w to stuckIdx
+      if prevIdx is 0 or prevIdx is stuckIdx then
+        set active tab index of w to (stuckIdx mod n) + 1
+        if prevIdx is stuckIdx then set active tab index of w to stuckIdx
       else
-        set active tab index of w to stuckIdx
-        if prevIdx is 0 or prevIdx is stuckIdx then
-          set active tab index of w to (stuckIdx mod n) + 1
-          if prevIdx is stuckIdx then set active tab index of w to stuckIdx
-        else
-          set active tab index of w to prevIdx
-        end if
+        set active tab index of w to prevIdx
       end if
       return "dismissed"
     end if
