@@ -10,7 +10,7 @@
     {
       "name": "global",
       "source": "./global",
-      "description": "Stack-agnostic workflow: backlog (capture ideas), trevskills-todo-report (ranked TODO scan), plus the /trevskills-commitpush (uses the repo's own build, or none) and /trevskills-migrate safety commands.",
+      "description": "Stack-agnostic workflow: backlog (capture ideas), trevskills-todo-report (ranked TODO scan), trevskills-owa-feedback (collect owed OWA feedback one item at a time), trevskills-reddit-thread (read a Reddit thread via the official API), trevskills-screenprint (screen-print production reference), trevskills-skill-scan (SkillSpector security scan of skills and plugins), plus the /trevskills-commitpush (uses the repo's own build, or none), /trevskills-migrate and /trevskills-datafix (dev-first prod data scripts) safety commands.",
       "category": "productivity"
     },
     {
