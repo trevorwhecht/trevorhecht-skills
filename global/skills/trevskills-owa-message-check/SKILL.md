@@ -73,11 +73,18 @@ newlines to single spaces first, so each person is exactly one line. Questions:
 - "Is this work resolved (order placed, paid or picked up, or a clear thanks, all set)?"
 - "Is this conversation ready for a quote: the garment, its colour, a quantity (or sizes) and the print spot are all
   known, and the art is on file or was sent?"
+- "Does this thread set up a meeting, shop visit, pickup, drop off or call for a named day or date?"
 
 Jev reads text only; decide an image from its thread context, never as if seen. If Jev fails, say so in the report
 and decide by reading the short list yourself, marking those rows "(no Jev)".
 
-Then place each person:
+For each yes on that last question, read the day out of the thread and turn it into a date, counting from the date of the
+message that named it ("Monday" texted on a Saturday is two days later).
+
+Then place each person, taking the first line that fits:
+- **A plan dated today or tomorrow, and no message since locks a time on that day** → *Plans to confirm*, whoever spoke
+  last, even when Jev says no reply is needed or the work is resolved. An open window ("anytime after 12") is not a
+  locked time, and their "I will text you first" is never a reason to wait.
 - **They spoke last, a call after their last message** (call log, same number) → *Maybe sorted by a call*. Its draft
   answers their open item from their last message, written as if the call never happened; it never mentions the call
   and never asks "all good?".
@@ -94,7 +101,8 @@ one closer to paying ranks higher." That score orders the cards (section 5), not
 
 Everything goes inside `## Summary`, right under the call to action, as numbered cards, one per person, never as
 tables in the body. Cards are numbered 1, 2, 3 … top to bottom, and the numbers always read in order down the page, so
-Trevor can answer "3 send, 7 drop". The cards are one list ranked by the section 4 score, highest first; a tie, or
+Trevor can answer "3 send, 7 drop". *Plans to confirm* cards always come first, today's before tomorrow's. The rest of
+the cards are one list ranked by the section 4 score, highest first; a tie, or
 every card when Jev fails (marked "(no Jev)"), goes most recent last message first. Section 4's placement decides who is
 listed, not the order. A follow-up reply keeps the first reply's order (section 3) and adds new people at the end. No
 group headings and no `None.` lines.
@@ -120,7 +128,8 @@ Card shape, exactly:
 
 Every card gets a draft in its **Draft** line, written with the `trevskills-email` skill (Trevor's voice, the OWA
 profile) for the channel they last used. A multi-line email draft is written on one line with its greeting and sign-off
-kept. Stale people get a short nudge; *Maybe sorted by a call* people get a draft that answers their open item from
+kept. *Plans to confirm* people get a draft that checks the plan is still on and asks for a
+time ("still on for today? what time works?", or "tomorrow"). Stale people get a short nudge; *Maybe sorted by a call* people get a draft that answers their open item from
 their last message, as if the call never happened (no mention of the call, no "all good?").
 
 The Draft line holds only the exact text to send, never italics or notes. A step Trevor must do before sending goes in
