@@ -47,5 +47,261 @@ class Decide(unittest.TestCase):
         self.assertEqual(tabs.decide({"status": "busy", "tty": "ttys003"}, None, "ttys003", 5, "ttys003"), ("KEEP", "busy"))
 
 
+SCRIPT = HERE / "trevskills-mac-cleanup.sh"
+SKILL = HERE / "SKILL.md"
+FAKE_UNFINISHED = """def tail(path):
+    return {"status": "action needed"} if "Action Needed" in path.read_text() else None
+"""
+
+
+def session(cdir, pid, sid, name, status="idle", entrypoint="cli"):
+    (cdir / "sessions").mkdir(parents=True, exist_ok=True)
+    f = cdir / "sessions" / f"{pid}.json"
+    f.write_text(json.dumps({"pid": pid, "sessionId": sid, "entrypoint": entrypoint, "status": status, "name": name}))
+    return f
+
+
+def transcript(cdir, sid, text):
+    (cdir / "projects" / "-Users-x").mkdir(parents=True, exist_ok=True)
+    (cdir / "projects" / "-Users-x" / f"{sid}.jsonl").write_text(text)
+
+
+class Rig:
+    """A temp HOME with two chats (alpha finished, beta on Action Needed) and recording runners."""
+
+    def __init__(self, t, unfinished=FAKE_UNFINISHED):
+        self.home = t
+        main = t / ".claude"
+        self.alpha = session(main, 101, "aaaa-1", "alpha")
+        transcript(main, "aaaa-1", "**Complete** done")
+        session(main, 102, "bbbb-2", "beta")
+        transcript(main, "bbbb-2", "**Action Needed** run it")
+        if unfinished is not None:
+            d = main / "skills" / "trevskills-unfinished"
+            d.mkdir(parents=True)
+            (d / "open_chats.py").write_text(unfinished)
+        self.pane = main / "state" / "free-panes" / "ttys002.json"
+        self.pane.parent.mkdir(parents=True)
+        self.pane.write_text("{}")
+        self.ps = {"pid=,tty=": "  101 ttys002\n  102 ttys004\n", "pid=,ppid=,tty=": f"{os.getpid()} 1 ttys001\n"}
+        self.scripts, self.kills, self.marks = [], [], []
+        self.find_out, self.close_rc, self.exits = None, 0, True
+        self.on_front, self.front_out = None, ""
+
+    def run_ps(self, fields):
+        return self.ps[fields]
+
+    def run_osascript(self, script):
+        self.scripts.append(script)
+        if "focused terminal" in script:
+            if self.on_front:
+                self.on_front()
+            return 0, self.front_out
+        if "close t" in script:
+            return self.close_rc, "closed" if self.close_rc == 0 else ""
+        if "name of t" in script:
+            return 0, (self.find_out if self.find_out is not None else "term-7")
+        raise AssertionError(f"unexpected script {script}")
+
+    def kill(self, pid, sig):
+        self.kills.append((pid, sig))
+
+    def pid_alive(self, pid):
+        return not (self.exits and (pid, signal.SIGTERM) in self.kills)
+
+    def write_mark(self, tty, mark):
+        self.marks.append((tty, mark))
+
+    def main(self, *argv):
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            rc = tabs.main(list(argv), run_ps=self.run_ps, run_osascript=self.run_osascript, kill=self.kill,
+                           pid_alive=self.pid_alive, home=self.home, tty_idle=lambda tty, now: 3600.0,
+                           write_mark=self.write_mark, sleep=lambda s: None)
+        return rc, buf.getvalue()
+
+    def closes(self):
+        return [s for s in self.scripts if "close t" in s]
+
+
+class Discovery(unittest.TestCase):
+    def test_find_chats_skips_sdk_dead_and_malformed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            main, owa = t / ".claude", t / ".claude-owa"
+            session(main, 101, "s-101", "live")
+            transcript(main, "s-101", "x")
+            session(main, 102, "s-102", "headless", entrypoint="sdk-cli")
+            session(main, 103, "s-103", "dead")
+            session(main, 104, "s-104", "no tty")
+            (main / "sessions" / "bad.json").write_text("{not json")
+            (main / "sessions" / "list.json").write_text("[1, 2]")
+            session(owa, 105, "s-105", "owa chat")
+            ps = "  101 ttys002\n  102 ttys003\n  104 ??\n  105 ttys005\n"
+            chats = tabs.find_chats([("main", main), ("owa", owa)], ps)
+            got = [(c["pid"], c["account"], c["tty"], c["name"], c["entrypoint"]) for c in chats]
+            self.assertEqual(got, [(101, "main", "ttys002", "live", "cli"), (105, "owa", "ttys005", "owa chat", "cli")])
+            self.assertEqual(chats[0]["transcript"], main / "projects" / "-Users-x" / "s-101.jsonl")
+            self.assertEqual(chats[0]["sessionId"], "s-101")
+            self.assertEqual(chats[0]["status"], "idle")
+            self.assertIsNone(chats[1]["transcript"])
+
+    def test_own_tty_from_parent_chain(self):
+        ps = "  500   400 ??\n  400   300 ??\n  300     1 ttys009\n    1     0 ??\n"
+        self.assertEqual(tabs.own_tty(ps, 500), "ttys009")
+        self.assertIsNone(tabs.own_tty("  500   1 ??\n    1   0 ??\n", 500))
+
+
+class Unfinished(unittest.TestCase):
+    def check_closes_nothing(self, unfinished):
+        for argv in ((), ("--apply",)):
+            with tempfile.TemporaryDirectory() as tmp:
+                rig = Rig(Path(tmp), unfinished=unfinished)
+                _, out = rig.main(*argv)
+                lines = [ln for ln in out.splitlines() if ln.startswith("tabs: closing nothing —")]
+                self.assertEqual(len(lines), 1, out)
+                self.assertIn("KEEP   alpha (main)", out)
+                self.assertIn("KEEP   beta (main)", out)
+                self.assertNotIn("CLOSE", out)
+                self.assertEqual((rig.kills, rig.marks, rig.closes()), ([], [], []))
+                self.assertTrue(rig.pane.exists())
+
+    def test_missing_unfinished_skill_closes_nothing(self):
+        self.check_closes_nothing(None)
+
+    def test_unfinished_import_error_closes_nothing(self):
+        self.check_closes_nothing("import board_module_that_is_missing\n")
+
+    def test_tail_not_copied(self):
+        src = (HERE / "tabs.py").read_text()
+        self.assertNotIn("CTA_RE", src)
+        self.assertIn("spec_from_file_location", src)
+        self.assertIn('"trevskills-unfinished" / "open_chats.py"', src)
+
+
+class DryRun(unittest.TestCase):
+    def test_dry_run_changes_nothing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            rig = Rig(Path(tmp))
+            rc, out = rig.main()
+            self.assertEqual(rc, 0)
+            self.assertIn(">>> DRY RUN", out)
+            self.assertIn("CLOSE  alpha (main)  complete, idle 60 min", out)
+            self.assertIn("KEEP   beta (main)  open: action needed", out)
+            self.assertEqual((rig.kills, rig.marks, rig.closes()), ([], [], []))
+            self.assertEqual(len(rig.scripts), 1)  # only the read-only front-terminal query
+            self.assertTrue(rig.pane.exists())
+
+    def test_own_and_front_tty_feed_decide(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            rig = Rig(Path(tmp))
+            rig.ps["pid=,ppid=,tty="] = f"{os.getpid()} 77 ??\n77 1 ttys002\n"
+            _, out = rig.main()
+            self.assertIn("KEEP   alpha (main)  this cleanup chat", out)
+        with tempfile.TemporaryDirectory() as tmp:
+            rig = Rig(Path(tmp))
+            rig.front_out = "term-9\tttys002"
+            _, out = rig.main("--apply")
+            self.assertIn("KEEP   alpha (main)  front terminal", out)
+            self.assertEqual((rig.kills, rig.marks), ([], []))
+
+    def test_apply_keeps_front_terminal_found_by_id(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            rig = Rig(Path(tmp))
+            rig.front_out = "term-7"  # Ghostty gave no tty for the front terminal, only its id
+            _, out = rig.main("--apply")
+            self.assertIn("KEEP   alpha (main)  front terminal", out)
+            self.assertEqual((rig.kills, rig.closes()), ([], []))
+
+
+class Apply(unittest.TestCase):
+    def test_apply_closes_and_removes_free_pane(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            rig = Rig(Path(tmp))
+            _, out = rig.main("--apply")
+            self.assertEqual(rig.kills, [(101, signal.SIGTERM)])
+            self.assertEqual([tty for tty, _ in rig.marks], ["ttys002"])
+            self.assertEqual(len(rig.closes()), 1)
+            self.assertIn('"term-7"', rig.closes()[0])
+            self.assertFalse(rig.pane.exists())
+            self.assertIn("CLOSED alpha (main)", out)
+            self.assertIn("1 of 2 chat tab(s) closed", out)
+            self.assertNotIn("CLOSED beta", out)
+            self.assertFalse(any("quit" in s for s in rig.scripts))
+
+    def test_apply_marks_with_osc2_and_finds_by_that_mark(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            rig = Rig(Path(tmp))
+            rig.main("--apply")
+            mark = rig.marks[0][1]
+            finds = [s for s in rig.scripts if "name of t" in s]
+            self.assertTrue(finds and all(f'"{mark}"' in s for s in finds))
+            self.assertIn("repeat with t in terminals", finds[0])
+
+    def test_apply_keeps_when_terminal_not_found(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            rig = Rig(Path(tmp))
+            rig.find_out = ""
+            _, out = rig.main("--apply")
+            self.assertIn("KEEP   alpha (main)  terminal not found", out)
+            self.assertEqual((rig.kills, rig.closes()), ([], []))
+            self.assertTrue(rig.pane.exists())
+            self.assertIn("0 of 2 chat tab(s) closed", out)
+
+    def test_apply_keeps_when_claude_does_not_exit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            rig = Rig(Path(tmp))
+            rig.exits = False
+            _, out = rig.main("--apply")
+            self.assertIn("KEEP   alpha (main)  claude did not exit", out)
+            self.assertEqual(rig.closes(), [])
+            self.assertTrue(rig.pane.exists())
+
+    def test_apply_keeps_when_close_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            rig = Rig(Path(tmp))
+            rig.close_rc = 1
+            _, out = rig.main("--apply")
+            self.assertEqual(rig.kills, [(101, signal.SIGTERM)])
+            self.assertIn("KEEP   alpha (main)  terminal did not close", out)
+            self.assertTrue(rig.pane.exists())
+            self.assertNotIn("CLOSED", out)
+
+    def test_apply_rechecks_status_before_kill(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            rig = Rig(Path(tmp))
+            # discovery read alpha idle; it turns busy before --apply acts on it
+            rig.on_front = lambda: session(rig.home / ".claude", 101, "aaaa-1", "alpha", status="busy")
+            _, out = rig.main("--apply")
+            self.assertIn("KEEP   alpha (main)  became busy", out)
+            self.assertEqual((rig.kills, rig.marks, rig.closes()), ([], [], []))
+            self.assertTrue(rig.pane.exists())
+
+
+class Wiring(unittest.TestCase):
+    def test_script_dispatches_tabs(self):
+        src = SCRIPT.read_text()
+        self.assertIn('  tabs)        /usr/bin/python3 "$(dirname "$0")/tabs.py" "$@" ;;', src)
+        self.assertIn("| report | worktrees | transcripts | tabs\"", src)
+        with tempfile.TemporaryDirectory() as tmp:
+            r = subprocess.run(["bash", str(SCRIPT), "tabs"], env=dict(os.environ, HOME=tmp),
+                               capture_output=True, text=True, timeout=60)
+            self.assertIn("DRY RUN", r.stdout)
+            self.assertNotIn("Unknown command", r.stdout)
+            self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_skill_md_documents_tabs(self):
+        doc = SKILL.read_text()
+        self.assertIn("2f. **Always close finished tabs, and apply:**", doc)
+        step = doc.split("2f. **Always close finished tabs, and apply:**")[1].split("\n3. ")[0]
+        self.assertIn("`./trevskills-mac-cleanup.sh tabs`", step)
+        self.assertIn("`./trevskills-mac-cleanup.sh tabs --apply`", step)
+        self.assertIn("no approval step", step)
+        step4 = doc.split("\n4. ")[1].split("\n")[0]
+        self.assertIn("tabs closed", step4)
+        self.assertIn("step 2f closes finished chat tabs, never the apps", doc)
+        self.assertIn("| `./trevskills-mac-cleanup.sh tabs [--apply]` |", doc)
+
+
 if __name__ == "__main__":
     unittest.main()
