@@ -20,8 +20,8 @@ PLAN_USD = 200
 WEIGHTS = {"input": 1, "output": 5, "cache_write": 1.25, "cache_read": 0.1}
 RESET_WEEKDAY = 2  # Wednesday
 RESET_HOUR = 11
-# "weslee" is an ssh alias from ~/.ssh/config (no personal names in this public repo).
-DEFAULT_OTHER = ["user@users-MacBook-Air.local", "weslee"]
+# ssh aliases from ~/.ssh/config (no personal names in this public repo).
+DEFAULT_OTHER = ["chang", "weslee", "korbin"]
 LABEL = "com.trevskills.owa-usage"
 USAGE_FIELDS = {
     "input": "input_tokens",
@@ -68,6 +68,58 @@ def utc_key(t):
     return t.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
 
 
+def main_marker():
+    """Return is_main(session_id, ts) -> bool for records on the main account.
+
+    ~/.claude/session-accounts.log lines "<UTC YYYY-MM-DDTHH:MM:SSZ> <session_id> <main|owa>": a record
+    takes the account of the latest line for its session at or before its time (to the second).
+    With no such line, a session in ~/.claude-main/session-env but not ~/.claude/session-env is main.
+    Missing or bad log lines are skipped, never raised."""
+    by_sid = {}
+    try:
+        with open(str(home() / ".claude/session-accounts.log"), "rb") as fh:
+            raw = fh.read()
+    except OSError:
+        raw = b""
+    for n, line in enumerate(raw.splitlines()):
+        try:
+            parts = line.decode("utf-8").split()
+            if len(parts) != 3 or parts[2] not in ("main", "owa"):
+                continue
+            when = dt.datetime.strptime(parts[0], "%Y-%m-%dT%H:%M:%SZ").strftime("%Y-%m-%dT%H:%M:%S")
+        except ValueError:  # includes UnicodeDecodeError
+            continue
+        by_sid.setdefault(parts[1], []).append((when, n, parts[2]))
+    for entries in by_sid.values():
+        entries.sort()
+    main_env = home() / ".claude-main/session-env"
+    own_env = home() / ".claude/session-env"
+    dirs = {}
+
+    def main_only(sid):
+        if sid not in dirs:
+            try:
+                dirs[sid] = (main_env / sid).is_dir() and not (own_env / sid).is_dir()
+            except (OSError, ValueError):
+                dirs[sid] = False
+        return dirs[sid]
+
+    def is_main(session_id, ts):
+        if not isinstance(session_id, str):
+            return False
+        account = None
+        for when, _n, acct in by_sid.get(session_id, ()):
+            if when <= ts[:19]:
+                account = acct
+            else:
+                break
+        if account is None:
+            return main_only(session_id)
+        return account == "main"
+
+    return is_main
+
+
 def count(since, until, owa_only):
     totals = {k: 0 for k in WEIGHTS}
     allowed = None
@@ -78,7 +130,9 @@ def count(since, until, owa_only):
             return finish(totals)
     lo, hi = utc_key(since), utc_key(until)
     min_mtime = since.timestamp()
-    seen = set()
+    is_main = None if owa_only else main_marker()
+    found = {}  # (message.id, requestId) -> usage dict, first copy wins
+    main_keys = set()  # keys left out as main in any transcript
     for root, _dirs, files in os.walk(str(home() / ".claude/projects")):
         for name in files:
             if not name.endswith(".jsonl"):
@@ -107,13 +161,17 @@ def count(since, until, owa_only):
                     if allowed is not None and rec.get("sessionId") not in allowed:
                         continue
                     key = (msg.get("id"), rec.get("requestId"))
-                    if key in seen:
-                        continue
-                    seen.add(key)
-                    for k, field in USAGE_FIELDS.items():
-                        v = msg["usage"].get(field)
-                        if isinstance(v, int):
-                            totals[k] += v
+                    if is_main is not None and is_main(rec.get("sessionId"), ts):
+                        main_keys.add(key)
+                    elif key not in found:
+                        found[key] = msg["usage"]
+    for key, usage in found.items():
+        if key in main_keys:
+            continue
+        for k, field in USAGE_FIELDS.items():
+            v = usage.get(field)
+            if isinstance(v, int):
+                totals[k] += v
     return finish(totals)
 
 
