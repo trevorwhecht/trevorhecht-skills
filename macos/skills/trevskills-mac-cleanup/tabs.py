@@ -8,13 +8,15 @@ yet), not this cleanup chat, untouched for 10+ minutes and not Ghostty's front t
 finds its terminal by a one-off OSC 2 title mark, SIGTERMs Claude, waits for it to exit, then closes the terminal.
 It never quits or force quits Ghostty.
 
-Chrome: every tab closes except the active tab of the front window and any tab a claude-in-chrome call or result names
-in this cleanup chat or a live chat that is not finished. It never activates, launches or quits Chrome. When more than one
-Google Chrome copy is running (an automation or test browser), it closes nothing and says why: the tabs it can read may
-belong to the wrong copy.
+Chrome: every tab closes except the active tab of the front window and any tab this cleanup chat or a live chat that is
+not finished uses: a claude-in-chrome call or result names its tab id, or an https URL anywhere in the transcript has its
+host and path (a reopened tab gets a new id; a tab opened with open-link never had one). It never activates, launches or
+quits Chrome. When more than one Google Chrome copy is running (an automation or test browser), it closes nothing and
+says why: the tabs it can read may belong to the wrong copy.
 """
 import calendar, importlib.util, json, os, re, shutil, signal, subprocess, sys, time, uuid
 from pathlib import Path
+from urllib.parse import urlsplit
 
 IDLE_S = 600          # tty untouched this long before a chat may close
 EXIT_WAIT_S = 10      # how long Claude gets to exit after SIGTERM
@@ -25,6 +27,8 @@ LSTART = "%a %b %d %H:%M:%S %Y"
 CHROME_TOOL = "mcp__claude-in-chrome__"
 # "tabId": 5, tabId 5, Tab ID: 5, tab 5. Matching too much only keeps a tab; tabGroupId does not match.
 TAB_ID_RE = re.compile(r"""tab(?:[ _]?id)?["']?\s*[:=#]?\s*["']?(\d+)""", re.I)
+# Stops at whitespace, quotes, a JSON escape's backslash and markdown's brackets and backticks.
+URL_RE = re.compile(r"""https://[^\s"'<>`|\\\[\]]+""", re.I)
 # A browser's main process: its executable is Google Chrome (or Chrome for Testing) and it has no --type= (helpers do).
 CHROME_MAIN_RE = re.compile(r"/Contents/MacOS/Google Chrome(?: for Testing)?(?= |$)")
 CLOSE_TRIES = 15      # POLL_S apart: how long a tab gets to disappear after close
@@ -77,7 +81,7 @@ tell application "Google Chrome"
     set activeId to (id of active tab of w as text)
     repeat with t in tabs of w
       set isActive to ((id of t as text) is activeId)
-      set out to out & (id of w as text) & fs & (id of t as text) & fs & (isActive as text) & fs & (title of t) & rs
+      set out to out & (id of w as text) & fs & (id of t as text) & fs & (isActive as text) & fs & (URL of t) & fs & (title of t) & rs
     end repeat
   end repeat
 end tell
@@ -133,13 +137,14 @@ def open_reason(chat, tail_result):
 
 
 def decide_tab(tab, needed, unknown):
-    """("CLOSE"|"KEEP", reason) for a Chrome tab. needed is {tab id: reason}; unknown is why chats can't be read."""
+    """("CLOSE"|"KEEP", reason) for a Chrome tab. needed is {tab id or url_key: reason}; unknown is why chats can't be read."""
     if tab["front"]:
         return "KEEP", "front tab"
     if unknown:
         return "KEEP", unknown
-    if tab["id"] in needed:
-        return "KEEP", needed[tab["id"]]
+    for key in (tab["id"], url_key(tab.get("url", ""))):
+        if key in needed:
+            return "KEEP", needed[key]
     return "CLOSE", "no open chat uses it"
 
 
@@ -360,11 +365,23 @@ def front_by_id(tty, front_id, run_osascript, write_mark, sleep):
     return "front terminal" if tid == front_id else None
 
 
+def url_key(url):
+    """Lowercase host + path, without query, fragment or trailing slash; None when there is no host."""
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return None
+    return parts.netloc.lower() + parts.path.rstrip("/") if parts.netloc else None
+
+
 def tab_ids(path):
-    """Tab ids (as text) named by claude-in-chrome calls and their results anywhere in one transcript."""
+    """What one transcript names: tab ids (as text) from claude-in-chrome calls and their results, and the url_key
+    of every https URL anywhere in it."""
     ids, calls = set(), set()
     with open(path, errors="replace") as f:
         for line in f:
+            for url in URL_RE.findall(line):  # as written, and without sentence or markdown punctuation after it
+                ids.update(filter(None, (url_key(url), url_key(url.rstrip(".,;:!?)}*_~")))))
             if CHROME_TOOL not in line and '"tool_result"' not in line:
                 continue
             try:
@@ -439,12 +456,13 @@ def chrome_tabs(run_osascript):
         return None, "Chrome is not running"
     found = []
     for record in out.split("\x1e"):
-        parts = record.split("\x1f", 3)
+        parts = record.split("\x1f", 4)
         if len(parts) < 3:
             continue
         front = parts[2] == "true" and parts[0] == out.split("\x1f", 1)[0]
         found.append({"window": parts[0], "id": parts[1], "active": parts[2] == "true", "front": front,
-                      "title": " ".join(parts[3].split()) if len(parts) > 3 else ""})
+                      "url": parts[3] if len(parts) > 3 else "",
+                      "title": " ".join(parts[4].split()) if len(parts) > 4 else ""})
     return found, ""
 
 
