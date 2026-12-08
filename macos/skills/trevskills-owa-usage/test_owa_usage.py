@@ -275,6 +275,7 @@ class TestReport(Base):
 
 
 class TestInstall(Base):
+    @unittest.skipUnless(shutil.which("plutil"), "plutil is macOS-only")
     def test_plist(self):
         log = self.tmp / "launchctl.log"
         p = self.bin / "launchctl"

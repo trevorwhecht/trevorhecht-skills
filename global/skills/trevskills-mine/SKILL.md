@@ -61,7 +61,7 @@ For each `BACKLOG | <repo> | <item> | <session8>`:
 
 ## 4. SAVE lines
 
-For each `SAVE | <fact> | <topic> | <session8>`, follow CLAUDE.md "Save what I teach" steps 1–4:
+For each `SAVE | <fact> | <topic> | <session8>`, run the four steps below:
 
 1. **Search first.** Find the most specific .md that already covers the topic: repo docs
    (`<repo>/docs/logic/*.md`), skill files, then `memory/`. Grep the headings.
@@ -72,7 +72,7 @@ For each `SAVE | <fact> | <topic> | <session8>`, follow CLAUDE.md "Save what I t
    - Target is a `memory/` note → write it directly, updating the existing note rather than
      starting a duplicate. A new topic gets a new note linked from MEMORY.md.
    - Target is inside a git repo (including skills symlinked into one) → never edit it here.
-     Queue a knowledge-save job in that repo's backlog, the way CLAUDE.md does under cool down:
+     Queue a knowledge-save job at the top of that repo's backlog:
      ```bash
      python3 ~/.claude/skills/trevskills-scrum/board.py --dir <repo>/scrum backlog-add --top -- 'Lane: lilguy — knowledge save: <fact> → <file> "<section>" (chat <session8>)'
      ```

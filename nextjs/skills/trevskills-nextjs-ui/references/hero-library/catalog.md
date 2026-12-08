@@ -2,6 +2,8 @@
 
 Pick up to 3 patterns that fit the brand, preview them in `gallery.html` (open it in a browser, upload the customer's logo, type their name and headline), then port the chosen one into the app as a component with the CSS variables `--brand`, `--ink`, `--bg` mapped to the app's theme tokens.
 
+When you port a demo into an app component, turn every `vh` into `dvh` (UB-9), including the `min(..., vh)` caps and full-height stages, so the hero fits the visible screen when a phone's browser bar shows or hides.
+
 ## How to add one
 
 A new reel is one demo file plus one catalog line.

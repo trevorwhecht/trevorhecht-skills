@@ -5,7 +5,8 @@ description: One follow-up check for One With Arts (OWA) work across texts (iMes
 
 # OWA message check
 
-Read-only. This skill reads messages and writes drafts; it never sends, marks read, or edits anything.
+This skill reads messages and writes drafts; it never sends or marks read. Its one write is the new quotes of section 6
+(dev first, then live).
 Run all three sources every run, even when one looks quiet.
 
 ## 1. Gather (all three sources, every run)
@@ -44,8 +45,8 @@ Drop these before any judgement:
 - Tapbacks/reactions, short codes and 2FA codes, group chats.
 - Newsletters, receipts, notifications, marketing mail.
 - An Instagram thread where our only messages are a keyword or a bot button text ("HERO", "Send me the links") sent to
-  get a creator's links (reel keyword offers). The other side is a bot (ManyChat), not a customer. First seen: @kopp,
-  2026-12-03.
+  get a creator's links (reel keyword offers). The other side is a bot (ManyChat), not a customer. First seen:
+  @somecreator, 2026-12-03.
 
 ## 3. One card per person
 
@@ -70,6 +71,8 @@ newlines to single spaces first, so each person is exactly one line. Questions:
 - "Is this a work ask about printing, an order, a quote, pricing, artwork, pickup or payment?"
 - "Does the last message need a reply from Trevor?"
 - "Is this work resolved (order placed, paid or picked up, or a clear thanks, all set)?"
+- "Is this conversation ready for a quote: the garment, its colour, a quantity (or sizes) and the print spot are all
+  known, and the art is on file or was sent?"
 
 Jev reads text only; decide an image from its thread context, never as if seen. If Jev fails, say so in the report
 and decide by reading the short list yourself, marking those rows "(no Jev)".
@@ -78,23 +81,29 @@ Then place each person:
 - **They spoke last, a call after their last message** (call log, same number) → *Maybe sorted by a call*. Its draft
   answers their open item from their last message, written as if the call never happened; it never mentions the call
   and never asks "all good?".
-- **They spoke last, a work ask** → *Order asks waiting*. Order asks get a reply the same day, so they go first.
+- **They spoke last, a work ask** → *Order asks waiting*. Order asks get a reply the same day.
 - **They spoke last, needs a reply, not a work ask** → *Other replies waiting*.
 - **Trevor spoke last, not resolved, quiet 3+ days, within 30 days** → *Stale, not resolved*.
 - Anything else is left out.
+
+Then rank every person still listed, with `--top 1000 --min 0` so every line gets a score: "How likely is a reply from
+Trevor right now to turn into a big paid order soon? A bigger order (more pieces, more prints, a past big customer) and
+one closer to paying ranks higher." That score orders the cards (section 5), nothing else.
 
 ## 5. Output
 
 Everything goes inside `## Summary`, right under the call to action, as numbered cards, one per person, never as
 tables in the body. Cards are numbered 1, 2, 3 … top to bottom, and the numbers always read in order down the page, so
-Trevor can answer "3 send, 7 drop". Order follows section 4's placement: order asks waiting (oldest first), then other
-replies waiting (oldest first), then stale, then maybe sorted by a call. No group headings and no `None.` lines.
+Trevor can answer "3 send, 7 drop". The cards are one list ranked by the section 4 score, highest first; a tie, or
+every card when Jev fails (marked "(no Jev)"), goes most recent last message first. Section 4's placement decides who is
+listed, not the order. A follow-up reply keeps the first reply's order (section 3) and adds new people at the end. No
+group headings and no `None.` lines.
 
 Card shape, exactly:
 
 ```
-**3. Sean Franks 🌀 - Text**
-- **Draft:** Yo Sean, any thoughts on that quote?
+**3. Alex 🌀 - Text**
+- **Draft:** Yo Alex, any thoughts on that quote?
 - **Action needed:** pick the hoodie colour first
 ```
 
@@ -118,9 +127,33 @@ The Draft line holds only the exact text to send, never italics or notes. A step
 **Action needed** (left out when there is none). An Instagram person whose last DM from them is over 24 h old gets
 `Send in the Instagram app (past 24 h).` in **Action needed** (the API rejects replies after 24 h).
 
-A quote change behind a draft (build a new quote, or update a quote's qty, sizes, prints or garments) is never left for
-Trevor as "update quote 311 first". The check itself stays read only; once Trevor decides the card ("5 update the quote
-and send"), Claude makes the change in that same chat with the agent quote API (`POST /api/quotes/agent`, the same run
+**New quotes are built during the check**, without waiting for Trevor, for a listed person (section 4) whose thread Jev
+calls ready for a quote and holds no quote yet that covers that ask. No agent route lists a customer's orders or quotes:
+an order link in the thread (`/order/<id>`) is a quote already made, so read its lines with
+`GET /api/quotes/agent/lines?orderId=<id>` to see whether it covers the ask. `POST /api/quotes/agent` on dev first, then
+the identical body and `Idempotency-Key` on live, then open every mockup and put the order link in that card's draft.
+The key is built only from values that stay the same on every run, with designs numbered in the order the thread first
+names them: `msgcheck:<contact>:<date>:<design number>`. `<contact>` is the phone, else the handle, else the email (the
+first one that exists, always in that order). `<date>` is the Pacific (America/Los_Angeles) calendar date of the message
+that made the ask, never the date of the run. The body is fixed too: the order name is built from fixed parts (the
+customer name and design number from the thread), never from the run date or time, a counter or a random value.
+A 200 with
+`replayed: true` is the quote an earlier run built, so use its link; a 409 means that key already built a quote from a
+different body, so none is built and **Action needed** says that quote exists. OWA quote rules:
+- One quote per design, every line reusing that design, with a real order name.
+- Art already on file is reused from the customer's past order.
+- A screen already on file is priced at the combined tier, with no new screen or film.
+
+Never guess: a colour, style or size the thread does not settle (a colour the style does not come in, "teal" with no past
+order naming it) is asked in **Action needed**, and that quote is not built. Use the colour and style the customer bought
+before when the thread points to it ("more teal" and a past order of 5001 Atlantic). What the create API can't make
+(customer provided garments, different prints on different garments of one quote, a design whose screen is already on
+file, since the API always bills new screens and film, edits to a quote the customer already has) is not built either:
+**Action needed** names it for Trevor.
+
+A change to a quote he already sent (qty, sizes, prints or garments) still waits for his decision on the card, and is
+never left for him as "update quote 311 first". Once he decides ("5 update the quote
+and send"), Claude makes the change in that same chat with the agent quote API (`POST /api/quotes/agent/update`, the same run
 on dev first) or the quote builder, opens every mockup, and puts the order link in the draft. **Action needed** then
 holds only what Trevor must decide (a colour, a price he hasn't OK'd).
 

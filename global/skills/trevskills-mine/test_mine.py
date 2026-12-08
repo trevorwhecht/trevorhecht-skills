@@ -80,7 +80,7 @@ class MineTest(unittest.TestCase):
     def run_mine(self, *args, mode="ok", rclone=True, remotes="gdrive:"):
         env = {"HOME": str(self.home), "PATH": str(self.bin) if rclone else str(self.drive),
                "FAKE_DRIVE": str(self.drive), "FAKE_MODE": mode, "FAKE_REMOTES": remotes,
-               "FAKE_CALLED": str(self.called)}
+               "FAKE_CALLED": str(self.called), "PYTHONDONTWRITEBYTECODE": "1"}
         return subprocess.run([sys.executable, str(SCRIPT), *args], env=env, capture_output=True, text=True)
 
     def snapshot(self):
@@ -214,6 +214,18 @@ class MineTest(unittest.TestCase):
         r = self.run_mine("mark", "1700000000.7")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(self.marker.read_text(), "1700000000\n")
+
+
+class SkillSaveStepTest(unittest.TestCase):
+    """Step 4 stands on its own: an unattended run never loads the home CLAUDE.md (audit 2026-12-07 finding 9)."""
+
+    def test_save_step_points_at_its_own_steps(self):
+        skill = (HERE / "SKILL.md").read_text()
+        self.assertNotIn("Save what I teach", skill)
+        self.assertNotIn("cool down", skill)
+        save = skill.split("## 4. SAVE lines", 1)[1].split("## 5.", 1)[0]
+        self.assertNotIn("CLAUDE.md", save)
+        self.assertIn("run the four steps below", save)
 
 
 if __name__ == "__main__":
