@@ -32,7 +32,7 @@ working example.
 | `conversion_pct` | yes | Expected % of leads that become a job, > 0 and ≤ 100. |
 | `avg_order_value` | yes | Average job value, > 0. |
 | `goal_jobs` | yes | Jobs wanted, integer ≥ 1. `leads_needed = ceil(goal_jobs / (conversion_pct / 100))`. |
-| `min_rating` | no, `0` | Drop rows whose Maps rating is below this (0 to 5). |
+| `min_rating` | no, `0` | Drop rows whose Maps rating is below this (0 to 5); rows with no reviews are kept. |
 | `max_results` | yes | Keep at most this many rows per run (1 to 500): target-category rows first, then the nearest. |
 | `must_have_contact` | no, all three | Non-empty list from `phone`, `email`, `website`; a row needs at least one of them. |
 | `outreach` | yes | `find` (leads only) or `draft` (leads plus email drafts). |

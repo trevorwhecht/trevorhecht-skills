@@ -236,6 +236,15 @@ class FilterTest(Base):
         self.assertEqual(data["rows"][0]["distance_mi"], 0.69)
         self.assertEqual(data["found"], 11)
 
+    def test_filter_keeps_unrated_business_and_drops_low_rated_one(self):
+        self.write_profile(min_rating=4)
+        rows = [row(1, rating=0, review_count=0), row(2, rating=None, review_count=0),
+                row(3, rating=3.0, review_count=12), row(4, rating=4.5, review_count=9)]
+        r, out = self.run_filter(rows)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads(r.stdout)["dropped"], {"below min rating": 1})
+        self.assertEqual([x["id"] for x in json.loads(out.read_text())["rows"]], ["place1", "place2", "place4"])
+
     def test_filter_drop_fields_removes_them_everywhere(self):
         self.write_profile(min_rating=4)
         rows = [row(i) for i in range(5)] + [row(5, rating=3.0)]
@@ -452,6 +461,19 @@ class IngestTest(Base):
             ["Logo@x.JPEG", "a@example.org", "your.name@x.co", "A@b.co", "a@B.co", "z@mail.shop.example",
              "y@notshop.example"], "http://shop.example"),
             ["z@mail.shop.example", "A@b.co", "y@notshop.example"])
+
+    def test_clean_emails_drops_machine_and_template_addresses(self):
+        sentry = "0123456789abcdef0123456789abcdef"
+        junk = [f"{sentry}@o123.ingest.sentry.io", f"{sentry}@sentry.io", f"{sentry}@us.ingest.us.sentry.io",
+                f"{sentry}@sentry.wixpress.com", f"{sentry}@sentry-next.wixpress.com",
+                "abc123@group.calendar.google.com", "john@doe.com", "example@mysite.com",
+                "email@mysite.com", "example@yourcompany.com"]
+        good = ["owner@shop.example", "shop@gmail.com", "info@agency.example", "me@email.com"]
+        self.assertEqual(prospect.clean_emails(junk + ["info@agency.example", "shop@gmail.com", "me@email.com",
+                                                       "owner@shop.example"], "https://www.shop.example/"),
+                         ["owner@shop.example", "shop@gmail.com", "info@agency.example", "me@email.com"])
+        self.assertEqual(prospect.clean_emails(["hello@sentry.io"], None), ["hello@sentry.io"])
+        self.assertEqual(sorted(good), sorted(prospect.clean_emails(good, "shop.example")))
 
     def test_find_mode_sends_no_drafts(self):
         cands = [dict(row(i), distance_mi=1.0) for i in range(3)]
