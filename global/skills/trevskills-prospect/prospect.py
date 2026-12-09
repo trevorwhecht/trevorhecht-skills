@@ -20,6 +20,8 @@ from urllib.request import Request, urlopen
 IMAGE = "gosom/google-maps-scraper:v1.18.2"
 SLOW_DEPTH = 3  # -depth for slow-mode runs (gosom default 10); a guess, tune after the next real run
 JEV_URL = "https://api.typesafe.ai/v1/systemone"
+APOLLO_ENV = Path.home() / ".config" / "secrets" / "apollo.env"
+APOLLO_URL = "https://api.apollo.io/api/v1"
 JEV_BATCH = 20  # candidates per Jev request, one noul question each
 FIT_CUT = 50  # fit at or above this gets a written reason (lower edge of "likely buyer")
 MAX_BATCH = 200
@@ -425,6 +427,105 @@ def filter_rows(rows, p, center, drop):
     return kept, dropped
 
 
+# ---------- enrich (optional Apollo step) ----------
+
+def apollo_key() -> str:
+    """APOLLO_API_KEY from the secrets file; empty when the file or the key is missing."""
+    try:
+        text = APOLLO_ENV.read_text()
+    except OSError:
+        return ""
+    for line in text.splitlines():
+        name, _, val = line.strip().removeprefix("export ").partition("=")
+        if name.strip() == "APOLLO_API_KEY":
+            return val.strip().strip("\"'")
+    return ""
+
+
+def site_domain(website) -> str:
+    w = str(website or "").strip()
+    try:
+        return (urlparse(w if "//" in w else "//" + w).hostname or "").removeprefix("www.").lower()
+    except ValueError:
+        return ""
+
+
+def apollo_post(path: str, query: dict, body: dict, key: str) -> dict:
+    """POST to Apollo; returns the JSON object. Raises HTTPError, URLError, OSError or ValueError."""
+    url = f"{APOLLO_URL}/{path}?{urlencode(query)}" if query else f"{APOLLO_URL}/{path}"
+    req = Request(url, json.dumps(body).encode(), {"X-Api-Key": key, "Content-Type": "application/json",
+                                                   "Accept": "application/json", "User-Agent": USER_AGENT})
+    with urlopen(req, timeout=30) as r:
+        out = json.load(r)
+    if not isinstance(out, dict):
+        raise ValueError("not an object")
+    return out
+
+
+def enrich_rows(rows: list[dict], key: str) -> dict:
+    """Add employees, industry, linkedin_url and an owner email to rows in place; never drops a row."""
+    stats = {"rows": len(rows), "company": 0, "owner": 0}
+    people_on, stopped = True, False
+    for r in rows:
+        domain = site_domain(r.get("website"))
+        if not domain or stopped:
+            continue
+        try:
+            org = apollo_post("organizations/enrich", {"domain": domain}, {}, key).get("organization")
+        except HTTPError as e:
+            e.close()
+            if e.code in (401, 403, 429):
+                print(f"prospect: Apollo organizations/enrich HTTP {e.code}, skipping the rest of the Apollo step",
+                      file=sys.stderr)
+                stopped = True
+            continue
+        except (URLError, OSError, ValueError):
+            continue
+        if isinstance(org, dict):
+            found = False
+            for field, src in (("employees", "estimated_num_employees"), ("industry", "industry"),
+                               ("linkedin_url", "linkedin_url")):
+                if org.get(src) not in (None, ""):
+                    r[field] = org[src]
+                    found = True
+            stats["company"] += found
+        if not people_on:
+            continue
+        try:
+            person = apollo_post("people/match", {}, {"domain": domain, "title": "owner founder ceo",
+                                                       "reveal_personal_emails": False}, key).get("person")
+        except HTTPError as e:
+            e.close()
+            if e.code == 403:
+                print("prospect: Apollo people/match HTTP 403 (plan has no access), skipping people for the "
+                      "rest of the run", file=sys.stderr)
+                people_on = False
+            continue
+        except (URLError, OSError, ValueError):
+            continue
+        email = person.get("email") if isinstance(person, dict) else None
+        if isinstance(email, str) and EMAIL_RE.match(email.strip()) and "not_unlocked" not in email:
+            r["owner_email"] = email.strip()
+            r["owner_title"] = person.get("title")
+            r["emails"] = clean_emails(list(r.get("emails") or []) + [email.strip()], r.get("website"))
+            stats["owner"] += 1
+    return stats
+
+
+def enrich(cand_path):
+    key = apollo_key()
+    if not key:
+        print("prospect: no APOLLO_API_KEY in ~/.config/secrets/apollo.env, skipping Apollo enrichment")
+        return
+    path = Path(cand_path)
+    load_rows(path)  # validates the shape
+    doc = json.loads(path.read_text())
+    rows = doc["rows"] if isinstance(doc, dict) else doc
+    stats = enrich_rows(rows, key)
+    path.write_text(json.dumps(doc, indent=1))
+    print(f"enriched {stats['company']} of {stats['rows']} rows with company data, {stats['owner']} with an owner email")
+
+
 # ---------- score ----------
 
 def jev_key() -> str:
@@ -445,7 +546,9 @@ def jev_fits(p: dict, rows: list[dict], key: str) -> list[int]:
         batch = rows[b:b + JEV_BATCH]
         items = {str(i): json.dumps({"name": r.get("title"), "category": r.get("category"), "rating": r.get("rating"),
                                      "reviews": r.get("review_count"), "website": r.get("website"),
-                                     "distance_mi": r.get("distance_mi")}) for i, r in enumerate(batch)}
+                                     "distance_mi": r.get("distance_mi"),
+                                     **{k: r[k] for k in ("employees", "industry") if r.get(k) is not None}})
+                 for i, r in enumerate(batch)}
         questions = {f"q{i}": {"type": "noul", "instructions": (
             f"How likely business {i} in items is to buy the products of the business described in business. "
             "On a 0-100 scale: 80-100 a direct, recurring buyer; 50-79 a likely buyer; 20-49 possible; "
@@ -605,6 +708,9 @@ def main(argv=None):
     fl.add_argument("--project", required=True)
     fl.add_argument("--drop-fields", default="")
     fl.add_argument("--out", required=True)
+    en = sub.add_parser("enrich", parents=[sets])
+    en.add_argument("project")
+    en.add_argument("--candidates", required=True)
     so = sub.add_parser("score", parents=[sets])
     so.add_argument("project")
     so.add_argument("--candidates", required=True)
@@ -641,6 +747,8 @@ def main(argv=None):
             kept, dropped = filter_rows(rows, p, center, drop)
             Path(a.out).write_text(json.dumps({"found": len(rows), "dropped": dropped, "rows": kept}, indent=1))
             print(json.dumps({"found": len(rows), "kept": len(kept), "dropped": dropped}))
+        elif a.cmd == "enrich":
+            enrich(a.candidates)
         elif a.cmd == "score":
             score(p, a.candidates, a.out)
         else:

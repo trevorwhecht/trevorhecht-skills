@@ -63,6 +63,12 @@ Expected value per lead = `conversion_pct / 100 × avg_order_value × fit / 100`
 5. **Filter.** `python3 $S filter $W/raw.json --project <project> --out $W/candidates.json
    [--drop-fields a,b] [--set ...]`. It drops closed places, excluded categories, chains, rows outside the
    radius, rows below `min_rating`, rows with no contact and duplicates, and prints the counts.
+5b. **Enrich (optional).** `python3 $S enrich <project> --candidates $W/candidates.json`. Reads
+   `APOLLO_API_KEY` from `~/.config/secrets/apollo.env` (header `X-Api-Key`, never printed); with no key it
+   prints one line and skips. For each row with a website it calls Apollo `organizations/enrich` and adds
+   `employees`, `industry` and `linkedin_url`, which Jev sees in step 6, then tries `people/match` for an
+   owner, founder or CEO email and adds `owner_email`. On the free plan `people/match` returns 403, so people
+   are skipped for the rest of the run with one line. Enrichment only, never a filter: no row is dropped.
 6. **Score.** `python3 $S score <project> --candidates $W/candidates.json --out $W/scores.json [--set ...]`.
    Jev writes a fit of 0 to 100 for every row (how likely this business is to buy from `business`) with an
    empty reason, and prints how many rows are at fit >= 50. Read `candidates.json` (`rows`) and
