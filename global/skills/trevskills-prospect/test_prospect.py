@@ -471,7 +471,7 @@ class IngestTest(Base):
         good = ["owner@shop.example", "shop@gmail.com", "info@agency.example", "me@email.com"]
         self.assertEqual(prospect.clean_emails(junk + ["info@agency.example", "shop@gmail.com", "me@email.com",
                                                        "owner@shop.example"], "https://www.shop.example/"),
-                         ["owner@shop.example", "shop@gmail.com", "me@email.com", "info@agency.example"])
+                         ["owner@shop.example", "shop@gmail.com", "info@agency.example", "me@email.com"])
         self.assertEqual(prospect.clean_emails(["hello@sentry.io"], None), ["hello@sentry.io"])
         self.assertEqual(sorted(good), sorted(prospect.clean_emails(good, "shop.example")))
 

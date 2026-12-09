@@ -37,6 +37,9 @@ LATLON = re.compile(r"^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$")
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$")
 IMAGE_EXTS = (".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp")
 PLACEHOLDER_DOMAINS = {"example.com", "example.org", "example.net", "domain.com", "yourdomain.com"}
+TEMPLATE_DOMAINS = {"doe.com", "mysite.com", "mydomain.com", "yourcompany.com", "yoursite.com"}  # with local part email/example/john
+FREEMAIL_DOMAINS = {"gmail.com", "yahoo.com", "outlook.com", "hotmail.com", "icloud.com", "aol.com"}
+SENTRY_HOST_RE = re.compile(r"(^|\.)sentry(-next)?\.(io|wixpress\.com)$")  # covers *.sentry.io, *.ingest.*.sentry.io
 LOCAL_HOSTS = ("localhost", "127.0.0.1")  # the only hosts the bearer token may reach over plain http
 
 # key -> default; REQUIRED marks keys with no default. Order is the order SKILL.md documents them.
@@ -353,7 +356,7 @@ def target_match(row: dict, p: dict) -> bool:
 
 
 def clean_emails(emails, website) -> list[str]:
-    """Drop junk addresses and case-insensitive duplicates; the website's own domain comes first."""
+    """Drop junk addresses and case-insensitive duplicates; own domain first, then freemail, then other domains."""
     if isinstance(emails, str):
         emails = [emails]
     seen, out = set(), []
@@ -361,8 +364,11 @@ def clean_emails(emails, website) -> list[str]:
         e = e.strip() if isinstance(e, str) else ""
         low = e.lower()
         local, _, domain = low.partition("@")
+        machine_id = bool(re.fullmatch(r"[0-9a-f]{16,}", local)) and bool(SENTRY_HOST_RE.search(domain))
         if (not EMAIL_RE.match(e) or low.endswith(IMAGE_EXTS) or domain in PLACEHOLDER_DOMAINS
-                or local.startswith("your") or low in seen):
+                or local.startswith("your") or low in seen or machine_id
+                or domain == "group.calendar.google.com"
+                or (domain in TEMPLATE_DOMAINS and local in ("email", "example", "john"))):
             continue
         seen.add(low)
         out.append(e)
@@ -372,7 +378,8 @@ def clean_emails(emails, website) -> list[str]:
     except ValueError:
         host = ""
     own = lambda e: bool(host) and (e.lower().partition("@")[2] == host or e.lower().endswith("." + host))
-    return sorted(out, key=lambda e: not own(e))
+    rank = lambda e: 0 if own(e) else 1 if e.lower().partition("@")[2] in FREEMAIL_DOMAINS else 2
+    return sorted(out, key=rank)
 
 
 def filter_rows(rows, p, center, drop):
@@ -409,7 +416,7 @@ def filter_rows(rows, p, center, drop):
                 out("outside radius")
                 continue
             r["distance_mi"] = round(dist, 2)
-        if "rating" not in drop and is_num(src.get("rating")) and src["rating"] < p["min_rating"]:
+        if "rating" not in drop and is_num(src.get("rating")) and src.get("review_count") and src["rating"] < p["min_rating"]:
             out("below min rating")
             continue
         if "phone" in r:
