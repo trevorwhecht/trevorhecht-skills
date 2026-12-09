@@ -754,6 +754,18 @@ Press setup and separations (Trevor, 2026-10-25):
 - **White HSA plus a dark LSA colour** (Trevor, 2026-11-23): "choke would apply to auto and manual, order just gets shifted around, if it white hsa + dark color ink that we want to do lsa with (ink owuld have to be opaque on shirt so couldnt be lighter than shirt colors) Id do lsa with offset then hsa on top." So the same choke applies on auto and manual and only the order differs; LSA is opaque only when it is not lighter than the shirt; print the LSA with offset first, then the HSA on top. Still open: for white HSA plus a coloured HSA, which layer is choked.
 - **Sequence 2, white plus a colour** (AP-67J, dark shirt): H1 white UB, 0.008–0.012 in choke; H2 flash;
   H3 cool-down; H4 the colour (if it has less area than the white); H5 highlight white, wet on wet.
+- **Sequence 3, white only, plastisol** (AP-67J, dark shirt; Trevor 2026-12-08, Bulldog giveaway #559, the auto's first
+  run): H1 white UB, **230** mesh; H2 flash; H3 cool-down if a head is spare; H4 highlight white, **156** mesh, wet on
+  the flashed UB. **No choke** on the UB: it is the same art as the highlight, so a choke only shows a thin edge; at most
+  0.5 pt if the edges look heavy. Trevor: "I am going to use a 230 for underbase i think and what mesh for the
+  highlight? and should we have any choke on the underbase?" A waterbased printer told him to underbase with the
+  higher mesh and put the lower mesh on top for a softer hand; plastisol sources agree (a high mesh UB lays a thin layer
+  that flashes fast, the low mesh highlight gives the opacity): [Lawson mesh guide](https://lawsonsp.com/blogs/education-and-training/screen-printing-mesh-count-production-guide),
+  [Lawson white plastisol](https://lawsonsp.com/blogs/education-and-training/white-plastisol-ink),
+  [ASI white ink](https://members.asicentral.com/news/how-to/march-2018/how-screen-printers-can-effectively-use-white-ink/),
+  [PIA underbases](https://printing.org/docs/default-source/default-document-library/journal/07-1-underbases-why-when-how.pdf),
+  [Ryonet chokes](https://screenprinting.com/blogs/news/mastering-white-base-chokes-in-adobe-photoshop-deep-dive-with-colin),
+  [Shirt Board](https://theshirtboard.com/index.php/topic,16299.0.html).
 - The AP-67J flash can sit at **any station**. Printing head 1 twice by indexing all the way round (every
   station indexes) is possible but slow, so it is avoided (Trevor, 2026-10-25). The press configuration is set before the film plan.
 - **Flashback / shuttle flash** (Workhorse, Lawson autos): print-flash-print at one station, so two flashed
