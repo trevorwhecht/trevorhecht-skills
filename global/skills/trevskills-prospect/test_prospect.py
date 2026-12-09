@@ -691,6 +691,106 @@ class SourceTest(Base):
         self.assertEqual(json.loads(out.getvalue())["center"], [47.62, -122.35])
 
 
+class EnrichTest(Base):
+    def setUp(self):
+        super().setUp()
+        self.env_file = self.base / "apollo.env"
+        self.env_file.write_text("APOLLO_API_KEY=sekret-key-123\n")
+        p = mock.patch.object(prospect, "APOLLO_ENV", self.env_file)
+        p.start()
+        self.addCleanup(p.stop)
+        self.cand = self.write_json("cand.json", {"found": 2, "dropped": {}, "rows": [
+            row(1, website="https://www.acme.example/about"), row(2, website="")]})
+
+    def fake(self, people_code=None, org_code=None):
+        calls = []
+
+        def post(path, query, body, key):
+            calls.append((path, query, body, key))
+            code = people_code if path == "people/match" else org_code
+            if code:
+                raise prospect.HTTPError("u", code, "x", {}, io.BytesIO(b""))
+            if path == "organizations/enrich":
+                return {"organization": {"estimated_num_employees": 42, "industry": "sports",
+                                         "linkedin_url": "https://linkedin.com/company/acme"}}
+            return {"person": {"email": "Boss@acme.example", "title": "Owner"}}
+        return calls, mock.patch.object(prospect, "apollo_post", side_effect=post)
+
+    def run_enrich(self):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = prospect.main(["enrich", str(self.proj), "--candidates", str(self.cand)])
+        return code, out.getvalue(), err.getvalue()
+
+    def rows(self):
+        return json.loads(self.cand.read_text())["rows"]
+
+    def test_adds_company_fields_and_owner_email(self):
+        self.write_profile()
+        calls, m = self.fake()
+        with m:
+            code, out, err = self.run_enrich()
+        self.assertEqual(code, 0)
+        r = self.rows()
+        self.assertEqual((r[0]["employees"], r[0]["industry"], r[0]["linkedin_url"]),
+                         (42, "sports", "https://linkedin.com/company/acme"))
+        self.assertEqual(r[0]["owner_email"], "Boss@acme.example")
+        self.assertIn("Boss@acme.example", r[0]["emails"])
+        self.assertNotIn("employees", r[1])
+        self.assertEqual(len(r), 2)
+        self.assertEqual([(c[0], c[1]) for c in calls],
+                         [("organizations/enrich", {"domain": "acme.example"}), ("people/match", {})])
+        self.assertNotIn("sekret-key-123", out + err)
+
+    def test_missing_key_skips_with_one_line(self):
+        self.write_profile()
+        self.env_file.write_text("OTHER=1\n")
+        before = self.cand.read_text()
+        calls, m = self.fake()
+        with m:
+            code, out, err = self.run_enrich()
+        self.assertEqual(code, 0)
+        self.assertEqual(calls, [])
+        self.assertEqual(len((out + err).strip().splitlines()), 1)
+        self.assertEqual(self.cand.read_text(), before)
+
+    def test_people_403_skips_people_for_rest_of_run_with_one_line(self):
+        self.write_profile()
+        doc = json.loads(self.cand.read_text())
+        doc["rows"][1]["website"] = "https://other.example"
+        self.cand.write_text(json.dumps(doc))
+        calls, m = self.fake(people_code=403)
+        with m:
+            code, out, err = self.run_enrich()
+        self.assertEqual(code, 0)
+        self.assertEqual([c[0] for c in calls], ["organizations/enrich", "people/match", "organizations/enrich"])
+        self.assertEqual(len(err.strip().splitlines()), 1)
+        self.assertEqual(self.rows()[1]["employees"], 42)
+        self.assertNotIn("owner_email", self.rows()[0])
+
+    def test_request_uses_header_and_post(self):
+        with mock.patch.object(prospect, "urlopen") as op:
+            op.return_value.__enter__.return_value.read.return_value = b'{"organization": {}}'
+            with mock.patch.object(prospect.json, "load", return_value={"organization": {}}):
+                prospect.apollo_post("organizations/enrich", {"domain": "a.example"}, {}, "k1")
+        req = op.call_args[0][0]
+        self.assertEqual(req.full_url, "https://api.apollo.io/api/v1/organizations/enrich?domain=a.example")
+        self.assertEqual(req.get_method(), "POST")
+        self.assertEqual(req.get_header("X-api-key"), "k1")
+
+    def test_jev_items_carry_employees_and_industry(self):
+        sent = {}
+
+        def fake_open(req, timeout=0):
+            sent["body"] = json.loads(req.data)
+            raise prospect.URLError("stop")
+        with mock.patch.object(prospect, "urlopen", fake_open):
+            with self.assertRaises(prospect.Fail):
+                prospect.jev_fits(profile(), [row(1, employees=42, industry="sports")], "k")
+        item = json.loads(sent["body"]["state"]["items"]["0"])
+        self.assertEqual((item["employees"], item["industry"]), (42, "sports"))
+
+
 class SkillDocTest(unittest.TestCase):
     def test_skill_md_documents_every_profile_key(self):
         text = (HERE / "SKILL.md").read_text()
@@ -721,6 +821,14 @@ class SkillDocTest(unittest.TestCase):
         score = self.step((HERE / "SKILL.md").read_text(), "6. **Score.", "7. **Ingest.")
         for phrase in ("score <project>", "Jev unavailable", "fit >= 50"):
             self.assertIn(phrase, score)
+
+    def test_enrich_step_documented_between_filter_and_score(self):
+        text = (HERE / "SKILL.md").read_text()
+        self.assertLess(text.index("**Filter.**"), text.index("**Enrich"))
+        self.assertLess(text.index("**Enrich"), text.index("**Score.**"))
+        step = self.step(text, "**Enrich", "**Score.**")
+        for phrase in ("apollo.env", "never a filter", "403"):
+            self.assertIn(phrase, step)
 
     def test_site_url_row_limits_http_to_localhost(self):
         line = next(x for x in (HERE / "SKILL.md").read_text().splitlines() if x.startswith("| `site_url`"))
