@@ -686,6 +686,9 @@ Evaluate each press for a job; reject on hard constraints, then rank by estimate
 ### Already answered by Trevor (onewitharts, 2026-10-24). Use these; do not re-ask.
 - Presses: an **M&R Kruzer 6C/4S** manual (6 colours / 4 stations) with **no built-in flash** (a manual job that needs one is flashed with a flash that takes no head; Trevor, 2026-11-18), and a
   **Brown AP-67J** ("AP67jr") automatic, 6 heads / 7 pallets. The AP-67J's flash is built in. On the auto a flash takes a head: 6 colours only wet-on-wet, 5 with a flash.
+  The AP-67J prints at most **14 in** tall (stroke 10–15 in, print up to 14 in; Brown AP-67J cut sheet
+  https://www.brownmfg.net/downloads/cut%20sheet/AP67J_cutsheet.pdf; OWA's press record holds maxPrintHeightIn 14).
+  A print taller than that goes to the Kruzer, max print area **16 x 18 in** (OWA press record; Trevor 2026-12-09).
 - Presses index to the right by default (some newer ones go either way).
 - The Brown ElectraPrint manual is the claude.ai skill `trevskills-brown-electraprint`.
 - Dryers: manual → BBC forced-air 8 ft ("Black Body"), cures waterbased (1:30–2:00 dwell, confirmed by Trevor 2026-11-23: "pallet temp i aim for 130 no more than 140a and drtyer time 1:30-2 min") and plastisol.
@@ -754,8 +757,8 @@ Press setup and separations (Trevor, 2026-10-25):
 - **White HSA plus a dark LSA colour** (Trevor, 2026-11-23): "choke would apply to auto and manual, order just gets shifted around, if it white hsa + dark color ink that we want to do lsa with (ink owuld have to be opaque on shirt so couldnt be lighter than shirt colors) Id do lsa with offset then hsa on top." So the same choke applies on auto and manual and only the order differs; LSA is opaque only when it is not lighter than the shirt; print the LSA with offset first, then the HSA on top. Still open: for white HSA plus a coloured HSA, which layer is choked.
 - **Sequence 2, white plus a colour** (AP-67J, dark shirt): H1 white UB, 0.008–0.012 in choke; H2 flash;
   H3 cool-down; H4 the colour (if it has less area than the white); H5 highlight white, wet on wet.
-- **Sequence 3, white only, plastisol** (AP-67J, dark shirt; Trevor 2026-12-08, Bulldog giveaway #559, the auto's first
-  run): H1 white UB, **230** mesh; H2 flash; H3 cool-down if a head is spare; H4 highlight white, **156** mesh, wet on
+- **Sequence 3, white only, plastisol** (AP-67J, dark shirt; Trevor 2026-12-08, first planned for Bulldog giveaway
+  #559, which moved to the Kruzer on 2026-12-09 at 17 in tall, past the auto's 14 in): H1 white UB, **230** mesh; H2 flash; H3 cool-down if a head is spare; H4 highlight white, **156** mesh, wet on
   the flashed UB. **No choke** on the UB: it is the same art as the highlight, so a choke only shows a thin edge; at most
   0.5 pt if the edges look heavy. Trevor: "I am going to use a 230 for underbase i think and what mesh for the
   highlight? and should we have any choke on the underbase?" A waterbased printer told him to underbase with the
