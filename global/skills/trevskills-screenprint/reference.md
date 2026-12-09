@@ -267,7 +267,7 @@ HD = heavy) `(unverified)`.
 | Plastisol top colors (spot) | 156–230 | 230 ok on top colors/detail; 230 not advised for plastisol where opacity needed [4] |
 | Sim process top colors | 230–305 | forum: auto UB 230, tops 230/305; manual UB 156, tops 305 [8][9] |
 | Fine halftones / 4CP | 230–305 (355 for 65+ LPI) | [5] |
-| Water-based | 156–230 typical; 110–225 TPI range (Permaset Aqua) | 156 can over-deposit and bleed [4]; forum: 156–160 for HSA white, 200–230 for RFU [10]. Shop LSA (Matsui 301 RC, mostly Clear 301C base) on the manual (Trevor, 2026-11-17): a much better opaque print on a 110 or 125 with flood, hit, hit; on a 150 or 160 it sometimes needed flood, hit, flood, hit, which on a 1,000 piece job adds hours (14 became 16 to 18). Shop practice inside the 110–225 range |
+| Water-based | 156–230 typical; 110–225 TPI range (Permaset Aqua) | 156 can over-deposit and bleed [4]; forum: 156–160 for HSA white, 200–230 for RFU [10]. Shop LSA (Matsui 301 RC, mostly Clear 301C base) on the manual (Trevor, 2026-11-17): a much better opaque print on a 110 or 125 with flood, hit, hit (Trevor, 2026-12-09: "on this LSA screen I would just do a 125 or even a 110 so that I wouldnt have to work super hard to get these prints to be opaque enough"); on a 150 or 160 it sometimes needed flood, hit, flood, hit, which on a 1,000 piece job adds hours (14 became 16 to 18). Shop practice inside the 110–225 range |
 | Discharge | 110–230; 110 or 156 for discharge white [5]; Matsui Alpha 110–230 [10] | thin ink → 230 also common [5] |
 | Specialty (puff, glitter, HD) | low mesh, 60-dur squeegee | [11] (exact counts unverified: glitter 40–86) |
 | Poly blocker grey | 86–155 | [12] |
@@ -706,7 +706,7 @@ Evaluate each press for a job; reject on hard constraints, then rank by estimate
 - Cleanup: water based needs no chemicals. Plastisol needs press wash sprayed and a lot of scrubbing, with gloves and a
   high quality mask. (Trevor, 2026-11-19)
 - Underbase on the auto = two screens (UB on head 1, flash head 2, cool-down head 3 if available, colours
-  after). On the manual = one screen on the same platen (no built-in flash on the Kruzer, see above).
+  after). On the manual = one screen on the same platen (no built-in flash on the Kruzer, see above). The Kruzer, like any manual, prints a white with ONE screen: print, flash, print, never two white screens (Trevor, 2026-12-09: "KRUZER WOULD NEVER print with two white screens.... NO MANUAL would ever you should know that").
 - Manual rate ≈ 100 shirts per 4 hours on a dark-garment print-flash-print job (≈25 PPH); black ink with
   no flash is much faster.
   Auto rate unknown until measured; "500/hr" claims are a label, never a default.
@@ -722,9 +722,10 @@ Shop ink practice (Trevor, 2026-10-26):
 - LSA and discharge avoid formulas with 50%+ white (thicker, less soft and breathable).
 - Discharge never needs an underbase. Some shops print clear discharge as an underbase, flash, then LSA on top.
   This shop never flashes discharge (formaldehyde, poor ventilation): never suggest flashing it.
+- White discharge skips the flash on 100% cotton: one hit, then the dryer (Trevor, 2026-12-09, Bulldog #559, 150 black Lane Seven LS15000: "to speed things up i might want to try white discharge tho (that way I wont have to hit flash hit, just hit then down the dryer"). Estimate `(derived)`: about 5 h print flash print at about 30 an hour vs about 2.5 h discharge, the dryer's 90 to 120 an hour at 1:30 to 2:00 the limit; a test shirt first. He will time his runs.
 - Ink usage per run depends on mesh, stroke count (flood-print vs flood-print-flood-print uses more ink,
   possibly near double, unmeasured) and above all each screen's open area. Trevor will weigh containers
-  before and after runs to measure. No measured usage figure exists yet. The app does use an estimate, INK_GRAMS_PER_SQ_IN_PER_STROKE by mesh (110: 0.06, 156: 0.045, 160: 0.044, 200: 0.036, 230: 0.03, 305: 0.02), from inkUsage.ts.
+  before and after runs to measure. No measured usage figure exists yet. The app does use an estimate, INK_GRAMS_PER_SQ_IN_PER_STROKE by mesh (110: 0.06, 156: 0.045, 160: 0.044, 200: 0.036, 230: 0.03, 305: 0.02), from inkUsage.ts. The shop calls its 156 mesh "160" (Trevor, 2026-12-09: "i call the 156 meshes 160 (guess that might very ship to shop for billmeez)"), so a 160 in shop talk is the 156 screen.
 - Trevor keeps jars of every mixed ink. An empty jar of a stock formula saves a new jar (~$1.50) and label.
 
 Ink mixing structure (Trevor, 2026-10-27):
@@ -758,7 +759,7 @@ Press setup and separations (Trevor, 2026-10-25):
 - **Sequence 2, white plus a colour** (AP-67J, dark shirt): H1 white UB, 0.008–0.012 in choke; H2 flash;
   H3 cool-down; H4 the colour (if it has less area than the white); H5 highlight white, wet on wet.
 - **Sequence 3, white only, plastisol** (AP-67J, dark shirt; Trevor 2026-12-08, first planned for Bulldog giveaway
-  #559, which moved to the Kruzer on 2026-12-09 at 17 in tall, past the auto's 14 in): H1 white UB, **230** mesh; H2 flash; H3 cool-down if a head is spare; H4 highlight white, **156** mesh, wet on
+  #559, which moved to the Kruzer on 2026-12-09 at 17 in tall, past the auto's 14 in). This two screen plan is the auto's. On the Kruzer the white is ONE screen, print, flash, print (see the manual line in section 10), so one mesh there, never a 230 UB screen plus a 156 highlight screen. Auto plan: H1 white UB, **230** mesh; H2 flash; H3 cool-down if a head is spare; H4 highlight white, **156** mesh, wet on
   the flashed UB. **No choke** on the UB: it is the same art as the highlight, so a choke only shows a thin edge; at most
   0.5 pt if the edges look heavy. Trevor: "I am going to use a 230 for underbase i think and what mesh for the
   highlight? and should we have any choke on the underbase?" A waterbased printer told him to underbase with the
