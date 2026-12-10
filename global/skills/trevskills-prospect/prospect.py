@@ -436,17 +436,24 @@ def filter_rows(rows, p, center, drop):
 
 # ---------- enrich (optional Apollo step) ----------
 
-def apollo_key() -> str:
-    """APOLLO_API_KEY from the secrets file; empty when the file or the key is missing."""
+def env_value(path: Path, name: str) -> str:
+    """Value of the last NAME=value line in an env file, with `export ` and quotes stripped;
+    empty when the file, the name or the value is missing."""
     try:
-        text = APOLLO_ENV.read_text()
+        text = path.read_text()
     except OSError:
         return ""
+    val = ""
     for line in text.splitlines():
-        name, _, val = line.strip().removeprefix("export ").partition("=")
-        if name.strip() == "APOLLO_API_KEY":
-            return val.strip().strip("\"'")
-    return ""
+        key, eq, raw = line.strip().removeprefix("export ").partition("=")
+        if eq and key.strip() == name:
+            val = raw.strip().strip("'\"")
+    return val
+
+
+def apollo_key() -> str:
+    """APOLLO_API_KEY from the secrets file; empty when the file or the key is missing."""
+    return env_value(APOLLO_ENV, "APOLLO_API_KEY")
 
 
 def site_domain(website) -> str:
@@ -606,13 +613,7 @@ def read_token(proj):
     tok = os.environ.get("LEADS_AGENT_TOKEN", "").strip()
     if tok:
         return tok
-    try:
-        for line in (proj / ".env.local").read_text().splitlines():
-            key, eq, val = line.strip().removeprefix("export ").partition("=")
-            if eq and key.strip() == "LEADS_AGENT_TOKEN":
-                tok = val.strip().strip("'\"")
-    except OSError:
-        pass
+    tok = env_value(proj / ".env.local", "LEADS_AGENT_TOKEN")
     if not tok:
         raise Fail("LEADS_AGENT_TOKEN is not set")
     return tok
