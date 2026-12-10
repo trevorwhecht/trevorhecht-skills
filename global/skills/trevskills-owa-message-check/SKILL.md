@@ -1,6 +1,7 @@
 ---
 name: trevskills-owa-message-check
-description: One follow-up check for One With Arts (OWA) work across texts (iMessage/SMS), the onewitharts Gmail and OWA Instagram DMs. Finds who still needs a reply, merges each person across channels, checks the call log, and prints numbered cards with a draft reply for each person. Never sends. Use for /trevskills-owa-message-check, "check my messages", "who needs a reply", "OWA inbox", "follow-up check".
+argument-hint: "[urgent]"
+description: One follow-up check for One With Arts (OWA) work across texts (iMessage/SMS), the onewitharts Gmail and OWA Instagram DMs. Finds who still needs a reply, merges each person across channels, checks the call log, and prints numbered cards with a draft reply for each person. Never sends. Use for /trevskills-owa-message-check, "check my messages", "who needs a reply", "OWA inbox", "follow-up check". Add "urgent" for only the replies that can't wait.
 ---
 
 # OWA message check
@@ -8,6 +9,18 @@ description: One follow-up check for One With Arts (OWA) work across texts (iMes
 This skill reads messages and writes drafts; it never sends or marks read. Its one write is the new quotes of section 6
 (dev first, then live).
 Run all three sources every run, even when one looks quiet.
+
+## Urgent mode (/trevskills-owa-message-check urgent)
+
+When the arguments hold `urgent`:
+- Gather the same three sources and the call log, but only the last **7 days** (no older 🌀 look back).
+- Run section 4 as usual, then ask Jev one more question about each person who spoke last (`--top 1000 --min 0.5`, a
+  listed line is yes): "Does this need Trevor's reply today: they are ready to order, approve a quote or pay, a pickup,
+  deadline or event is within 3 days, or something is wrong with their order?"
+- List only *Plans to confirm* and the people that question says yes to. Never *Stale, not resolved* or *Maybe sorted
+  by a call*.
+- Everything else (cards, ranking, numbering, drafts, quote building, the no-Jev fallback) follows sections 4 to 6
+  unchanged, for the listed people only.
 
 ## 1. Gather (all three sources, every run)
 
