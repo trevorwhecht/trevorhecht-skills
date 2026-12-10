@@ -709,6 +709,10 @@ Evaluate each press for a job; reject on hard constraints, then rank by estimate
   after). On the manual = one screen on the same platen (no built-in flash on the Kruzer, see above). The Kruzer, like any manual, prints a white with ONE screen: print, flash, print, never two white screens (Trevor, 2026-12-09: "KRUZER WOULD NEVER print with two white screens.... NO MANUAL would ever you should know that").
 - Manual rate ≈ 100 shirts per 4 hours on a dark-garment print-flash-print job (≈25 PPH); black ink with
   no flash is much faster.
+- A job time counts cleaning the screen and folding the shirts, not only printing (Trevor 2026-12-10: "your not
+  considering cleaning screeen or folding shirts"). Bulldog #559, 150 Lane Seven LS15000 on the Kruzer, one white
+  screen: printing about 2.5 h as one hit white discharge (about 5 h plastisol print flash print), and his guess
+  "it will take 4 hrs" all in for discharge, so about 1.5 h of cleanup and folding on top.
   Auto rate unknown until measured; "500/hr" claims are a label, never a default.
 - Manual is right for ≤ ~50 pieces. Shirts are stacked and wait when the dryer falls behind
   (estimate = slower of press and dryer). Front and back are separate runs.
@@ -815,7 +819,7 @@ Sources disagree or the answer is shop-specific. Ask; store answers as config, n
 10. Manual PPH on black ink with no flash, and on multi-colour jobs (only the ≈25 PPH
     dark-garment print-flash-print figure is known).
 11. Setup minutes: base + per screen, with and without pin registration; manual vs auto.
-12. Teardown and reclaim minutes per screen.
+12. Teardown, reclaim and folding minutes (cleanup plus folding was about 1.5 h on a 150 shirt, one screen run, 2026-12-10).
 13. Crew per press (solo vs loader + catcher) and how PPH changes with crew.
 14. Colour-change time between jobs sharing screens.
 
