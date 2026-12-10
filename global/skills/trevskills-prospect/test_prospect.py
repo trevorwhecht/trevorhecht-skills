@@ -813,6 +813,30 @@ class EnrichTest(Base):
         self.assertEqual((item["employees"], item["industry"]), (42, "sports"))
 
 
+class EnvValueTest(Base):
+    def env_file(self, text):
+        p = self.base / "test.env"
+        p.write_text(text)
+        return p
+
+    def test_last_line_wins_export_and_quotes_stripped(self):
+        p = self.env_file("OTHER=1\nexport TOK=\"a\"\nTOK='b'\n")
+        self.assertEqual(prospect.env_value(p, "TOK"), "b")
+        p = self.env_file("OTHER=1\n  export TOK = \"a\"  \nno equals TOK\nTOKEN=z\n")
+        self.assertEqual(prospect.env_value(p, "TOK"), "a")
+
+    def test_missing_file_returns_empty(self):
+        self.assertEqual(prospect.env_value(self.base / "absent.env", "TOK"), "")
+
+    def test_missing_name_returns_empty(self):
+        p = self.env_file("OTHER=1\nTOKEN=2\nTOK\n")
+        self.assertEqual(prospect.env_value(p, "TOK"), "")
+
+    def test_empty_value_returns_empty(self):
+        self.assertEqual(prospect.env_value(self.env_file("TOK=\n"), "TOK"), "")
+        self.assertEqual(prospect.env_value(self.env_file('TOK=""\n'), "TOK"), "")
+
+
 class SkillDocTest(unittest.TestCase):
     def test_skill_md_documents_every_profile_key(self):
         text = (HERE / "SKILL.md").read_text()
