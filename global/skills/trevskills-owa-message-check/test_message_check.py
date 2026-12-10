@@ -82,6 +82,32 @@ class VendorBlockers(unittest.TestCase):
         self.assertIn("no later message in the 3 day window resolves it", section)
         self.assertIn("sections 0 and 4 to 6", flat(text[text.index("## Urgent mode"):text.index("## 0. Vendor")]))
 
+    def test_each_blocker_has_its_own_resolver(self):
+        text = SKILL.read_text()
+        section = flat(text[text.index("## 0. Vendor blockers"):text.index("## 1. Gather")])
+        for phrase in (
+            "an unpaid invoice or payment due only by a payment receipt or paid confirmation from the vendor",
+            "an order ready to pick up only by a pickup confirmation",
+            "a vendor question only by a Trevor reply that answers it",
+            "blanks not yet shipped or with no tracking only by a shipped notice with tracking",
+            "A later message that does not match leaves the blocker open",
+            "a Trevor question or reply after an unpaid invoice does not resolve it",
+            "a payment receipt does not resolve blanks that have not shipped",
+        ):
+            self.assertIn(phrase, section)
+        self.assertNotIn("a payment receipt, shipped with tracking, a pickup confirmation, or a Trevor reply", section)
+
+    def test_one_order_can_hold_several_blockers(self):
+        text = SKILL.read_text()
+        section = flat(text[text.index("## 0. Vendor blockers"):text.index("## 1. Gather")])
+        for phrase in (
+            "One order can hold several blockers at once",
+            "each is checked against its own resolver",
+            "the card stays while any of them is open",
+            "**Action needed** lists only the open steps",
+        ):
+            self.assertIn(phrase, section)
+
     def test_vendor_and_printer_contacts_are_no_longer_dropped_outright(self):
         text = SKILL.read_text()
         skip = flat(text[text.index("## 2. Skip"):text.index("## 3. One card")])
