@@ -19,8 +19,21 @@ When the arguments hold `urgent`:
   deadline or event is within 3 days, or something is wrong with their order?"
 - List only *Plans to confirm* and the people that question says yes to. Never *Stale, not resolved* or *Maybe sorted
   by a call*.
-- Everything else (cards, ranking, numbering, drafts, quote building, the no-Jev fallback) follows sections 4 to 6
-  unchanged, for the listed people only.
+- Section 0 runs first, as in every run. Everything else (cards, ranking, numbering, drafts, quote building, the no-Jev
+  fallback) follows sections 0 and 4 to 6 unchanged, for the listed people only.
+
+## 0. Vendor blockers (first, every run, urgent too)
+
+Read vendor mail and texts from the last 3 days: 📦 contacts, and vendor or carrier senders (invoices, "payment due",
+"ready to pick up", "shipped", tracking, a vendor question to Trevor). Ask Jev of each (`--top 1000 --min 0.5`): "Is
+this a vendor message that blocks blanks or supplies for a customer order: an unpaid invoice or payment due, an order
+ready to pick up, a vendor question with no reply from Trevor, or blanks not yet shipped or with no tracking?"
+
+Each yes becomes a card at the very top, before *Plans to confirm*, numbered like every card. Its title is the vendor
+and its order number, its **Action needed** holds the step (pay, pick up, answer) and the bare pay or order link from
+the message, and its **Draft** is the reply to the vendor when one is needed (left out when the step is only a
+payment). Name the customer orders waiting on that shipment when the vendor's line items match an open OWA order's
+blanks.
 
 ## 1. Gather (all three sources, every run)
 
@@ -51,12 +64,15 @@ Keep each call's number and date (Core Data dates are seconds since 2001-01-01) 
 ## 2. Skip
 
 Drop these before any judgement:
-- Contacts tagged 📦 (supplier/vendor/outsourcing) or 💧 (fellow printer).
+- Contacts tagged 📦 (supplier/vendor/outsourcing) or 💧 (fellow printer) are not dropped outright. List one when they
+  spoke last and Jev says their last message needs a reply from Trevor (*Other replies waiting*, or *Order asks
+  waiting* for work they send in), never as *Stale, not resolved*. Their drafts use the trevskills-email vendors or
+  outsourcing notes.
 - Family and friends chatter, social-only contacts. A 🌀 tag can be wrong: before listing someone as a customer, check
   the thread reads like work. A friend with a stray 🌀 is skipped and named in the reply so Trevor can fix the tag.
   Never draft work texts to friends.
 - Tapbacks/reactions, short codes and 2FA codes, group chats.
-- Newsletters, receipts, notifications, marketing mail.
+- Newsletters, receipts, notifications, marketing mail, except as section 0 reads them.
 - An Instagram thread where our only messages are a keyword or a bot button text ("HERO", "Send me the links") sent to
   get a creator's links (reel keyword offers). The other side is a bot (ManyChat), not a customer. First seen:
   @somecreator, 2026-12-03.
@@ -144,6 +160,10 @@ profile) for the channel they last used. A multi-line email draft is written on 
 kept. *Plans to confirm* people get a draft that checks the plan is still on and asks for a
 time ("still on for today? what time works?", or "tomorrow"). Stale people get a short nudge; *Maybe sorted by a call* people get a draft that answers their open item from
 their last message, as if the call never happened (no mention of the call, no "all good?").
+
+A draft that tells a customer their order is ready, printed or done is written only after checking the blanks are in
+hand: no open section 0 blocker for that order, and no unshipped or unpaid vendor order holding its blanks. When they
+are not, the draft gives an honest delay instead, and the card's **Action needed** points to the section 0 card.
 
 The Draft line holds only the exact text to send, never italics or notes. A step Trevor must do before sending goes in
 **Action needed** (left out when there is none). An Instagram person whose last DM from them is over 24 h old gets
