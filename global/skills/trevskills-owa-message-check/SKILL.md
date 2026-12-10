@@ -35,6 +35,10 @@ the message, and its **Draft** is the reply to the vendor when one is needed (le
 payment). Name the customer orders waiting on that shipment when the vendor's line items match an open OWA order's
 blanks.
 
+Before making a card, group the vendor's messages by order number. A yes makes a card only when no later message in
+the 3 day window resolves it: a payment receipt, shipped with tracking, a pickup confirmation, or a Trevor reply.
+Resolved ones are left out. Only the cards that survive this check are open blockers.
+
 ## 1. Gather (all three sources, every run)
 
 Window: the last **30 days**. For threads with a 🌀 contact (customer) that end on **their** message, look back further
@@ -162,7 +166,7 @@ time ("still on for today? what time works?", or "tomorrow"). Stale people get a
 their last message, as if the call never happened (no mention of the call, no "all good?").
 
 A draft that tells a customer their order is ready, printed or done is written only after checking the blanks are in
-hand: no open section 0 blocker for that order, and no unshipped or unpaid vendor order holding its blanks. When they
+hand: no open section 0 blocker for that order (one that survived the resolved check), and no unshipped or unpaid vendor order holding its blanks. When they
 are not, the draft gives an honest delay instead, and the card's **Action needed** points to the section 0 card.
 
 The Draft line holds only the exact text to send, never italics or notes. A step Trevor must do before sending goes in

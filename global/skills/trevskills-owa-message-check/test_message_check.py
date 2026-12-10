@@ -78,6 +78,8 @@ class VendorBlockers(unittest.TestCase):
             "before *Plans to confirm*",
         ):
             self.assertIn(phrase, section)
+        self.assertIn("group the vendor's messages by order number", section)
+        self.assertIn("no later message in the 3 day window resolves it", section)
         self.assertIn("sections 0 and 4 to 6", flat(text[text.index("## Urgent mode"):text.index("## 0. Vendor")]))
 
     def test_vendor_and_printer_contacts_are_no_longer_dropped_outright(self):
