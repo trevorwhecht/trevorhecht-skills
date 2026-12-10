@@ -242,7 +242,7 @@ class Sweeps(unittest.TestCase):
             for p in (old, nested, mem, txt):
                 os.utime(p, (aged, aged))
             out = run(env, "transcripts")
-            lines = [l for l in out.splitlines() if l.startswith("   ") and "/" in l]
+            lines = [l for l in out.splitlines() if l.startswith("   ") and l.split()[-1].startswith("/")]
             self.assertEqual(sorted(l.split()[-1] for l in lines), sorted([str(old), str(nested)]))
             self.assertIn("2 file(s)", out)
             self.assertTrue(old.exists())
@@ -256,6 +256,104 @@ class Sweeps(unittest.TestCase):
             self.assertTrue(mem.exists())
             self.assertTrue(txt.exists())
             self.assertIn("2 archived", out)
+
+
+    def _stub_board(self, t, digest_age_days=None):
+        """A temp HOME holding a stub board.py (the real helpers' shape) and one registered repo with one digest."""
+        env = env_for(t, t / "projects.json")
+        skill = t / ".claude" / "skills" / "trevskills-scrum"
+        skill.mkdir(parents=True)
+        (skill / "board.py").write_text(
+            "import json, os\nfrom pathlib import Path\n"
+            "def registry_path():\n    return Path(os.environ['SCRUM_REGISTRY'])\n"
+            "def projects():\n    return {'demo': Path(json.loads(registry_path().read_text())[0])}\n"
+            "def _trevor_previous(root, n):\n"
+            "    ds = sorted((Path(root) / 'digests').iterdir())\n    return ds[-1] if ds else None\n")
+        repo = t / "repo"
+        dig = repo / "scrum" / "digests" / "005"
+        dig.mkdir(parents=True)
+        (t / "projects.json").write_text(json.dumps([str(repo)]))
+        if digest_age_days is not None:
+            # a stub reads st_birthtime else st_mtime; set mtime and rely on it when no birthtime
+            os.utime(dig, (time.time() - 86400 * digest_age_days,) * 2)
+        proj = t / ".claude" / "projects" / "p1"
+        proj.mkdir(parents=True)
+        return env, proj
+
+    def test_transcripts_cutoff_waits_for_digest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            env, proj = self._stub_board(t, digest_age_days=40)
+            kept, gone = proj / "kept.jsonl", proj / "gone.jsonl"
+            kept.write_text("{}\n"); gone.write_text("{}\n")
+            os.utime(kept, (time.time() - 86400 * 20,) * 2)  # older than 10 days, after the digest
+            os.utime(gone, (time.time() - 86400 * 50,) * 2)  # older than both
+            out = run(env, "transcripts", "--apply")
+            self.assertIn("(demo digest 005)", out)
+            self.assertTrue(kept.exists())
+            self.assertFalse(gone.exists())
+
+    def test_transcripts_digest_newer_than_ten_days_uses_ten(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            env, proj = self._stub_board(t)  # digest made just now
+            old, new = proj / "old.jsonl", proj / "new.jsonl"
+            old.write_text("{}\n"); new.write_text("{}\n")
+            os.utime(old, (time.time() - 86400 * 11,) * 2)
+            os.utime(new, (time.time() - 86400 * 5,) * 2)
+            out = run(env, "transcripts", "--apply")
+            self.assertIn("cutoff 10 days", out)
+            self.assertFalse(old.exists())
+            self.assertTrue(new.exists())
+
+    def test_transcripts_unreadable_board_uses_30_days(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            env, proj = self._stub_board(t)
+            (t / "projects.json").write_text("not json")
+            mid, old = proj / "mid.jsonl", proj / "old.jsonl"
+            mid.write_text("{}\n"); old.write_text("{}\n")
+            os.utime(mid, (time.time() - 86400 * 20,) * 2)
+            os.utime(old, (time.time() - 86400 * 31,) * 2)
+            out = run(env, "transcripts")
+            self.assertIn("cannot read the digest windows", out)
+            self.assertIn("using 30 days", out)
+            self.assertIn("30 days (fallback)", out)
+            self.assertIn("1 file(s)", out)
+            (t / ".claude" / "skills" / "trevskills-scrum" / "board.py").unlink()
+            out = run(env, "transcripts")
+            self.assertIn("using 30 days", out)
+            self.assertIn("1 file(s)", out)
+
+    def _archived(self, t):
+        env = env_for(t, t / "projects.json")
+        arc = t / ".claude" / "transcript-archive" / "p1"
+        (arc / "abc" / "subagents").mkdir(parents=True)
+        with gzip.open(arc / "abc.jsonl.gz", "wb") as f:
+            f.write(b'{"main": 1}\n')
+        with gzip.open(arc / "abc" / "subagents" / "agent-1.jsonl.gz", "wb") as f:
+            f.write(b'{"sub": 2}\n')
+        return env, t / ".claude" / "projects" / "p1"
+
+    def test_transcripts_restore_exact_bytes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            env, proj = self._archived(t)
+            out = run(env, "transcripts", "restore", "abc")
+            self.assertIn("2 file(s) restored", out)
+            self.assertEqual((proj / "abc.jsonl").read_bytes(), b'{"main": 1}\n')
+            self.assertEqual((proj / "abc" / "subagents" / "agent-1.jsonl").read_bytes(), b'{"sub": 2}\n')
+
+    def test_transcripts_restore_refuses_overwrite(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            env, proj = self._archived(t)
+            proj.mkdir(parents=True)
+            (proj / "abc.jsonl").write_text("mine\n")
+            out = run(env, "transcripts", "restore", "abc")
+            self.assertIn(f"refusing to overwrite {proj / 'abc.jsonl'}", out)
+            self.assertEqual((proj / "abc.jsonl").read_text(), "mine\n")
+            self.assertFalse((proj / "abc").exists())
 
 
 if __name__ == "__main__":
