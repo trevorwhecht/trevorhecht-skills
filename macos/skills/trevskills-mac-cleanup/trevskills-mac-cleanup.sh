@@ -22,7 +22,7 @@
 #   trevskills-mac-cleanup.sh processes reset [--apply] # reset stuck Apple helpers (auto-relaunch)
 #   trevskills-mac-cleanup.sh report [baseline_free_kb] # GB freed + memory + maintenance plan
 #   trevskills-mac-cleanup.sh worktrees [--apply]  # remove scrum worktrees of done/aborted jobs
-#   trevskills-mac-cleanup.sh transcripts [--apply] # gzip-archive Claude transcripts untouched 30+ days
+#   trevskills-mac-cleanup.sh transcripts [--apply] # gzip-archive Claude transcripts older than 10 days and every digest's window; transcripts restore <session id> puts one back
 #   trevskills-mac-cleanup.sh tabs [--apply]       # close finished Ghostty chat tabs and spare Chrome tabs (tabs.py)
 #
 # Categories: app-caches dev-caches adobe-caches messages-cache logs system-caches
@@ -877,18 +877,84 @@ PY
 
 # --- transcripts: gzip-archive old Claude transcripts -------------------------
 # Lists *.jsonl under ~/.claude/projects/<project>/ (recursing, skipping any
-# memory/ folder) with mtime 30+ days old. --apply gzips each into
+# memory/ folder) older than the cutoff: the older of 10 days ago and the earliest
+# time any registered project's next scrum digest reads from (board.py's window).
+# Any board.py/registry read failure falls back to 30 days. --apply gzips each into
 # ~/.claude/transcript-archive/<project>/<rel>.gz, verifies the archive
 # decompresses byte for byte to the original, and only then removes the
 # original. Never deletes a transcript without a verified archive.
 archive_transcripts() {
   local apply=0; [[ "${1:-}" == "--apply" ]] && apply=1
-  python3 - "$apply" <<'PY'
+  local restore=""
+  if [[ "${1:-}" == "restore" ]]; then restore="${2:-}"; [[ -n "$restore" ]] || { echo "transcripts restore: give a session id"; return 1; }; fi
+  python3 - "$apply" "$restore" <<'PY'
 import gzip, os, shutil, sys, tempfile, time
 apply = sys.argv[1] == "1"
+restore = sys.argv[2]
 src = os.path.expanduser("~/.claude/projects")
 dst = os.path.expanduser("~/.claude/transcript-archive")
-cutoff = time.time() - 86400 * 30
+if restore:
+    if "/" in restore or restore.startswith("-") or restore in (".", ".."):
+        print(f"transcripts restore: bad session id {restore!r}"); sys.exit(1)
+    plan = []
+    for proj in sorted(os.listdir(dst)) if os.path.isdir(dst) else []:
+        base = os.path.join(dst, proj)
+        if os.path.isfile(os.path.join(base, restore + ".jsonl.gz")):
+            plan.append((proj, restore + ".jsonl.gz"))
+        for d, dirs, files in os.walk(os.path.join(base, restore)):
+            for name in sorted(files):
+                if name.endswith(".gz") and not name.startswith("."):
+                    plan.append((proj, os.path.relpath(os.path.join(d, name), base)))
+    if not plan:
+        print(f"transcripts restore: no archived chat {restore}"); sys.exit(1)
+    clash = [os.path.join(src, proj, rel[:-3]) for proj, rel in plan if os.path.lexists(os.path.join(src, proj, rel[:-3]))]
+    if clash:
+        for c in clash:
+            print(f"   refusing to overwrite {c}")
+        print("transcripts restore: nothing restored"); sys.exit(1)
+    for proj, rel in plan:
+        out = os.path.join(src, proj, rel[:-3])
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        fd, tmp = tempfile.mkstemp(dir=os.path.dirname(out), prefix=".", suffix=".tmp")
+        try:
+            with os.fdopen(fd, "wb") as o, gzip.open(os.path.join(dst, proj, rel), "rb") as g:
+                shutil.copyfileobj(g, o)
+            os.replace(tmp, out); tmp = None
+        finally:
+            if tmp and os.path.exists(tmp):
+                os.remove(tmp)
+        print(f"   restored {out}")
+    print(f"\n   {len(plan)} file(s) restored")
+    sys.exit(0)
+
+def digest_cutoff():
+    """(cutoff epoch, what set it): the older of 10 days ago and the earliest next-digest read time; 30 days on any failure."""
+    now = time.time()
+    best = (now - 86400 * 10, "10 days")
+    try:
+        import importlib.util, json
+        board_py = os.path.expanduser("~/.claude/skills/trevskills-scrum/board.py")
+        spec = importlib.util.spec_from_file_location("board_for_cleanup", board_py)
+        board = importlib.util.module_from_spec(spec)
+        sys.modules["board_for_cleanup"] = board
+        spec.loader.exec_module(board)
+        if not isinstance(json.loads(board.registry_path().read_text()), list):
+            raise ValueError("registry is not a list")
+        for name, repo in board.projects().items():
+            root = repo / "scrum"
+            prev = board._trevor_previous(root, 10 ** 9) if (root / "digests").is_dir() else None
+            if prev:
+                st = prev.stat()
+                since, why = getattr(st, "st_birthtime", st.st_mtime), f"{name} digest {prev.name}"
+            else:
+                since, why = now - 7 * 86400, f"{name} digest, 7 days back"
+            if since < best[0]:
+                best = (since, why)
+        return best
+    except Exception as e:
+        print(f"   cannot read the digest windows ({type(e).__name__}: {e}); using 30 days")
+        return (now - 86400 * 30, "30 days (fallback)")
+cutoff, cutoff_why = digest_cutoff()
 def human(b):
     for u in ("B", "K", "M", "G"):
         if b < 1024 or u == "G":
@@ -903,6 +969,7 @@ def same(gz_path, orig):
             if not x:
                 return True
 print(">>> APPLY — archiving to " + dst if apply else ">>> DRY RUN — nothing will change (add --apply)")
+print("   cutoff 10 days" if cutoff_why == "10 days" else f"   cutoff {time.strftime('%Y-%m-%d %H:%M', time.localtime(cutoff))} ({cutoff_why})")
 found = []
 projects = sorted(os.listdir(src)) if os.path.isdir(src) else []
 for proj in projects:
