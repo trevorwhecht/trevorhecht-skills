@@ -52,5 +52,20 @@ class NewQuotes(unittest.TestCase):
         self.assertIn("for a listed person (section 4)", flat(drafts_section()))
 
 
+class UrgentMode(unittest.TestCase):
+    def test_urgent_mode_lists_only_what_cannot_wait(self):
+        text = SKILL.read_text()
+        self.assertIn('argument-hint: "[urgent]"', text)
+        section = flat(text[text.index("## Urgent mode"):text.index("## 1. Gather")])
+        for phrase in (
+            "last **7 days**",
+            "Does this need Trevor's reply today: they are ready to order, approve a quote or pay, a pickup, "
+            "deadline or event is within 3 days, or something is wrong with their order?",
+            "List only *Plans to confirm* and the people that question says yes to. "
+            "Never *Stale, not resolved* or *Maybe sorted by a call*.",
+        ):
+            self.assertIn(phrase, section)
+
+
 if __name__ == "__main__":
     unittest.main()
