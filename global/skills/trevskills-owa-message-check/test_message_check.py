@@ -67,5 +67,30 @@ class UrgentMode(unittest.TestCase):
             self.assertIn(phrase, section)
 
 
+class VendorBlockers(unittest.TestCase):
+    def test_vendor_blockers_come_first_and_cards_lead_the_list(self):
+        text = SKILL.read_text()
+        section = flat(text[text.index("## 0. Vendor blockers"):text.index("## 1. Gather")])
+        for phrase in (
+            "Is this a vendor message that blocks blanks or supplies for a customer order: an unpaid invoice or "
+            "payment due, an order ready to pick up, a vendor question with no reply from Trevor, or blanks not yet "
+            "shipped or with no tracking?",
+            "before *Plans to confirm*",
+        ):
+            self.assertIn(phrase, section)
+        self.assertIn("group the vendor's messages by order number", section)
+        self.assertIn("no later message in the 3 day window resolves it", section)
+        self.assertIn("sections 0 and 4 to 6", flat(text[text.index("## Urgent mode"):text.index("## 0. Vendor")]))
+
+    def test_vendor_and_printer_contacts_are_no_longer_dropped_outright(self):
+        text = SKILL.read_text()
+        skip = flat(text[text.index("## 2. Skip"):text.index("## 3. One card")])
+        self.assertIn("are not dropped outright", skip)
+        self.assertIn("never as *Stale, not resolved*", skip)
+
+    def test_ready_drafts_check_the_blanks_are_in_hand(self):
+        self.assertIn("only after checking the blanks are in hand", flat(drafts_section()))
+
+
 if __name__ == "__main__":
     unittest.main()
