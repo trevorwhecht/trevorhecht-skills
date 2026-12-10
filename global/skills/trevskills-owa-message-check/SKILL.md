@@ -36,8 +36,15 @@ payment). Name the customer orders waiting on that shipment when the vendor's li
 blanks.
 
 Before making a card, group the vendor's messages by order number. A yes makes a card only when no later message in
-the 3 day window resolves it: a payment receipt, shipped with tracking, a pickup confirmation, or a Trevor reply.
-Resolved ones are left out. Only the cards that survive this check are open blockers.
+the 3 day window resolves it, and each blocker is resolved by its own kind of message: an unpaid invoice or payment
+due only by a payment receipt or paid confirmation from the vendor (Trevor saying he paid is not proof), an order ready
+to pick up only by a pickup confirmation, a vendor question only by a Trevor reply that answers it (a question back
+does not count), and blanks not yet shipped or with no tracking only by a shipped notice with tracking. A later
+message that does not match leaves the blocker open: a Trevor question or reply after an unpaid invoice does not
+resolve it, and a payment receipt does not resolve blanks that have not shipped. One order can hold several blockers
+at once (unpaid and unshipped): each is checked against its own resolver, the card stays while any of them is open,
+and its **Action needed** lists only the open steps. Resolved ones are left out. Only the cards that survive this
+check are open blockers.
 
 ## 1. Gather (all three sources, every run)
 
