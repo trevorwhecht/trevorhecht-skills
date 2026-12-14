@@ -54,7 +54,10 @@ Window: the last **30 days**. For threads with a 🌀 contact (customer) that en
 **Texts (iMessage/SMS).** `~/Library/Messages/chat.db`, opened read-only (`sqlite3 'file:...?mode=ro' -uri`, or
 `sqlite3.connect("file:...?mode=ro", uri=True)`). Scan **every** one-to-one thread from the window, whichever
 side spoke last (Trevor-spoke-last threads feed *Stale, not resolved*), not only 🌀 contacts: unsaved numbers and
-untagged people ask for work too.
+untagged people ask for work too. Also read the window's group chats (chat guid with `;+;`) when one member is a 🌀
+contact or a person who already has a card. Merge each such group's messages into that person's card, and decide who
+spoke last across the one-to-one thread and the group together (Hayden 2026-12-14: the meeting time was asked in the
+group).
 - Many sent texts have `text` NULL and live only in `attributedBody`; a raw query shows them as "[attachment]". Decode
   every such row with messageManager's `decode_attributed_body`
   (`~/Developer/repos/python/messageManager/message_manager/core/imessage.py`) before deciding who spoke last.
@@ -82,7 +85,7 @@ Drop these before any judgement:
 - Family and friends chatter, social-only contacts. A 🌀 tag can be wrong: before listing someone as a customer, check
   the thread reads like work. A friend with a stray 🌀 is skipped and named in the reply so Trevor can fix the tag.
   Never draft work texts to friends.
-- Tapbacks/reactions, short codes and 2FA codes, group chats.
+- Tapbacks/reactions, short codes and 2FA codes, group chats with no 🌀 member and no carded person.
 - Newsletters, receipts, notifications, marketing mail, except as section 0 reads them.
 - An Instagram thread where our only messages are a keyword or a bot button text ("HERO", "Send me the links") sent to
   get a creator's links (reel keyword offers). The other side is a bot (ManyChat), not a customer. First seen:
@@ -155,8 +158,9 @@ Card shape, exactly:
 - **Action needed:** pick the hoodie colour first
 ```
 
-- The bold title line is the number, the name with its emoji, ` - `, and the Source (`Text`, `Email`, `Insta`, or
-  several joined with ` + `).
+- The bold title line is the number, the name with its emoji, ` - `, and the Source (`Text`, `Group text`, `Email`,
+  `Insta`, or several joined with ` + `). A card whose newest work talk is in a group chat gets its draft for the group
+  (the title names the other members), never a 1:1 text.
 - **Action needed** is left out when there is nothing for Trevor to do but say send. It holds the step before sending
   (update a quote, place the order), the Instagram `Send in the Instagram app (past 24 h).` note, and any question he
   must answer.
