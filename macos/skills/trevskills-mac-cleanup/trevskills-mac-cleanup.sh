@@ -928,7 +928,7 @@ if restore:
     sys.exit(0)
 
 def digest_cutoff():
-    """(cutoff epoch, what set it): the older of 10 days ago and the earliest next-digest read time; 30 days on any failure."""
+    """(cutoff epoch, what set it): the oldest of 10 days ago, the earliest next-digest read time and the e2e before week start; 30 days on any failure."""
     now = time.time()
     best = (now - 86400 * 10, "10 days")
     try:
@@ -950,6 +950,9 @@ def digest_cutoff():
                 since, why = now - 7 * 86400, f"{name} digest, 7 days back"
             if since < best[0]:
                 best = (since, why)
+        e2e_floor = board.FAST_E2E_SINCE - board.E2E_WEEK_S  # cmd_e2e_weekly's fixed before week starts here
+        if e2e_floor < best[0]:
+            best = (e2e_floor, "e2e week")
         return best
     except Exception as e:
         print(f"   cannot read the digest windows ({type(e).__name__}: {e}); using 30 days")
