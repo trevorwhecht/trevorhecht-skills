@@ -258,7 +258,7 @@ class Sweeps(unittest.TestCase):
             self.assertIn("2 archived", out)
 
 
-    def _stub_board(self, t, digest_age_days=None):
+    def _stub_board(self, t, digest_age_days=None, e2e_since_days=-100):
         """A temp HOME holding a stub board.py (the real helpers' shape) and one registered repo with one digest."""
         env = env_for(t, t / "projects.json")
         skill = t / ".claude" / "skills" / "trevskills-scrum"
@@ -267,6 +267,7 @@ class Sweeps(unittest.TestCase):
             "import json, os\nfrom pathlib import Path\n"
             "def registry_path():\n    return Path(os.environ['SCRUM_REGISTRY'])\n"
             "def projects():\n    return {'demo': Path(json.loads(registry_path().read_text())[0])}\n"
+            f"FAST_E2E_SINCE = {time.time() - 86400 * e2e_since_days}\nE2E_WEEK_S = 7 * 86400\n"
             "def _trevor_previous(root, n):\n"
             "    ds = sorted((Path(root) / 'digests').iterdir())\n    return ds[-1] if ds else None\n")
         repo = t / "repo"
@@ -290,6 +291,19 @@ class Sweeps(unittest.TestCase):
             os.utime(gone, (time.time() - 86400 * 50,) * 2)  # older than both
             out = run(env, "transcripts", "--apply")
             self.assertIn("(demo digest 005)", out)
+            self.assertTrue(kept.exists())
+            self.assertFalse(gone.exists())
+
+    def test_transcripts_cutoff_keeps_e2e_week(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            env, proj = self._stub_board(t, e2e_since_days=5)  # before week starts 12 days ago
+            kept, gone = proj / "kept.jsonl", proj / "gone.jsonl"
+            kept.write_text("{}\n"); gone.write_text("{}\n")
+            os.utime(kept, (time.time() - 86400 * 11,) * 2)
+            os.utime(gone, (time.time() - 86400 * 13,) * 2)
+            out = run(env, "transcripts", "--apply")
+            self.assertIn("(e2e week)", out)
             self.assertTrue(kept.exists())
             self.assertFalse(gone.exists())
 
