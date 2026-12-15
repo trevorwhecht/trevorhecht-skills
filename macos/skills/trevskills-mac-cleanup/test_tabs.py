@@ -1,7 +1,8 @@
 """tabs.py: close finished Ghostty chat tabs. Run: python3 -m unittest discover -s macos/skills/trevskills-mac-cleanup -p 'test_*.py'"""
-import importlib.util, io, json, os, signal, subprocess, tempfile, unittest
+import importlib.util, io, json, os, pty, signal, subprocess, tempfile, time, unittest
 from contextlib import redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).parent
 _spec = importlib.util.spec_from_file_location("tabs", HERE / "tabs.py")
@@ -464,7 +465,8 @@ class Rig:
         with redirect_stdout(buf):
             rc = tabs.main(list(argv), run_ps=self.run_ps, run_osascript=self.run_osascript, kill=self.kill,
                            pid_alive=self.pid_alive, home=self.home, tty_idle=lambda tty, now: 3600.0,
-                           write_mark=self.write_mark, sleep=lambda s: None, own_session=self.own_session)
+                           tty_output_idle=lambda tty, now: None, write_mark=self.write_mark, sleep=lambda s: None,
+                           own_session=self.own_session)
         return rc, buf.getvalue()
 
     def closes(self):
@@ -723,14 +725,15 @@ class FocusNoise(unittest.TestCase):
     closes); Claude reading it bumps the tty atime. That alone is not input."""
     NOW = 1_800_000_000.0
 
-    def run_main(self, rig, argv, idle_of, clock=None):
-        """tabs.main with a tty_idle that reads idle_of(tty, now) and a clock (default: fixed at NOW)."""
+    def run_main(self, rig, argv, idle_of, clock=None, output_of=lambda tty, now: None):
+        """tabs.main with a tty_idle that reads idle_of(tty, now), a tty_output_idle that reads output_of(tty, now)
+        and a clock (default: fixed at NOW)."""
         clock = clock or (lambda: self.NOW)
         buf = io.StringIO()
         with redirect_stdout(buf):
             tabs.main(list(argv), run_ps=rig.run_ps, run_osascript=rig.run_osascript, kill=rig.kill,
                       pid_alive=rig.pid_alive, home=rig.home, tty_idle=idle_of, write_mark=rig.write_mark,
-                      sleep=lambda s: None, now=clock, own_session=rig.own_session)
+                      sleep=lambda s: None, now=clock, own_session=rig.own_session, tty_output_idle=output_of)
         return buf.getvalue()
 
     def rig(self, t, alpha_status_ms, beta_status_ms=None, beta_complete=False):
@@ -818,6 +821,98 @@ class FocusNoise(unittest.TestCase):
         self.assertIn("it had no input for 10 minutes (a Ghostty focus event alone is not input)", SKILL.read_text())
         self.assertIn("untouched for 10+ minutes (a Ghostty focus event alone is not input)",
                       " ".join((HERE / "tabs.py").read_text().split()))
+
+
+class DraftInput(unittest.TestCase):
+    """A draft typed but not sent never reaches statusUpdatedAt; Claude echoing each key writes the tty, which moves
+    its mtime, and a later focus event moves only the atime."""
+    NOW = FocusNoise.NOW
+    run_main, rig = FocusNoise.run_main, FocusNoise.rig
+    NOISE = {"ttys002": 0.3, "ttys004": 0.5}  # a shared focus event on both windows' terminals
+
+    def test_draft_typed_before_focus_event_keeps(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            rig = self.rig(Path(tmp), (self.NOW - 3600) * 1000)
+            out = self.run_main(rig, (), lambda tty, now: self.NOISE.get(tty),
+                                output_of=lambda tty, now: {"ttys002": 180.0}.get(tty))
+            self.assertIn("KEEP   alpha (main)  input 3 min ago", out)
+            self.assertNotIn("CLOSE  alpha", out)
+        chat = {**IDLE, "statusUpdatedAt": (self.NOW - 3600) * 1000}
+        self.assertEqual(tabs.input_idle(chat, 0.3, [0.5], [], self.NOW, 180.0), 180.0)
+
+    def test_output_after_focus_event_is_not_input(self):
+        chat = {**IDLE, "statusUpdatedAt": (self.NOW - 2400) * 1000}
+        for out_idle in (1.5, 2.0):  # written at or after the atime bump: Claude answering the focus event
+            self.assertEqual(tabs.input_idle(chat, 2.0, [2.4], [], self.NOW, out_idle), 2400.0, out_idle)
+        with tempfile.TemporaryDirectory() as tmp:
+            rig = self.rig(Path(tmp), (self.NOW - 2400) * 1000)
+            out = self.run_main(rig, (), lambda tty, now: {"ttys002": 2.0, "ttys004": 2.4}.get(tty),
+                                output_of=lambda tty, now: 1.5)
+            self.assertIn("CLOSE  alpha (main)  complete, idle 40 min", out)
+
+    def test_old_missing_or_unused_output_time_changes_nothing(self):
+        chat = {**IDLE, "statusUpdatedAt": (self.NOW - 2400) * 1000}
+        self.assertEqual(tabs.input_idle(chat, 0.3, [0.5], [], self.NOW, 3000.0), 2400.0)
+        self.assertEqual(tabs.input_idle(chat, 0.3, [0.5], [], self.NOW, None), 2400.0)
+        self.assertIsNone(tabs.input_idle(dict(IDLE), 0.3, [0.5], [], self.NOW, 180.0))
+        self.assertEqual(tabs.decide(dict(IDLE), None, "ttys001", None, None), ("KEEP", "input time unknown"))
+        self.assertEqual(tabs.input_idle(chat, 120.0, [3600.0], [], self.NOW, 30.0), 120.0)
+        with tempfile.TemporaryDirectory() as tmp:
+            rig = self.rig(Path(tmp), None)
+            out = self.run_main(rig, (), lambda tty, now: self.NOISE.get(tty), output_of=lambda tty, now: 180.0)
+            self.assertIn("KEEP   alpha (main)  input time unknown", out)
+
+    def test_apply_recheck_keeps_a_draft_typed_after_the_plan(self):
+        hour_ago = (self.NOW - 3600) * 1000
+        with tempfile.TemporaryDirectory() as tmp:
+            rig = self.rig(Path(tmp), hour_ago)
+            out = self.run_main(rig, ("--apply",), lambda tty, now: self.NOISE.get(tty),
+                                output_of=lambda tty, now: 180.0)
+            self.assertIn("KEEP   alpha (main)  input 3 min ago", out)
+            self.assertEqual((rig.kills, rig.closes()), ([], []))
+        with tempfile.TemporaryDirectory() as tmp:
+            rig = self.rig(Path(tmp), hour_ago)
+            reads = []
+
+            def output_of(tty, now):
+                if tty != "ttys002":
+                    return None
+                reads.append(now)
+                return 3600.0 if len(reads) == 1 else 60.0  # Trevor typed between the plan and the close
+
+            out = self.run_main(rig, ("--apply",), lambda tty, now: self.NOISE.get(tty), output_of=output_of)
+            self.assertIn("KEEP   alpha (main)  input 1 min ago", out)
+            self.assertEqual((rig.kills, rig.closes(), rig.marks), ([], [], []))
+            self.assertEqual(len(reads), 2)
+
+    def test_write_mark_restores_tty_mtime(self):
+        master, slave = pty.openpty()
+        try:
+            name = os.path.basename(os.ttyname(slave))
+            st = os.stat(slave)
+            old = time.time() - 3600
+            os.utime(f"/dev/{name}", (st.st_atime, old))
+            tabs._write_mark(name, "mark")
+            self.assertIn(b"\033]2;mark\007", os.read(master, 1024))
+            self.assertAlmostEqual(os.stat(f"/dev/{name}").st_mtime, old, delta=1.0)
+            with mock.patch.object(tabs.os, "utime", side_effect=OSError("denied")):
+                tabs._write_mark(name, "mark2")
+            self.assertIn(b"\033]2;mark2\007", os.read(master, 1024))
+        finally:
+            os.close(master)
+            os.close(slave)
+
+    def test_tty_output_idle_reads_mtime_or_none(self):
+        master, slave = pty.openpty()
+        try:
+            name = os.path.basename(os.ttyname(slave))
+            now = time.time()
+            os.utime(f"/dev/{name}", (now - 5, now - 1234))
+            self.assertAlmostEqual(tabs._tty_output_idle(name, now), 1234.0, delta=0.01)
+        finally:
+            os.close(master)
+            os.close(slave)
+        self.assertIsNone(tabs._tty_output_idle("ttys-no-such-tty-221", now))
 
 
 class Wiring(unittest.TestCase):

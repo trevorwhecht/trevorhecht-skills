@@ -12,6 +12,8 @@ Claude turns on focus reporting, so Ghostty writes a focus event to the selected
 gains or loses focus, and to the next one when a tab closes; Claude reading it bumps the tty atime. A recent atime that
 another tty shares to the second, or that falls just after a close in this run, is such an event: the chat's input time
 then comes from its session file's statusUpdatedAt (no prompt was submitted since an idle chat last changed status).
+A draft typed but not sent is kept too: Claude echoes each key, which moves only the tty mtime, so output written before
+the focus event counts as input (output after it is Claude answering the event), and the title mark restores the mtime.
 
 Chrome: every tab closes except the active tab of the front window and any tab this cleanup chat or a live chat that is
 not finished uses: a claude-in-chrome call or result names its tab id, or an https URL anywhere in the transcript has its
@@ -174,10 +176,11 @@ def decide(chat, tail_result, own_tty, tty_idle_s, front_tty):
     return "CLOSE", f"complete, idle {int(tty_idle_s // 60)} min"
 
 
-def input_idle(chat, tty_idle_s, other_idles, close_ages, now):
+def input_idle(chat, tty_idle_s, other_idles, close_ages, now, output_idle_s=None):
     """Seconds since the chat's last input. tty_idle_s as it is, unless it is recent and looks like a Ghostty focus
     event: another tty's idle time (other_idles) within FOCUS_SAME_S of it, or within CLOSE_FOCUS_S after a close
-    made in this run (close_ages: seconds since each). Then now - statusUpdatedAt, or None when that is unusable."""
+    made in this run (close_ages: seconds since each). Then now - statusUpdatedAt, or None when that is unusable;
+    tty output older than the event (output_idle_s, from the mtime) is a draft's keystroke echo and counts if newer."""
     if tty_idle_s is None or tty_idle_s >= IDLE_S:
         return tty_idle_s
     noise = any(abs(o - tty_idle_s) <= FOCUS_SAME_S for o in other_idles) or \
@@ -188,15 +191,19 @@ def input_idle(chat, tty_idle_s, other_idles, close_ages, now):
     if not isinstance(at, (int, float)) or isinstance(at, bool) or not math.isfinite(at):
         return None
     idle = now - at / 1000
-    return idle if idle >= 0 else None
+    if idle < 0:
+        return None
+    if output_idle_s is not None and output_idle_s > tty_idle_s:
+        return min(idle, output_idle_s)
+    return idle
 
 
-def chat_idle(chat, tty, ps_out, tty_idle, closed_at, now):
+def chat_idle(chat, tty, ps_out, tty_idle, closed_at, now, tty_output_idle):
     """input_idle for chat on tty, reading every other ttys* tty in ps_out (`ps -axo pid=,tty=,...`) at one moment."""
     t = now()
     others = {p[1] for p in _ps_rows(ps_out) if len(p) >= 2 and TTY_RE.match(p[1]) and p[1] != tty}
     other_idles = [i for i in (tty_idle(o, t) for o in sorted(others)) if i is not None]
-    return input_idle(chat, tty_idle(tty, t), other_idles, [t - c for c in closed_at], t)
+    return input_idle(chat, tty_idle(tty, t), other_idles, [t - c for c in closed_at], t, tty_output_idle(tty, t))
 
 
 def _ps_rows(ps_out):
@@ -339,9 +346,27 @@ def _tty_idle(tty, now):
         return None
 
 
+def _tty_output_idle(tty, now):
+    try:
+        return now - os.stat(f"/dev/{tty}").st_mtime
+    except OSError:
+        return None
+
+
 def _write_mark(tty, mark):
-    with open(f"/dev/{tty}", "w") as f:
+    """Write the OSC 2 title mark, then put the tty mtime back so the write does not look like a keystroke echo."""
+    path = f"/dev/{tty}"
+    try:
+        before = os.stat(path)
+    except OSError:
+        before = None
+    with open(path, "w") as f:
         f.write(f"\033]2;{mark}\007")
+    if before is not None:
+        try:
+            os.utime(path, (os.stat(path).st_atime, before.st_mtime))
+        except OSError:
+            pass
 
 
 def _tail_of(tail, chat):
@@ -571,7 +596,8 @@ def _label(chat):
 
 
 def main(argv=None, run_ps=_run_ps, run_osascript=_run_osascript, kill=os.kill, pid_alive=_pid_alive,
-         home=None, tty_idle=_tty_idle, write_mark=_write_mark, sleep=time.sleep, now=time.time, own_session=None):
+         home=None, tty_idle=_tty_idle, write_mark=_write_mark, sleep=time.sleep, now=time.time, own_session=None,
+         tty_output_idle=_tty_output_idle):
     argv = sys.argv[1:] if argv is None else argv
     apply = "--apply" in argv
     home = Path(home or Path.home())
@@ -600,7 +626,8 @@ def main(argv=None, run_ps=_run_ps, run_osascript=_run_osascript, kill=os.kill, 
             t = _tail_of(tail, chat)
         except Exception as e:  # noqa: BLE001 - an unreadable transcript keeps the tab
             return "KEEP", f"transcript unreadable: {type(e).__name__}"
-        v, reason = decide(chat, t, me, chat_idle(chat, chat["tty"], ps_out, tty_idle, closed_at, now), front_tty)
+        idle = chat_idle(chat, chat["tty"], ps_out, tty_idle, closed_at, now, tty_output_idle)
+        v, reason = decide(chat, t, me, idle, front_tty)
         if v == "CLOSE" and front_id and not front_tty:
             kept = front_by_id(chat["tty"], front_id, run_osascript, write_mark, sleep)
             if kept:
@@ -625,7 +652,7 @@ def main(argv=None, run_ps=_run_ps, run_osascript=_run_osascript, kill=os.kill, 
         if v != "CLOSE":
             continue
         ok, reason = close_chat(chat, home, tail, me, front_id, front_tty, run_ps, run_osascript, kill, pid_alive,
-                                tty_idle, write_mark, sleep, now, closed_at)
+                                tty_idle, write_mark, sleep, now, closed_at, tty_output_idle)
         if ok:
             closed += 1
             print(f"   CLOSED {_label(chat)}")
@@ -637,7 +664,7 @@ def main(argv=None, run_ps=_run_ps, run_osascript=_run_osascript, kill=os.kill, 
 
 
 def close_chat(chat, home, tail, me, front_id, front_tty, run_ps, run_osascript, kill, pid_alive, tty_idle,
-               write_mark, sleep, now, closed_at):
+               write_mark, sleep, now, closed_at, tty_output_idle):
     """(True, "") when the chat's Claude exited and its terminal closed, else (False, why it was kept).
     closed_at holds the time of every close in this run; a successful close appends its own."""
     pid, tty = chat["pid"], chat["tty"]
@@ -656,7 +683,7 @@ def close_chat(chat, home, tail, me, front_id, front_tty, run_ps, run_osascript,
     except Exception as e:  # noqa: BLE001
         return False, f"transcript unreadable: {type(e).__name__}"
     cur = {**chat, **fresh, "tty": tty}
-    v, reason = decide(cur, t, me, chat_idle(cur, tty, ps_out, tty_idle, closed_at, now), front_tty)
+    v, reason = decide(cur, t, me, chat_idle(cur, tty, ps_out, tty_idle, closed_at, now, tty_output_idle), front_tty)
     if v != "CLOSE":
         return False, reason
 
