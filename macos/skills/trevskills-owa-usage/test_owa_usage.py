@@ -538,6 +538,125 @@ class TestDataless(Base):
             owa_usage.ensure_local(f, sleep=sleeps.append)
         self.assertEqual(len(sleeps), 1)
 
+MAIN_SID = "33333333-aaaa-bbbb-cccc-000000000003"
+DIR_MAIN_SID = "44444444-aaaa-bbbb-cccc-000000000004"
+
+
+class TestDays(Base):
+    def log_main(self, home, sid):
+        p = home / ".claude/session-accounts.log"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        with open(str(p), "a") as fh:
+            fh.write("2026-11-01T00:00:00Z {} main\n".format(sid))
+
+    def cli(self, *args, other="a@one", main="a@one"):
+        env = dict(os.environ, HOME=str(self.home), TZ=TZ, OWA_USAGE_OTHER=other, OWA_USAGE_MAIN_HOSTS=main,
+                   PATH=str(self.bin) + os.pathsep + os.environ["PATH"])
+        return subprocess.run([PY, str(SCRIPT)] + list(args), env=env, capture_output=True, text=True)
+
+    def days(self):
+        return json.loads((self.home / "Library/Application Support/owa-usage/days.json").read_text())
+
+    def test_by_day_split_at_midnight(self):
+        a = rec(OWA_SID, "ma", "ra", "2026-11-17T07:59:59.000Z", 100)
+        b = rec(OWA_SID, "mb", "rb", "2026-11-17T08:00:00.000Z", 20, 2)
+        self.write(self.home, OWA_SID + ".jsonl", a, b)
+        self.write(self.home, "resumed.jsonl", b)
+        r = self.run_cli(*ARGS, "--by-day")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads(r.stdout), {"2026-11-16": 100, "2026-11-17": 30})
+
+    def test_main_vs_owa_records(self):
+        (self.home / ".claude-main/session-env" / DIR_MAIN_SID).mkdir(parents=True)
+        self.log_main(self.home, MAIN_SID)
+        ts = "2026-11-12T10:00:00.000Z"
+        self.write(self.home, "a.jsonl", rec(OWA_SID, "m1", "r1", ts, 1), rec(MAIN_SID, "m2", "r2", ts, 20),
+                   rec(DIR_MAIN_SID, "m3", "r3", ts, 300), rec(OTHER_SID, "m4", "r4", ts, 4000),
+                   rec(MAIN_SID, "m1", "r1", ts, 1), rec(OWA_SID, "m5", "r5", ts, 50000))  # a key marked main in any transcript is main
+        w = lambda *a: json.loads(self.run_cli(*ARGS, *a).stdout)["weighted"]
+        self.assertEqual(w(), 54000)
+        self.assertEqual(w("--account", "main"), 321)
+        self.assertEqual(w("--account", "main", "--owa-only"), 4321)
+        shutil.rmtree(str(self.home / ".claude-owa/session-env" / OWA_SID))
+        self.assertEqual(w("--account", "main", "--owa-only"), 54321)
+
+    def two_homes(self):
+        self.write(self.home, OWA_SID + ".jsonl", rec(OWA_SID, "h1", "r", "2026-11-10T20:00:00Z", 100))
+        self.write(self.home, "m.jsonl", rec(MAIN_SID, "h2", "r", "2026-11-11T20:00:00Z", 10))
+        self.log_main(self.home, MAIN_SID)
+        self.write(self.other, "o.jsonl", rec("s", "o1", "r", "2026-11-12T20:00:00Z", 1000),
+                   rec(MAIN_SID, "o2", "r", "2026-11-13T20:00:00Z", 7))
+        self.log_main(self.other, MAIN_SID)
+        body = ("#!{py}\nimport os, subprocess, sys\na = sys.argv[1:]\n"
+                "sys.exit(subprocess.call([{py!r}] + a[a.index('python3') + 1:], env=dict(os.environ, HOME={h!r})))\n"
+                ).format(py=PY, h=str(self.other))
+        (self.bin / "ssh").write_text(body)
+        (self.bin / "ssh").chmod(0o755)
+
+    def test_report_fills_both_accounts(self):
+        self.two_homes()
+        r = self.cli("report", "--now", "2026-11-16T12:00")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        d = self.days()
+        self.assertEqual(d["owa"]["this"], {"2026-11-10": 100})
+        self.assertEqual(d["owa"]["a@one"], {"2026-11-12": 1000})
+        self.assertEqual(d["main"]["this"], {"2026-11-11": 10})
+        self.assertEqual(d["main"]["a@one"], {"2026-11-13": 7})
+        self.assertTrue(d["seeded"])
+
+    def test_down_host_and_smaller_recount_keep_days(self):
+        self.two_homes()
+        self.cli("report", "--now", "2026-11-16T12:00")
+        self.fake_ssh(False)
+        self.assertEqual(self.cli("report", "--now", "2026-11-16T12:00").returncode, 0)
+        d = self.days()
+        self.assertEqual(d["owa"]["a@one"], {"2026-11-12": 1000})
+        self.assertEqual(d["main"]["a@one"], {"2026-11-13": 7})
+        self.two_homes()
+        (self.other / ".claude/projects/proj/o.jsonl").write_text(
+            rec("s", "o1", "r", "2026-11-12T20:00:00Z", 400) + rec("s", "o3", "r", "2026-11-14T20:00:00Z", 50))
+        self.assertEqual(self.cli("report", "--now", "2026-11-16T12:00").returncode, 0)
+        self.assertEqual(self.days()["owa"]["a@one"], {"2026-11-12": 1000, "2026-11-14": 50})
+
+    def test_seed_adds_only_difference(self):
+        old = TestReport.OLD_HEAD
+        def month(m, rows):
+            f = self.month_file(m)
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text("# Claude Usage {}\n\nTotal $200: x\n\n{}\n|---|\n{}\n".format(m, old, "\n".join(rows)))
+        month("2026-11", [
+            "| 2026-11-25 -> 2026-12-02 | 5 | 1.0% | 65,633,309 | 99.0% | - | $1.00 | $199.00 | other Mac pending |",
+            "| 2026-11-18 -> 2026-11-25 | 5 | 1.0% | 1,000 | 99.0% | - | $1.00 | $199.00 | final |"])
+        month("2026-12", ["| 2026-12-02 -> 2026-12-09 | 5 | 1.0% | 999,999,999 | 99.0% | - | $1.00 | $199.00 | final |"])
+        store = self.home / "Library/Application Support/owa-usage/days.json"
+        store.parent.mkdir(parents=True)
+        store.write_text(json.dumps({"owa": {"chang": {
+            "2026-11-26": 30000000, "2026-11-28": 30000000, "2026-11-19": 5000, "2026-12-03": 1}}}))
+        self.fake_ssh(False)
+        r = self.cli("report", "--now", "2026-12-04T12:00", other="chang", main="")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        want = {"2026-11-26": 35633309, "2026-11-28": 30000000, "2026-11-19": 5000, "2026-12-03": 1}
+        self.assertEqual(self.days()["owa"]["chang"], want)
+        self.assertTrue(self.days()["seeded"])
+        self.cli("report", "--now", "2026-12-04T12:00", other="chang", main="")
+        self.assertEqual(self.days()["owa"]["chang"], want)
+
+    def test_cache_error_does_not_fail_report(self):
+        self.two_homes()
+        store = self.home / "Library/Application Support/owa-usage/days.json"
+        store.parent.mkdir(parents=True)
+        store.write_text("not json")
+        r = self.cli("report", "--now", "2026-11-16T12:00")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("days.json not updated", r.stderr)
+        self.assertEqual(store.read_text(), "not json")
+        self.assertTrue(self.month_file("2026-11").exists())
+        shutil.rmtree(str(store.parent))
+        store.parent.write_text("a file")
+        r = self.cli("report", "--now", "2026-11-16T12:00")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("days.json not updated", r.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

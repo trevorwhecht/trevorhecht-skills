@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """OWA Claude account usage split between two Macs. Stdlib only, runs on Python 3.9.
 
-  count --since ISO --until ISO [--owa-only]   JSON token totals for [since, until)
+  count --since ISO --until ISO [--owa-only] [--account owa|main] [--by-day]
+                                               JSON token totals for [since, until), or {day: weighted}
   week [--now ISO]                             current OWA week per Mac
   report [--now ISO]                           upsert the week row in iCloud Drive
   install                                      write and load the hourly LaunchAgent
 """
 import argparse
+import fcntl
 import datetime as dt
 import json
 import os
@@ -24,6 +26,7 @@ RESET_WEEKDAY = 2  # Wednesday
 RESET_HOUR = 11
 # ssh aliases from ~/.ssh/config (no personal names in this public repo).
 DEFAULT_OTHER = ["chang", "weslee", "korbin"]
+MAIN_HOSTS = ["shopmac", "chang", "korbin", "weslee"]
 LABEL = "com.trevskills.owa-usage"
 USAGE_FIELDS = {
     "input": "input_tokens",
@@ -120,19 +123,35 @@ def main_marker():
     return is_main
 
 
-def count(since, until, owa_only):
+def local_day(ts):
+    """Local date string of a transcript UTC timestamp, or None when it does not parse."""
+    try:
+        t = dt.datetime.strptime(ts[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=dt.timezone.utc)
+    except ValueError:
+        return None
+    return t.astimezone().strftime("%Y-%m-%d")
+
+
+def count(since, until, owa_only, account="owa", by_day=False):
+    main = account == "main"
     totals = {k: 0 for k in WEIGHTS}
     allowed = None
+    excluded = None
     if owa_only:
         env_dir = home() / ".claude-owa/session-env"
-        allowed = {p.name for p in env_dir.iterdir() if p.is_dir()} if env_dir.is_dir() else set()
-        if not allowed:
-            return finish(totals)
+        names = {p.name for p in env_dir.iterdir() if p.is_dir()} if env_dir.is_dir() else set()
+        if main:
+            excluded = names
+        else:
+            allowed = names
+            if not allowed:
+                return {} if by_day else finish(totals)
     lo, hi = utc_key(since), utc_key(until)
     min_mtime = since.timestamp()
+    # --account main --owa-only is this Mac's rule: every session outside the OWA env counts, no main marker.
     is_main = None if owa_only else main_marker()
-    found = {}  # (message.id, requestId) -> usage dict, first copy wins
-    main_keys = set()  # keys left out as main in any transcript
+    found = {}  # (message.id, requestId) -> (usage dict, ts), first copy wins
+    main_keys = set()  # keys marked main in any transcript
     for root, _dirs, files in os.walk(str(home() / ".claude/projects")):
         for name in files:
             if not name.endswith(".jsonl"):
@@ -160,18 +179,32 @@ def count(since, until, owa_only):
                         continue
                     if allowed is not None and rec.get("sessionId") not in allowed:
                         continue
+                    if excluded is not None and rec.get("sessionId") in excluded:
+                        continue
                     key = (msg.get("id"), rec.get("requestId"))
-                    if is_main is not None and is_main(rec.get("sessionId"), ts):
+                    if main and is_main is not None:
+                        if is_main(rec.get("sessionId"), ts):
+                            found.setdefault(key, (msg["usage"], ts))
+                    elif is_main is not None and is_main(rec.get("sessionId"), ts):
                         main_keys.add(key)
                     elif key not in found:
-                        found[key] = msg["usage"]
-    for key, usage in found.items():
+                        found[key] = (msg["usage"], ts)
+    per_day = {}
+    for key, (usage, ts) in found.items():
         if key in main_keys:
             continue
+        bucket = totals
+        if by_day:
+            day = local_day(ts)
+            if day is None:
+                continue
+            bucket = per_day.setdefault(day, {k: 0 for k in WEIGHTS})
         for k, field in USAGE_FIELDS.items():
             v = usage.get(field)
             if isinstance(v, int):
-                totals[k] += v
+                bucket[k] += v
+    if by_day:
+        return {d: finish(t)["weighted"] for d, t in sorted(per_day.items())}
     return finish(totals)
 
 
@@ -188,6 +221,14 @@ def other_hosts():
     return [h.strip() for h in env.split(",") if h.strip()]
 
 
+def main_hosts():
+    """Hosts counted for the main account: OWA_USAGE_MAIN_HOSTS (comma separated, empty = none) or MAIN_HOSTS."""
+    env = os.environ.get("OWA_USAGE_MAIN_HOSTS")
+    if env is None:
+        return list(MAIN_HOSTS)
+    return [h.strip() for h in env.split(",") if h.strip()]
+
+
 def other_mac(host, since, until):
     """One other Mac's count dict, or None when it is unreachable."""
     if host.startswith("-"):
@@ -201,6 +242,26 @@ def other_mac(host, since, until):
     except (OSError, ValueError, subprocess.SubprocessError):
         return None
     if res.returncode != 0 or not isinstance(data, dict) or not isinstance(data.get("weighted"), int):
+        return None
+    return data
+
+
+def remote_days(host, since, until, account):
+    """{day: weighted} counted on another Mac, or None when it is unreachable."""
+    if host.startswith("-"):
+        return None
+    cmd = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "--", host,
+           "python3", "-", "count", "--by-day", "--account", account,
+           "--since", since.isoformat(), "--until", until.isoformat()]
+    try:
+        with open(os.path.abspath(__file__), "rb") as src:
+            res = subprocess.run(cmd, stdin=src, capture_output=True, timeout=300)
+        data = json.loads(res.stdout.decode())
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+    if res.returncode != 0 or not isinstance(data, dict):
+        return None
+    if not all(isinstance(k, str) and isinstance(v, int) for k, v in data.items()):
         return None
     return data
 
@@ -424,6 +485,79 @@ def cmd_report(now):
         if changed:
             (out_dir / (month + ".md")).write_text(render(month, rows))
     print("wrote {}".format(out_dir / (cur_month + ".md")))
+    try:
+        update_days(now, out_dir)
+    except Exception as e:  # the cache never fails report
+        print("days.json not updated: {}".format(e), file=sys.stderr)
+
+
+DAYS_WINDOW = 35
+SEED_LAST_START = "2026-11-27"  # weeks starting on or before this ended by 2026-12-04
+SEED_HOST = "chang"
+
+
+def days_path():
+    return home() / "Library/Application Support/owa-usage/days.json"
+
+
+def merge_days(store, account, host, days):
+    """Keep the larger of each stored and recounted day. days None (host down) changes nothing."""
+    if days is None:
+        return
+    mine = store.setdefault(account, {}).setdefault(host, {})
+    for day, w in days.items():
+        if w > mine.get(day, 0):
+            mine[day] = w
+
+
+def seed_days(store, out_dir):
+    """One time: lift owa.chang days so each early week's days reach its old lumped Other Mac number."""
+    stored = store.setdefault("owa", {}).setdefault(SEED_HOST, {})
+    for month in ("2026-11", "2026-12"):
+        for key, row in sorted(parse_rows(out_dir / (month + ".md")).items()):
+            if key > SEED_LAST_START:
+                continue
+            number = row["lump"] if row["lump"] is not None else row["hosts"].get(SEED_HOST)
+            if number is None:
+                continue
+            first = dt.date.fromisoformat(key)
+            week = [(first + dt.timedelta(days=i)).isoformat() for i in range(7)]
+            have = [d for d in week if d in stored]
+            excess = number - sum(stored[d] for d in have)
+            if excess > 0:
+                target = have[0] if have else key
+                stored[target] = stored.get(target, 0) + excess
+    store["seeded"] = True
+
+
+def update_days(now, out_dir):
+    local = now.astimezone()
+    first = (dt.datetime(local.year, local.month, local.day) - dt.timedelta(days=DAYS_WINDOW)).astimezone()
+    path = days_path()
+    gathered = [("owa", "this", count(first, local, True, "owa", True)),
+                ("main", "this", count(first, local, True, "main", True))]
+    for host in other_hosts():
+        gathered.append(("owa", host, remote_days(host, first, local, "owa")))
+    for host in main_hosts():
+        gathered.append(("main", host, remote_days(host, first, local, "main")))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(str(path.parent / "days.json.lock"), "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            store = {"owa": {}, "main": {}}
+            if path.exists():
+                store = json.loads(path.read_text())
+                if not isinstance(store, dict):
+                    raise ValueError("{} is not a JSON object".format(path))
+            for account, host, days in gathered:
+                merge_days(store, account, host, days)
+            if not store.get("seeded"):
+                seed_days(store, out_dir)
+            tmp = path.with_name("days.json.tmp{}".format(os.getpid()))
+            tmp.write_text(json.dumps(store, indent=1, sort_keys=True))
+            os.replace(str(tmp), str(path))
+        finally:
+            fcntl.flock(lock, fcntl.LOCK_UN)
 
 
 def cmd_install():
@@ -462,12 +596,14 @@ def main(argv=None):
     c.add_argument("--since", required=True)
     c.add_argument("--until", required=True)
     c.add_argument("--owa-only", action="store_true")
+    c.add_argument("--account", choices=("owa", "main"), default="owa")
+    c.add_argument("--by-day", action="store_true")
     for name in ("week", "report"):
         sub.add_parser(name).add_argument("--now")
     sub.add_parser("install")
     a = ap.parse_args(argv)
     if a.cmd == "count":
-        print(json.dumps(count(parse_iso(a.since), parse_iso(a.until), a.owa_only)))
+        print(json.dumps(count(parse_iso(a.since), parse_iso(a.until), a.owa_only, a.account, a.by_day)))
         return 0
     if a.cmd == "install":
         return cmd_install()
