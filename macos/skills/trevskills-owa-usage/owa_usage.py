@@ -29,8 +29,6 @@ USAGE_FIELDS = {
     "cache_write": "cache_creation_input_tokens",
     "cache_read": "cache_read_input_tokens",
 }
-HEADER = ("| Week | This Mac | This Mac % | Other Mac | Other Mac % | 7d % "
-          "| This Mac $ | Other Mac $ | Status |")
 
 
 def home():
@@ -254,22 +252,47 @@ def cmd_week(now):
         print("7d: unknown")
 
 
+LUMP = "other (before split)"
+
+
+def parse_cell(c):
+    return None if c == "-" else int(c.replace(",", ""))
+
+
 def parse_rows(path):
-    """Rows of a month file keyed by week start date string."""
+    """Rows of a month file keyed by week start date string.
+
+    Each row: mine, hosts (alias -> tokens or None, one key per host column of
+    its file), lump (old lumped other-Mac tokens or None), pct, status.
+    Reads the per-host format and the old 9-cell "Other Mac" format."""
     rows = {}
     if not path.exists():
         return rows
+    names = ["Other Mac"]
     for line in path.read_text().splitlines():
+        if line.startswith("| Week"):
+            head = [c.strip() for c in line.strip().strip("|").split("|")]
+            if "Other Mac" not in head and "This Mac %" in head:
+                names = head[2:head.index("This Mac %")]
+            continue
         if not line.startswith("| 20"):
             continue
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if len(cells) != 9:
+        n = len(names)
+        if len(cells) != 3 * n + 6:
+            continue
+        try:
+            old = names == ["Other Mac"]
+            toks = [parse_cell(cells[3] if old else c) for c in ([""] if old else cells[2:2 + n])]
+            mine = int(cells[1].replace(",", ""))
+        except ValueError:
             continue
         rows[cells[0].split()[0]] = {
-            "mine": int(cells[1].replace(",", "")),
-            "other": None if cells[3] == "-" else int(cells[3].replace(",", "")),
-            "pct": cells[5],
-            "status": cells[8],
+            "mine": mine,
+            "hosts": {} if old else {h: t for h, t in zip(names, toks) if h != LUMP},
+            "lump": toks[0] if old else (toks[names.index(LUMP)] if LUMP in names else None),
+            "pct": cells[5] if old else cells[2 * n + 3],
+            "status": cells[-1],
         }
     return rows
 
@@ -293,50 +316,65 @@ def money(c):
 
 def render(month, rows):
     keys = sorted(rows)
-    vals = []
+    hosts = list(other_hosts())
     for k in keys:
-        vals += [rows[k]["mine"], rows[k]["other"] or 0]
+        hosts += [h for h in rows[k]["hosts"] if h not in hosts]
+    lump = any(rows[k]["lump"] is not None for k in keys)
+    names = ["This Mac"] + hosts + ([LUMP] if lump else [])
+
+    def cells_of(r):
+        return [r["mine"]] + [r["hosts"].get(h) for h in hosts] + ([r["lump"]] if lump else [])
+
+    vals = [v or 0 for k in keys for v in cells_of(rows[k])]
     cents = cents_split(vals, PLAN_USD * 100)
+    w = len(names)
     month_total = sum(vals)
-    mine_total = sum(vals[0::2])
-    mine_c, other_c = sum(cents[0::2]), sum(cents[1::2])
-    p = 100 * mine_total / month_total if month_total else 0
-    q = 100 - p if month_total else 0
+    tops = []
+    for j, name in enumerate(names):
+        pj = 100 * sum(vals[j::w]) / month_total if month_total else 0
+        tops.append("{} {} ({})".format("this Mac" if j == 0 else name, money(sum(cents[j::w])), fmt_pct(pj)))
     out = ["# Claude Usage {}".format(month), "",
-           "Total ${}: this Mac {} ({}), other Mac {} ({})".format(
-               PLAN_USD, money(mine_c), fmt_pct(p), money(other_c), fmt_pct(q)),
-           "", HEADER, "|---|---:|---:|---:|---:|---:|---:|---:|---|"]
+           "Total ${}: {}".format(PLAN_USD, ", ".join(tops)), "",
+           "| " + " | ".join(["Week"] + names + [n + " %" for n in names] + ["7d %"]
+                             + [n + " $" for n in names] + ["Status"]) + " |",
+           "|---|" + "---:|" * (3 * w + 1) + "---|"]
     for i, k in enumerate(keys):
         r = rows[k]
-        week_total = r["mine"] + (r["other"] or 0)
-        share = r["mine"] / week_total if week_total else 0
+        cs = cells_of(r)
+        week_total = sum(c or 0 for c in cs)
         end = dt.date.fromisoformat(k) + dt.timedelta(days=7)
-        other = "-" if r["other"] is None else "{:,}".format(r["other"])
-        other_share = "-" if r["other"] is None else fmt_pct(100 - 100 * share if week_total else 0)
-        out.append("| {} -> {} | {:,} | {} | {} | {} | {} | {} | {} | {} |".format(
-            k, end.isoformat(), r["mine"], fmt_pct(100 * share), other, other_share,
-            r["pct"], money(cents[2 * i]), money(cents[2 * i + 1]), r["status"]))
+        toks = ["-" if c is None else "{:,}".format(c) for c in cs]
+        shares = ["-" if c is None else fmt_pct(100 * c / week_total if week_total else 0) for c in cs]
+        money_cells = [money(c) for c in cents[w * i:w * i + w]]
+        out.append("| " + " | ".join(["{} -> {}".format(k, end.isoformat())] + toks + shares
+                                      + [r["pct"]] + money_cells + [r["status"]]) + " |")
     return "\n".join(out) + "\n"
 
 
 def recount(start, end, now, old):
     mine = count(start, end, True)["weighted"]
     pending = False
-    other = 0
+    fresh = False
+    prev = old["hosts"] if old else {}
+    hosts = {}
     for host in other_hosts():
         got = other_mac(host, start, end)
         if got is None:
             pending = True
+            hosts[host] = prev.get(host)
         else:
-            other += got["weighted"]
-    if pending:
-        other = old["other"] if old else None
+            fresh = True
+            hosts[host] = got["weighted"]
+    for host, v in prev.items():
+        hosts.setdefault(host, v)
+    # An old lumped number is dropped once any host is counted fresh; with every host down it cannot be split.
+    lump = None if fresh or not old else old["lump"]
     pct = old["pct"] if old else "-"
     sd = seven_day()
     if sd and isinstance(sd[1], (int, float)) and abs(sd[1] - end.timestamp()) < 60:
         pct = "{}%".format(sd[0])
     status = "other Mac pending" if pending else ("in progress" if now < end else "final")
-    return {"mine": mine, "other": other, "pct": pct, "status": status}
+    return {"mine": mine, "hosts": hosts, "lump": lump, "pct": pct, "status": status}
 
 
 def cmd_report(now):
