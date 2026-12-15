@@ -350,11 +350,11 @@ FAKE_UNFINISHED = """def tail(path):
 START = "Mon Dec  7 18:00:00 2026"
 
 
-def session(cdir, pid, sid, name, status="idle", entrypoint="cli", proc_start=START):
+def session(cdir, pid, sid, name, status="idle", entrypoint="cli", proc_start=START, **extra):
     (cdir / "sessions").mkdir(parents=True, exist_ok=True)
     f = cdir / "sessions" / f"{pid}.json"
     f.write_text(json.dumps({"pid": pid, "sessionId": sid, "entrypoint": entrypoint, "status": status, "name": name,
-                             "procStart": proc_start}))
+                             "procStart": proc_start, **extra}))
     return f
 
 
@@ -716,6 +716,108 @@ class OwnTty(unittest.TestCase):
             _, out = rig.main("--apply")
             self.assertIn("KEEP   alpha (main)  own tty unknown", out)
             self.assertEqual((rig.kills, rig.marks, rig.closes()), ([], [], []))
+
+
+class FocusNoise(unittest.TestCase):
+    """Ghostty writes a focus event to the selected terminal of every window (and to the next one when a tab
+    closes); Claude reading it bumps the tty atime. That alone is not input."""
+    NOW = 1_800_000_000.0
+
+    def run_main(self, rig, argv, idle_of, clock=None):
+        """tabs.main with a tty_idle that reads idle_of(tty, now) and a clock (default: fixed at NOW)."""
+        clock = clock or (lambda: self.NOW)
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            tabs.main(list(argv), run_ps=rig.run_ps, run_osascript=rig.run_osascript, kill=rig.kill,
+                      pid_alive=rig.pid_alive, home=rig.home, tty_idle=idle_of, write_mark=rig.write_mark,
+                      sleep=lambda s: None, now=clock, own_session=rig.own_session)
+        return buf.getvalue()
+
+    def rig(self, t, alpha_status_ms, beta_status_ms=None, beta_complete=False):
+        rig = Rig(t)
+        main = t / ".claude"
+        session(main, 101, "aaaa-1", "alpha", statusUpdatedAt=alpha_status_ms)
+        if beta_status_ms is not None:
+            session(main, 102, "bbbb-2", "beta", statusUpdatedAt=beta_status_ms)
+        if beta_complete:
+            transcript(main, "bbbb-2", "**Complete** done too")
+        return rig
+
+    def test_same_second_bump_on_two_ttys_uses_session_idle(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            rig = self.rig(Path(tmp), (self.NOW - 2400) * 1000)
+            idles = {"ttys002": 0.3, "ttys004": 0.5}  # both windows' terminals bumped in the same second
+            out = self.run_main(rig, (), lambda tty, now: idles.get(tty))
+            self.assertIn("CLOSE  alpha (main)  complete, idle 40 min", out)
+            self.assertNotIn("input 0 min ago", out)
+
+    def test_apply_close_does_not_make_next_tab_look_busy(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            hour_ago = (self.NOW - 3600) * 1000
+            rig = self.rig(Path(tmp), hour_ago, hour_ago, beta_complete=True)
+            clock = [self.NOW]
+            atime = {"ttys002": self.NOW - 3600, "ttys004": self.NOW - 3600}
+
+            def tick():
+                clock[0] += 1.0  # each read of the clock moves it a second on
+                return clock[0]
+
+            run = rig.run_osascript
+
+            def run_osascript(script):
+                rc, out = run(script)
+                if "close t" in script and "Google Chrome" not in script:
+                    atime["ttys004"] = clock[0] + 0.5  # closing alpha's tab focuses beta's terminal
+                return rc, out
+            rig.run_osascript = run_osascript
+            out = self.run_main(rig, ("--apply",), lambda tty, now: now - atime[tty], clock=tick)
+            self.assertIn("CLOSED alpha (main)", out)
+            self.assertIn("CLOSED beta (main)", out)
+            self.assertEqual(rig.kills, [(101, signal.SIGTERM), (102, signal.SIGTERM)])
+            self.assertIn("2 of 2 chat tab(s) closed", out)
+
+    def test_lone_recent_bump_still_keeps(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            rig = self.rig(Path(tmp), (self.NOW - 3600) * 1000)
+            idles = {"ttys002": 120.0, "ttys004": 3600.0}  # only alpha's tty: Trevor typed there
+            out = self.run_main(rig, (), lambda tty, now: idles.get(tty))
+            self.assertIn("KEEP   alpha (main)  input 2 min ago", out)
+        chat = {**IDLE, "statusUpdatedAt": (self.NOW - 3600) * 1000}
+        self.assertEqual(tabs.input_idle(chat, 120.0, [3600.0, 3599.5], [], self.NOW), 120.0)
+
+    def test_noise_with_recent_or_missing_status_time_keeps(self):
+        recent = {**IDLE, "statusUpdatedAt": (self.NOW - 300) * 1000}
+        idle = tabs.input_idle(recent, 0.3, [0.8], [], self.NOW)
+        self.assertEqual(idle, 300.0)
+        self.assertEqual(tabs.decide(recent, None, "ttys001", idle, None), ("KEEP", "input 5 min ago"))
+        for bad in (None, "1800000000000", True, (self.NOW + 60) * 1000, float("nan")):
+            chat = {**IDLE, "statusUpdatedAt": bad}
+            idle = tabs.input_idle(chat, 0.3, [0.8], [], self.NOW)
+            self.assertIsNone(idle, bad)
+            self.assertEqual(tabs.decide(chat, None, "ttys001", idle, None), ("KEEP", "input time unknown"))
+        self.assertIsNone(tabs.input_idle(dict(IDLE), 0.3, [0.8], [], self.NOW))
+        # a close 10 s ago and a bump 7 s ago: inside the close window, so noise
+        self.assertIsNone(tabs.input_idle(dict(IDLE), 7.0, [], [10.0], self.NOW))
+        # a bump 30 s after the close (Trevor typed): not noise
+        self.assertEqual(tabs.input_idle(dict(IDLE), 10.0, [], [40.0], self.NOW), 10.0)
+
+    def test_old_shared_atime_is_used_unchanged(self):
+        recent = {**IDLE, "statusUpdatedAt": (self.NOW - 60) * 1000}
+        self.assertEqual(tabs.input_idle(recent, 3600.0, [3600.0, 3600.0], [3600.5], self.NOW), 3600.0)
+        self.assertEqual(tabs.input_idle(recent, float(tabs.IDLE_S), [float(tabs.IDLE_S)], [], self.NOW), 600.0)
+        self.assertIsNone(tabs.input_idle(recent, None, [0.1], [], self.NOW))
+
+    def test_read_session_returns_status_updated_at(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            f = session(Path(tmp), 101, "aaaa-1", "alpha", statusUpdatedAt=1765700000123)
+            self.assertEqual(tabs.read_session(f)["statusUpdatedAt"], 1765700000123)
+            g = session(Path(tmp), 102, "bbbb-2", "beta")
+            self.assertIsNone(tabs.read_session(g)["statusUpdatedAt"])
+
+    def test_skill_md_says_focus_event_is_not_input(self):
+        self.assertIn("it had no input for 10 minutes (a Ghostty focus event alone is not input)", SKILL.read_text())
+        self.assertIn("untouched for 10+ minutes (a Ghostty focus event alone is not input)",
+                      " ".join((HERE / "tabs.py").read_text().split()))
 
 
 class Wiring(unittest.TestCase):
