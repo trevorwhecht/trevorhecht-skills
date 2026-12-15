@@ -271,14 +271,14 @@ class TestWeek(Base):
         self.assertIn("other Mac unreachable", lines)
         self.assertIn("  down: c@down", lines)
         self.assertNotIn("  down: a@one", lines)
-        # report: other column is the sum; pending when any is down, old value kept
+        # report: one column per host; pending when any is down, old value kept
         self.assertEqual(self.run_cli("report", "--now", "2026-11-16T12:00", other="a@one,b@two").returncode, 0)
         text = self.month_file("2026-11").read_text()
-        self.assertIn("| 2026-11-11 -> 2026-11-18 | 2,400 | 60.0% | 1,600 | 40.0% |", text)
+        self.assertIn("| 2026-11-11 -> 2026-11-18 | 2,400 | 600 | 1,000 | 60.0% | 15.0% | 25.0% |", text)
         self.assertIn("in progress |", text)
         self.assertEqual(self.run_cli("report", "--now", "2026-11-16T12:00", other="a@one,c@down").returncode, 0)
         text = self.month_file("2026-11").read_text()
-        self.assertIn("| 2026-11-11 -> 2026-11-18 | 2,400 | 60.0% | 1,600 | 40.0% |", text)
+        self.assertIn("| 2026-11-11 -> 2026-11-18 | 2,400 | 600 | - | 1,000 | 60.0% | 15.0% | - | 25.0% |", text)
         self.assertIn("other Mac pending |", text)
 
     def test_empty_override_means_no_other(self):
@@ -311,11 +311,11 @@ class TestReport(Base):
         self.assertEqual(r.returncode, 0, r.stderr)
         text = self.month_file("2026-11").read_text()
         lines = text.splitlines()
-        self.assertIn("Total $200: this Mac $80.00 (40.0%), other Mac $120.00 (60.0%)", lines[:3])
+        self.assertIn("Total $200: this Mac $80.00 (40.0%), fake@host $120.00 (60.0%)", lines[:3])
         rows = [l for l in lines if l.startswith("| 20")]
         self.assertEqual(rows, [
-            "| 2026-10-28 -> 2026-11-04 | 300 | 75.0% | 100 | 25.0% | 90% | $60.00 | $20.00 | final |",
-            "| 2026-11-04 -> 2026-11-11 | 100 | 16.7% | 500 | 83.3% | 55% | $20.00 | $100.00 | in progress |",
+            "| 2026-10-28 -> 2026-11-04 | 300 | 100 | 75.0% | 25.0% | 90% | $60.00 | $20.00 | final |",
+            "| 2026-11-04 -> 2026-11-11 | 100 | 500 | 16.7% | 83.3% | 55% | $20.00 | $100.00 | in progress |",
         ])
         dollars = [float(c.strip()[1:]) for l in rows for c in l.split("|")[7:9]]
         self.assertAlmostEqual(sum(dollars), 200.0, delta=0.01)
@@ -330,7 +330,7 @@ class TestReport(Base):
         self.assertEqual(self.run_cli("report", "--now", "2026-11-10T12:00").returncode, 0)
         f = self.month_file("2026-11")
         first = f.read_text()
-        self.assertIn("| 2026-11-04 -> 2026-11-11 | 100 | 100.0% | - | - | - | $200.00 | $0.00 | other Mac pending |", first)
+        self.assertIn("| 2026-11-04 -> 2026-11-11 | 100 | - | 100.0% | - | - | $200.00 | $0.00 | other Mac pending |", first)
         self.run_cli("report", "--now", "2026-11-10T12:00")
         self.assertEqual(f.read_text(), first)
         self.assertEqual(first.count("| 2026-11-04 "), 1)
@@ -338,7 +338,7 @@ class TestReport(Base):
         self.fake_ssh(True)
         self.run_cli("report", "--now", "2026-11-12T12:00")
         rows = [l for l in f.read_text().splitlines() if l.startswith("| 20")]
-        self.assertEqual(rows[0], "| 2026-11-04 -> 2026-11-11 | 100 | 16.7% | 500 | 83.3% | - | $33.33 | $166.67 | final |")
+        self.assertEqual(rows[0], "| 2026-11-04 -> 2026-11-11 | 100 | 500 | 16.7% | 83.3% | - | $33.33 | $166.67 | final |")
         self.assertTrue(rows[1].startswith("| 2026-11-11 -> 2026-11-18 | 0 |"), rows[1])
         self.assertTrue(rows[1].endswith("| in progress |"), rows[1])
 
@@ -346,6 +346,131 @@ class TestReport(Base):
         self.write(self.home, OWA_SID + ".jsonl", rec(OWA_SID, "late", "r", "2026-11-07T00:00:00Z", 9999))
         self.run_cli("report", "--now", "2026-11-12T12:00")
         self.assertEqual([l for l in f.read_text().splitlines() if l.startswith("| 2026-11-04")], rows[:1])
+
+
+    def fake_ssh_hosts(self, homes):
+        """ssh shim: homes maps host alias -> home dir of that Mac, or None when it is down."""
+        lines = ["#!" + PY, "import os, subprocess, sys",
+                 "a = sys.argv[1:]", "host = a[a.index('--') + 1]",
+                 "homes = {!r}".format(dict((h, str(v) if v else None) for h, v in homes.items())),
+                 "if not homes.get(host): sys.exit(255)",
+                 "i = a.index('python3')",
+                 "sys.exit(subprocess.call([{!r}] + a[i + 1:], env=dict(os.environ, HOME=homes[host])))".format(PY)]
+        p = self.bin / "ssh"
+        p.write_text("\n".join(lines) + "\n")
+        p.chmod(0o755)
+
+    def two_macs(self):
+        self.chang, self.wes = self.tmp / "chang", self.tmp / "wes"
+        self.write(self.home, OWA_SID + ".jsonl", rec(OWA_SID, "a2", "r", "2026-11-05T00:00:00Z", 100))
+        self.write(self.chang, "x.jsonl", rec("s", "b1", "r", "2026-11-06T00:00:00Z", 200))
+        self.write(self.wes, "y.jsonl", rec("s", "b2", "r", "2026-11-06T00:00:00Z", 300))
+
+    def rows_of(self, month):
+        return [l for l in self.month_file(month).read_text().splitlines() if l.startswith("| 20")]
+
+    def test_one_column_per_host_sums_to_200(self):
+        self.two_macs()
+        self.fake_ssh_hosts({"chang": self.chang, "weslee": self.wes})
+        r = self.run_cli("report", "--now", "2026-11-10T12:00", other="chang,weslee")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        lines = self.month_file("2026-11").read_text().splitlines()
+        self.assertIn("Total $200: this Mac $33.33 (16.7%), chang $66.67 (33.3%), weslee $100.00 (50.0%)", lines)
+        self.assertIn("| Week | This Mac | chang | weslee | This Mac % | chang % | weslee % | 7d % "
+                      "| This Mac $ | chang $ | weslee $ | Status |", lines)
+        self.assertEqual(self.rows_of("2026-11"), [
+            "| 2026-11-04 -> 2026-11-11 | 100 | 200 | 300 | 16.7% | 33.3% | 50.0% | - "
+            "| $33.33 | $66.67 | $100.00 | in progress |"])
+
+    def test_cents_sum_exactly_with_two_hosts(self):
+        self.two_macs()
+        self.write(self.chang, "z.jsonl", rec("s", "b3", "r", "2026-11-07T00:00:00Z", 1))
+        self.fake_ssh_hosts({"chang": self.chang, "weslee": self.wes})
+        self.run_cli("report", "--now", "2026-11-10T12:00", other="chang,weslee")
+        cells = [c.strip() for l in self.rows_of("2026-11") for c in l.split("|")[9:12]]
+        total = sum(int(c.replace("$", "").replace(".", "")) for c in cells)
+        self.assertEqual(total, 20000)
+
+    def test_one_host_down_keeps_old_number(self):
+        self.two_macs()
+        self.fake_ssh_hosts({"chang": self.chang, "weslee": None})
+        self.run_cli("report", "--now", "2026-11-10T12:00", other="chang,weslee")
+        row = self.rows_of("2026-11")[0]
+        self.assertTrue(row.startswith("| 2026-11-04 -> 2026-11-11 | 100 | 200 | - |"), row)
+        self.assertTrue(row.endswith("| other Mac pending |"), row)
+        self.fake_ssh_hosts({"chang": None, "weslee": self.wes})
+        self.run_cli("report", "--now", "2026-11-10T12:00", other="chang,weslee")
+        row = self.rows_of("2026-11")[0]
+        self.assertTrue(row.startswith("| 2026-11-04 -> 2026-11-11 | 100 | 200 | 300 |"), row)
+        self.assertTrue(row.endswith("| other Mac pending |"), row)
+        self.fake_ssh_hosts({"chang": self.chang, "weslee": self.wes})
+        self.run_cli("report", "--now", "2026-11-10T12:00", other="chang,weslee")
+        self.assertTrue(self.rows_of("2026-11")[0].endswith("| in progress |"))
+
+    OLD_HEAD = ("| Week | This Mac | This Mac % | Other Mac | Other Mac % | 7d % "
+                "| This Mac $ | Other Mac $ | Status |")
+
+    def old_file(self, rows, month="2026-11"):
+        f = self.month_file(month)
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text("# Claude Usage {}\n\nTotal $200: x\n\n{}\n|---|\n{}\n".format(
+            month, self.OLD_HEAD, "\n".join(rows)))
+        return f
+
+    def test_old_format_rows(self):
+        self.two_macs()
+        self.fake_ssh_hosts({"chang": self.chang, "weslee": self.wes})
+        f = self.old_file([
+            "| 2026-10-28 -> 2026-11-04 | 300 | 75.0% | 100 | 25.0% | 90% | $60.00 | $20.00 | final |",
+            "| 2026-11-04 -> 2026-11-11 | 100 | 16.7% | 500 | 83.3% | - | $33.33 | $166.67 | in progress |"])
+        r = self.run_cli("report", "--now", "2026-11-10T12:00", other="chang,weslee")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        text = f.read_text()
+        self.assertIn("| Week | This Mac | chang | weslee | other (before split) | This Mac % ", text)
+        rows = self.rows_of("2026-11")
+        self.assertTrue(rows[0].startswith("| 2026-10-28 -> 2026-11-04 | 300 | - | - | 100 |"), rows[0])
+        self.assertTrue(rows[1].startswith("| 2026-11-04 -> 2026-11-11 | 100 | 200 | 300 | - |"), rows[1])
+        self.assertIn("other (before split) $", text.splitlines()[2])
+        # A file with no old final row has no such column.
+        g = self.month_file("2026-12")
+        self.assertNotIn("before split", self.month_file("2026-11").read_text().replace(text, "") + "")
+        self.run_cli("report", "--now", "2026-12-09T12:00", other="chang,weslee")
+        self.assertNotIn("before split", g.read_text())
+
+    def test_old_in_progress_all_hosts_down_keeps_lump(self):
+        self.two_macs()
+        self.fake_ssh_hosts({"chang": None, "weslee": None})
+        self.old_file(["| 2026-11-04 -> 2026-11-11 | 100 | 16.7% | 500 | 83.3% | - | $33.33 | $166.67 | in progress |"])
+        self.run_cli("report", "--now", "2026-11-10T12:00", other="chang,weslee")
+        row = self.rows_of("2026-11")[0]
+        self.assertTrue(row.startswith("| 2026-11-04 -> 2026-11-11 | 100 | - | - | 500 |"), row)
+
+    def test_all_final_file_not_rewritten(self):
+        self.fake_ssh_hosts({"chang": None})
+        f = self.old_file(["| 2026-10-28 -> 2026-11-04 | 300 | 75.0% | 100 | 25.0% | 90% | $60.00 | $20.00 | final |"],
+                          month="2026-10")
+        os.utime(str(f), (1000000000, 1000000000))
+        before = f.read_bytes()
+        self.run_cli("report", "--now", "2026-11-10T12:00", other="chang")
+        self.assertEqual(f.read_bytes(), before)
+        self.assertEqual(int(f.stat().st_mtime), 1000000000)
+
+    def test_extra_host_column_kept(self):
+        self.two_macs()
+        self.fake_ssh_hosts({"chang": self.chang})
+        f = self.month_file("2026-11")
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text("# Claude Usage 2026-11\n\nTotal\n\n"
+                     "| Week | This Mac | chang | gone | This Mac % | chang % | gone % | 7d % "
+                     "| This Mac $ | chang $ | gone $ | Status |\n|---|\n"
+                     "| 2026-10-28 -> 2026-11-04 | 300 | 100 | 50 | 66.7% | 22.2% | 11.1% | 90% "
+                     "| $1.00 | $1.00 | $1.00 | final |\n")
+        self.run_cli("report", "--now", "2026-11-10T12:00", other="chang")
+        text = f.read_text()
+        self.assertIn("| Week | This Mac | chang | gone | This Mac % | chang % | gone % |", text)
+        rows = self.rows_of("2026-11")
+        self.assertTrue(rows[0].startswith("| 2026-10-28 -> 2026-11-04 | 300 | 100 | 50 |"), rows[0])
+        self.assertTrue(rows[1].startswith("| 2026-11-04 -> 2026-11-11 | 100 | 200 | - |"), rows[1])
 
 
 class TestInstall(Base):
