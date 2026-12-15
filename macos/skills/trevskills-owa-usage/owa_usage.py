@@ -11,9 +11,11 @@ import datetime as dt
 import json
 import os
 import plistlib
+import shlex
 import socket
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 PLAN_USD = 200
@@ -259,6 +261,30 @@ def parse_cell(c):
     return None if c == "-" else int(c.replace(",", ""))
 
 
+DATALESS = 0x40000000
+
+
+def is_dataless(path):
+    """True when iCloud evicted the file (SF_DATALESS in st_flags)."""
+    try:
+        return bool(getattr(os.stat(str(path)), "st_flags", 0) & DATALESS)
+    except OSError:
+        return False
+
+
+def ensure_local(path, timeout=60, sleep=time.sleep):
+    """Ask iCloud to download an evicted file and wait until it reads (about 60 s at most)."""
+    if not is_dataless(path):
+        return
+    try:
+        subprocess.run(["brctl", "download", "--", str(path)], capture_output=True, timeout=timeout)
+    except (OSError, subprocess.SubprocessError) as e:
+        print("brctl download failed for {}: {}".format(path, e), file=sys.stderr)
+    deadline = time.monotonic() + timeout
+    while is_dataless(path) and time.monotonic() < deadline:
+        sleep(1)
+
+
 def parse_rows(path):
     """Rows of a month file keyed by week start date string.
 
@@ -268,6 +294,7 @@ def parse_rows(path):
     rows = {}
     if not path.exists():
         return rows
+    ensure_local(path)
     names = ["Other Mac"]
     for line in path.read_text().splitlines():
         if line.startswith("| Week"):
@@ -408,7 +435,7 @@ def cmd_install():
     log.parent.mkdir(parents=True, exist_ok=True)
     data = {
         "Label": LABEL,
-        "ProgramArguments": ["/usr/bin/python3", str(script), "report"],
+        "ProgramArguments": ["/bin/bash", "-c", "exec /usr/bin/python3 {} report".format(shlex.quote(str(script)))],
         "StartInterval": 3600,
         "StartCalendarInterval": {"Weekday": 3, "Hour": 10, "Minute": 55},
         "StandardOutPath": str(log),
