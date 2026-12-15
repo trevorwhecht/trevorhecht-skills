@@ -474,6 +474,8 @@ def cmd_report(now):
     files.setdefault(cur_month, {})
     cur_key = start.date().isoformat()
     files[cur_month].setdefault(cur_key, None)
+    # The seed reads rows as they were before this recount, which drops an old lump once chang answers.
+    before = {m: dict(files.get(m, {})) for m in SEED_MONTHS}
     for month, rows in files.items():
         changed = False
         for key, old in list(rows.items()):
@@ -486,7 +488,7 @@ def cmd_report(now):
             (out_dir / (month + ".md")).write_text(render(month, rows))
     print("wrote {}".format(out_dir / (cur_month + ".md")))
     try:
-        update_days(now, out_dir)
+        update_days(now, before)
     except Exception as e:  # the cache never fails report
         print("days.json not updated: {}".format(e), file=sys.stderr)
 
@@ -494,6 +496,7 @@ def cmd_report(now):
 DAYS_WINDOW = 35
 SEED_LAST_START = "2026-11-27"  # weeks starting on or before this ended by 2026-12-04
 SEED_HOST = "chang"
+SEED_MONTHS = ("2026-11", "2026-12")
 
 
 def days_path():
@@ -510,12 +513,14 @@ def merge_days(store, account, host, days):
             mine[day] = w
 
 
-def seed_days(store, out_dir):
-    """One time: lift owa.chang days so each early week's days reach its old lumped Other Mac number."""
+def seed_days(store, before):
+    """One time: lift owa.chang days so each early week's days reach its old lumped Other Mac number.
+
+    before maps month to its rows as read before this report recounted them."""
     stored = store.setdefault("owa", {}).setdefault(SEED_HOST, {})
-    for month in ("2026-11", "2026-12"):
-        for key, row in sorted(parse_rows(out_dir / (month + ".md")).items()):
-            if key > SEED_LAST_START:
+    for month in SEED_MONTHS:
+        for key, row in sorted(before.get(month, {}).items()):
+            if row is None or key > SEED_LAST_START:
                 continue
             number = row["lump"] if row["lump"] is not None else row["hosts"].get(SEED_HOST)
             if number is None:
@@ -530,7 +535,7 @@ def seed_days(store, out_dir):
     store["seeded"] = True
 
 
-def update_days(now, out_dir):
+def update_days(now, before):
     local = now.astimezone()
     first = (dt.datetime(local.year, local.month, local.day) - dt.timedelta(days=DAYS_WINDOW)).astimezone()
     path = days_path()
@@ -552,7 +557,7 @@ def update_days(now, out_dir):
             for account, host, days in gathered:
                 merge_days(store, account, host, days)
             if not store.get("seeded"):
-                seed_days(store, out_dir)
+                seed_days(store, before)
             tmp = path.with_name("days.json.tmp{}".format(os.getpid()))
             tmp.write_text(json.dumps(store, indent=1, sort_keys=True))
             os.replace(str(tmp), str(path))

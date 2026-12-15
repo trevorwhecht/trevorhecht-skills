@@ -618,7 +618,7 @@ class TestDays(Base):
         self.assertEqual(self.cli("report", "--now", "2026-11-16T12:00").returncode, 0)
         self.assertEqual(self.days()["owa"]["a@one"], {"2026-11-12": 1000, "2026-11-14": 50})
 
-    def test_seed_adds_only_difference(self):
+    def test_seed_adds_only_difference(self, ssh_up=False):
         old = TestReport.OLD_HEAD
         def month(m, rows):
             f = self.month_file(m)
@@ -632,14 +632,23 @@ class TestDays(Base):
         store.parent.mkdir(parents=True)
         store.write_text(json.dumps({"owa": {"chang": {
             "2026-11-26": 30000000, "2026-11-28": 30000000, "2026-11-19": 5000, "2026-12-03": 1}}}))
-        self.fake_ssh(False)
+        want = {"2026-11-26": 35633309, "2026-11-28": 30000000, "2026-11-19": 5000, "2026-12-03": 1}
+        if ssh_up:
+            self.two_homes()  # chang answers, with only a 2026-11-12 record of 1000
+            want["2026-11-12"] = 1000
+        else:
+            self.fake_ssh(False)
         r = self.cli("report", "--now", "2026-12-04T12:00", other="chang", main="")
         self.assertEqual(r.returncode, 0, r.stderr)
-        want = {"2026-11-26": 35633309, "2026-11-28": 30000000, "2026-11-19": 5000, "2026-12-03": 1}
         self.assertEqual(self.days()["owa"]["chang"], want)
+        if ssh_up:  # the recount really dropped the lump from the month file before the seed ran
+            self.assertNotIn("65,633,309", self.month_file("2026-11").read_text())
         self.assertTrue(self.days()["seeded"])
         self.cli("report", "--now", "2026-12-04T12:00", other="chang", main="")
         self.assertEqual(self.days()["owa"]["chang"], want)
+
+    def test_seed_uses_lump_read_before_recount_when_host_answers(self):
+        self.test_seed_adds_only_difference(ssh_up=True)
 
     def test_cache_error_does_not_fail_report(self):
         self.two_homes()
