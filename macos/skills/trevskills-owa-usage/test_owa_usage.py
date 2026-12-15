@@ -9,6 +9,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -487,15 +488,55 @@ class TestInstall(Base):
         with open(str(plist), "rb") as fh:
             data = plistlib.load(fh)
         args = data["ProgramArguments"]
-        self.assertEqual(args[-1], "report")
-        self.assertEqual(args[1], str(self.home) + "/.claude/skills/trevskills-owa-usage/owa_usage.py")
-        for path in args[:2] + [data["StandardOutPath"], data["StandardErrorPath"]]:
+        self.assertEqual(args, ["/bin/bash", "-c", "exec /usr/bin/python3 {}/.claude/skills/trevskills-owa-usage/owa_usage.py report".format(self.home)])
+        for path in [data["StandardOutPath"], data["StandardErrorPath"]]:
             self.assertTrue(path.startswith("/"), path)
             self.assertNotIn(str(HERE), path)
         self.assertTrue(data["StandardOutPath"].startswith(str(self.home) + "/"))
         self.assertEqual(data["StartInterval"], 3600)
         self.assertEqual(data["StartCalendarInterval"], {"Weekday": 3, "Hour": 10, "Minute": 55})
         self.assertIn("bootstrap gui/{} {}".format(os.getuid(), plist), log.read_text())
+
+
+class TestDataless(Base):
+    def test_downloads_before_read(self):
+        f = self.tmp / "2026-12.md"
+        f.write_text("")
+        state = {"dataless": True}
+        calls = []
+        orig_run = owa_usage.subprocess.run
+
+        def fake_run(cmd, **kw):
+            calls.append(cmd)
+            state["dataless"] = False
+            return subprocess.CompletedProcess(cmd, 0)
+
+        with mock.patch.object(owa_usage, "is_dataless", lambda p: state["dataless"]), \
+                mock.patch.object(owa_usage.subprocess, "run", fake_run):
+            owa_usage.parse_rows(f)
+        self.assertEqual(calls, [["brctl", "download", "--", str(f)]])
+
+    def test_local_file_not_downloaded(self):
+        f = self.tmp / "2026-12.md"
+        f.write_text("")
+        with mock.patch.object(owa_usage.subprocess, "run") as run:
+            owa_usage.parse_rows(f)
+        run.assert_not_called()
+
+    def test_waits_until_readable(self):
+        f = self.tmp / "2026-12.md"
+        f.write_text("")
+        n = {"left": 3}
+
+        def dataless(p):
+            n["left"] -= 1
+            return n["left"] > 0
+
+        sleeps = []
+        with mock.patch.object(owa_usage, "is_dataless", dataless), \
+                mock.patch.object(owa_usage.subprocess, "run"):
+            owa_usage.ensure_local(f, sleep=sleeps.append)
+        self.assertEqual(len(sleeps), 1)
 
 
 if __name__ == "__main__":
