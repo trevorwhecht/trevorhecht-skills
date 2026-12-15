@@ -4,9 +4,14 @@
 usage: trevskills-mac-cleanup.sh tabs [--apply]
 
 A chat closes only when it is idle, complete (tail() in trevskills-unfinished/open_chats.py says so, or no prompt
-yet), not this cleanup chat, untouched for 10+ minutes and not Ghostty's front terminal. --apply re-checks each one,
-finds its terminal by a one-off OSC 2 title mark, SIGTERMs Claude, waits for it to exit, then closes the terminal.
-It never quits or force quits Ghostty.
+yet), not this cleanup chat, untouched for 10+ minutes (a Ghostty focus event alone is not input) and not Ghostty's
+front terminal. --apply re-checks each one, finds its terminal by a one-off OSC 2 title mark, SIGTERMs Claude, waits for
+it to exit, then closes the terminal. It never quits or force quits Ghostty.
+
+Claude turns on focus reporting, so Ghostty writes a focus event to the selected terminal of every window when the app
+gains or loses focus, and to the next one when a tab closes; Claude reading it bumps the tty atime. A recent atime that
+another tty shares to the second, or that falls just after a close in this run, is such an event: the chat's input time
+then comes from its session file's statusUpdatedAt (no prompt was submitted since an idle chat last changed status).
 
 Chrome: every tab closes except the active tab of the front window and any tab this cleanup chat or a live chat that is
 not finished uses: a claude-in-chrome call or result names its tab id, or an https URL anywhere in the transcript has its
@@ -14,11 +19,13 @@ host and path (a reopened tab gets a new id; a tab opened with open-link never h
 quits Chrome. When more than one Google Chrome copy is running (an automation or test browser), it closes nothing and
 says why: the tabs it can read may belong to the wrong copy.
 """
-import calendar, importlib.util, json, os, re, shutil, signal, subprocess, sys, time, uuid
+import calendar, importlib.util, json, math, os, re, shutil, signal, subprocess, sys, time, uuid
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 IDLE_S = 600          # tty untouched this long before a chat may close
+FOCUS_SAME_S = 1.0    # another tty bumped this close in time: a Ghostty focus event, not input
+CLOSE_FOCUS_S = 5.0   # a bump up to this long after a close in this run: the next tab getting focus
 EXIT_WAIT_S = 10      # how long Claude gets to exit after SIGTERM
 POLL_S = 0.2
 TTY_RE = re.compile(r"^ttys\d+$")
@@ -167,6 +174,31 @@ def decide(chat, tail_result, own_tty, tty_idle_s, front_tty):
     return "CLOSE", f"complete, idle {int(tty_idle_s // 60)} min"
 
 
+def input_idle(chat, tty_idle_s, other_idles, close_ages, now):
+    """Seconds since the chat's last input. tty_idle_s as it is, unless it is recent and looks like a Ghostty focus
+    event: another tty's idle time (other_idles) within FOCUS_SAME_S of it, or within CLOSE_FOCUS_S after a close
+    made in this run (close_ages: seconds since each). Then now - statusUpdatedAt, or None when that is unusable."""
+    if tty_idle_s is None or tty_idle_s >= IDLE_S:
+        return tty_idle_s
+    noise = any(abs(o - tty_idle_s) <= FOCUS_SAME_S for o in other_idles) or \
+        any(c - CLOSE_FOCUS_S <= tty_idle_s <= c + 1 for c in close_ages)
+    if not noise:
+        return tty_idle_s
+    at = chat.get("statusUpdatedAt")  # epoch ms
+    if not isinstance(at, (int, float)) or isinstance(at, bool) or not math.isfinite(at):
+        return None
+    idle = now - at / 1000
+    return idle if idle >= 0 else None
+
+
+def chat_idle(chat, tty, ps_out, tty_idle, closed_at, now):
+    """input_idle for chat on tty, reading every other ttys* tty in ps_out (`ps -axo pid=,tty=,...`) at one moment."""
+    t = now()
+    others = {p[1] for p in _ps_rows(ps_out) if len(p) >= 2 and TTY_RE.match(p[1]) and p[1] != tty}
+    other_idles = [i for i in (tty_idle(o, t) for o in sorted(others)) if i is not None]
+    return input_idle(chat, tty_idle(tty, t), other_idles, [t - c for c in closed_at], t)
+
+
 def _ps_rows(ps_out):
     for line in ps_out.splitlines():
         parts = line.split()
@@ -201,7 +233,7 @@ def read_session(f):
         return None
     return {"pid": pid, "sessionId": str(d.get("sessionId") or ""), "entrypoint": d.get("entrypoint"),
             "status": d.get("status"), "name": d.get("name") or "", "procStart": d.get("procStart"),
-            "startedAt": d.get("startedAt")}
+            "startedAt": d.get("startedAt"), "statusUpdatedAt": d.get("statusUpdatedAt")}
 
 
 def _struct(lstart):
@@ -556,6 +588,8 @@ def main(argv=None, run_ps=_run_ps, run_osascript=_run_osascript, kill=os.kill, 
     if tail is None:
         print(f"tabs: closing nothing — {why}")
 
+    closed_at = []  # when each close in this run happened: the next tab in that window gets a focus event
+
     def verdict(chat):
         if tail is None:
             return "KEEP", "completeness unknown"
@@ -566,7 +600,7 @@ def main(argv=None, run_ps=_run_ps, run_osascript=_run_osascript, kill=os.kill, 
             t = _tail_of(tail, chat)
         except Exception as e:  # noqa: BLE001 - an unreadable transcript keeps the tab
             return "KEEP", f"transcript unreadable: {type(e).__name__}"
-        v, reason = decide(chat, t, me, tty_idle(chat["tty"], now()), front_tty)
+        v, reason = decide(chat, t, me, chat_idle(chat, chat["tty"], ps_out, tty_idle, closed_at, now), front_tty)
         if v == "CLOSE" and front_id and not front_tty:
             kept = front_by_id(chat["tty"], front_id, run_osascript, write_mark, sleep)
             if kept:
@@ -591,7 +625,7 @@ def main(argv=None, run_ps=_run_ps, run_osascript=_run_osascript, kill=os.kill, 
         if v != "CLOSE":
             continue
         ok, reason = close_chat(chat, home, tail, me, front_id, front_tty, run_ps, run_osascript, kill, pid_alive,
-                                tty_idle, write_mark, sleep, now)
+                                tty_idle, write_mark, sleep, now, closed_at)
         if ok:
             closed += 1
             print(f"   CLOSED {_label(chat)}")
@@ -603,8 +637,9 @@ def main(argv=None, run_ps=_run_ps, run_osascript=_run_osascript, kill=os.kill, 
 
 
 def close_chat(chat, home, tail, me, front_id, front_tty, run_ps, run_osascript, kill, pid_alive, tty_idle,
-               write_mark, sleep, now):
-    """(True, "") when the chat's Claude exited and its terminal closed, else (False, why it was kept)."""
+               write_mark, sleep, now, closed_at):
+    """(True, "") when the chat's Claude exited and its terminal closed, else (False, why it was kept).
+    closed_at holds the time of every close in this run; a successful close appends its own."""
     pid, tty = chat["pid"], chat["tty"]
     # Re-read what we act on right before acting: the session file, the pid's tty and the verdict.
     fresh = read_session(chat["file"])
@@ -612,14 +647,16 @@ def close_chat(chat, home, tail, me, front_id, front_tty, run_ps, run_osascript,
         return False, "session gone"
     if fresh["status"] != "idle":
         return False, "became busy"
-    bad = proc_check({**chat, **fresh, "tty": tty}, run_ps(PROC_FIELDS))
+    ps_out = run_ps(PROC_FIELDS)
+    bad = proc_check({**chat, **fresh, "tty": tty}, ps_out)
     if bad:
         return False, bad
     try:
         t = _tail_of(tail, chat)
     except Exception as e:  # noqa: BLE001
         return False, f"transcript unreadable: {type(e).__name__}"
-    v, reason = decide({**chat, **fresh, "tty": tty}, t, me, tty_idle(tty, now()), front_tty)
+    cur = {**chat, **fresh, "tty": tty}
+    v, reason = decide(cur, t, me, chat_idle(cur, tty, ps_out, tty_idle, closed_at, now), front_tty)
     if v != "CLOSE":
         return False, reason
 
@@ -651,6 +688,7 @@ def close_chat(chat, home, tail, me, front_id, front_tty, run_ps, run_osascript,
         rc = 1
     if rc != 0:
         return False, "terminal did not close"
+    closed_at.append(now())
     pane = home / ".claude" / "state" / "free-panes" / f"{tty}.json"
     try:
         pane.unlink()
