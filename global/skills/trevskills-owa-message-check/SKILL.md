@@ -12,15 +12,26 @@ Run all three sources every run, even when one looks quiet.
 
 ## Urgent mode (/trevskills-owa-message-check urgent)
 
-When the arguments hold `urgent`:
+When the arguments hold `urgent` (Trevor 2026-12-16, after a 20 minute run that listed ten people: "Urgent respinses
+shouldnt be taking you 20 minutes"):
+- **Speed.** Cards print within about 5 minutes. Read all sources in parallel in one pass, with one re-check of the
+  listed threads right before the reply. No side research first (art images, live stock, past orders, invoice PDFs):
+  look up only a fact the draft itself states as true. Anything else not checked is one line in **Action needed**.
 - Gather the same three sources and the call log, but only the last **7 days** (no older 🌀 look back).
 - Run section 4 as usual, then ask Jev one more question about each person who spoke last (`--top 1000 --min 0.5`, a
-  listed line is yes): "Does this need Trevor's reply today: they are ready to order, approve a quote or pay, a pickup,
-  deadline or event is within 3 days, or something is wrong with their order?"
-- List only *Plans to confirm* and the people that question says yes to. Never *Stale, not resolved* or *Maybe sorted
-  by a call*.
-- Section 0 runs first, as in every run. Everything else (cards, ranking, numbering, drafts, quote building, the no-Jev
-  fallback) follows sections 0 and 4 to 6 unchanged, for the listed people only.
+  listed line is yes): "Does this need Trevor's reply today: they are ready to pay or have approved a quote, a pickup,
+  deadline or event is within 3 days, something is wrong with their order, or it is a new order of about 100 pieces or
+  more?"
+- List only *Plans to confirm* and the people that question says yes to, at most about 6 cards. Never *Stale, not
+  resolved* or *Maybe sorted by a call*.
+- Never list a customer who is slow to pay or still owes when their ask is small (the private customer difficulty
+  memory note says who).
+- Never list a quote still being worked out, or a new ask, with no due date, event or pickup within 3 days, unless it
+  is a new order of about 100 pieces or more. Those people go in one line of names under the cards ("Can wait: ...").
+- No quote is built in an urgent run (section 6 "New quotes are built during the check" is for the full run).
+  **Action needed** names the quote to build after the reply.
+- Section 0 runs first, as in every run. Everything else (cards, ranking, numbering, drafts, the no-Jev fallback)
+  follows sections 0 and 4 to 6 unchanged, for the listed people only, except the quote building above.
 
 ## 0. Vendor blockers (first, every run, urgent too)
 
