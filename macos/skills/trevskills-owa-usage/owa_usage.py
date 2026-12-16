@@ -213,55 +213,52 @@ def finish(totals):
     return totals
 
 
+def env_hosts(name, default):
+    """Host list from env var `name` (comma separated, empty = none), or a copy of `default` when unset."""
+    env = os.environ.get(name)
+    if env is None:
+        return list(default)
+    return [h.strip() for h in env.split(",") if h.strip()]
+
+
 def other_hosts():
     """Other Macs: OWA_USAGE_OTHER (comma separated, empty = none) or DEFAULT_OTHER."""
-    env = os.environ.get("OWA_USAGE_OTHER")
-    if env is None:
-        return list(DEFAULT_OTHER)
-    return [h.strip() for h in env.split(",") if h.strip()]
+    return env_hosts("OWA_USAGE_OTHER", DEFAULT_OTHER)
 
 
 def main_hosts():
     """Hosts counted for the main account: OWA_USAGE_MAIN_HOSTS (comma separated, empty = none) or MAIN_HOSTS."""
-    env = os.environ.get("OWA_USAGE_MAIN_HOSTS")
-    if env is None:
-        return list(MAIN_HOSTS)
-    return [h.strip() for h in env.split(",") if h.strip()]
+    return env_hosts("OWA_USAGE_MAIN_HOSTS", MAIN_HOSTS)
 
 
-def other_mac(host, since, until):
-    """One other Mac's count dict, or None when it is unreachable."""
+def remote_count(host, args):
+    """Run this script on another Mac as `count <args>` over ssh: parsed JSON, or None when unreachable or ssh failed."""
     if host.startswith("-"):
         return None
     cmd = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "--", host,
-           "python3", "-", "count", "--since", since.isoformat(), "--until", until.isoformat()]
+           "python3", "-", "count", *args]
     try:
         with open(os.path.abspath(__file__), "rb") as src:
             res = subprocess.run(cmd, stdin=src, capture_output=True, timeout=300)
         data = json.loads(res.stdout.decode())
     except (OSError, ValueError, subprocess.SubprocessError):
         return None
-    if res.returncode != 0 or not isinstance(data, dict) or not isinstance(data.get("weighted"), int):
+    return data if res.returncode == 0 else None
+
+
+def other_mac(host, since, until):
+    """One other Mac's count dict, or None when it is unreachable."""
+    data = remote_count(host, ["--since", since.isoformat(), "--until", until.isoformat()])
+    if not isinstance(data, dict) or not isinstance(data.get("weighted"), int):
         return None
     return data
 
 
 def remote_days(host, since, until, account):
     """{day: weighted} counted on another Mac, or None when it is unreachable."""
-    if host.startswith("-"):
-        return None
-    cmd = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "--", host,
-           "python3", "-", "count", "--by-day", "--account", account,
-           "--since", since.isoformat(), "--until", until.isoformat()]
-    try:
-        with open(os.path.abspath(__file__), "rb") as src:
-            res = subprocess.run(cmd, stdin=src, capture_output=True, timeout=300)
-        data = json.loads(res.stdout.decode())
-    except (OSError, ValueError, subprocess.SubprocessError):
-        return None
-    if res.returncode != 0 or not isinstance(data, dict):
-        return None
-    if not all(isinstance(k, str) and isinstance(v, int) for k, v in data.items()):
+    data = remote_count(host, ["--by-day", "--account", account,
+                               "--since", since.isoformat(), "--until", until.isoformat()])
+    if not isinstance(data, dict) or not all(isinstance(k, str) and isinstance(v, int) for k, v in data.items()):
         return None
     return data
 
