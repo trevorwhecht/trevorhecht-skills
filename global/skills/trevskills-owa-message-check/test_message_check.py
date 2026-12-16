@@ -59,10 +59,16 @@ class UrgentMode(unittest.TestCase):
         section = flat(text[text.index("## Urgent mode"):text.index("## 1. Gather")])
         for phrase in (
             "last **7 days**",
-            "Does this need Trevor's reply today: they are ready to order, approve a quote or pay, a pickup, "
-            "deadline or event is within 3 days, or something is wrong with their order?",
-            "List only *Plans to confirm* and the people that question says yes to. "
+            "Does this need Trevor's reply today: they are ready to pay or have approved a quote, a pickup, "
+            "deadline or event is within 3 days, something is wrong with their order, or it is a new order of "
+            "about 100 pieces or more?",
+            "List only *Plans to confirm* and the people that question says yes to, at most about 6 cards. "
             "Never *Stale, not resolved* or *Maybe sorted by a call*.",
+            "Cards print within about 5 minutes",
+            "No side research first",
+            "No quote is built in an urgent run",
+            "Those people go in one line of names under the cards",
+            "Never list a customer who is slow to pay or still owes when their ask is small",
         ):
             self.assertIn(phrase, section)
 
