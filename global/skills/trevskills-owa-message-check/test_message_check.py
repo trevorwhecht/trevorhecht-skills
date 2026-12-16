@@ -60,8 +60,9 @@ class UrgentMode(unittest.TestCase):
         for phrase in (
             "last **7 days**",
             "Does this need Trevor's reply today: they are ready to pay or have approved a quote, a pickup, "
-            "deadline or event is within 3 days, something is wrong with their order, or it is a new order of "
-            "about 100 pieces or more?",
+            "deadline or event is within 3 days, something is wrong with their order, they just moved a quote or "
+            "new order forward (picked a blank or colour, sent sizes or quantities, asked to fit a run in, "
+            "approved a mockup), or it is a new order of about 100 pieces or more?",
             "List only *Plans to confirm* and the people that question says yes to, at most about 6 cards. "
             "Never *Stale, not resolved* or *Maybe sorted by a call*.",
             "Cards print within about 5 minutes",
@@ -71,6 +72,26 @@ class UrgentMode(unittest.TestCase):
             "Never list a customer who is slow to pay or still owes when their ask is small",
         ):
             self.assertIn(phrase, section)
+
+
+    def test_a_customer_moving_an_order_forward_is_listed_with_no_date(self):
+        text = SKILL.read_text()
+        section = flat(text[text.index("## Urgent mode"):text.index("## 1. Gather")])
+        for phrase in (
+            "A customer whose last message moves a quote or new order forward is listed, dated or not",
+            "Only a quote still being worked out with no such step (art not settled, a general question about "
+            "options) stays under \"Can wait\"",
+        ):
+            self.assertIn(phrase, section)
+        self.assertNotIn("a new ask, with no due date", section)
+
+    def test_urgent_cards_rank_new_orders_before_placed_orders_and_difficult_customers(self):
+        text = SKILL.read_text()
+        section = flat(text[text.index("## Urgent mode"):text.index("## 1. Gather")])
+        self.assertIn(
+            "Urgent cards rank: vendor blockers (section 0), then customers moving a new order forward, then "
+            "replies about an order already placed", section)
+        self.assertIn("then a customer the private customer difficulty memory note says wastes Trevor's time", section)
 
 
 class VendorBlockers(unittest.TestCase):

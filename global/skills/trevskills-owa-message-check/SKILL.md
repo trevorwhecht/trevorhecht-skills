@@ -20,14 +20,22 @@ shouldnt be taking you 20 minutes"):
 - Gather the same three sources and the call log, but only the last **7 days** (no older 🌀 look back).
 - Run section 4 as usual, then ask Jev one more question about each person who spoke last (`--top 1000 --min 0.5`, a
   listed line is yes): "Does this need Trevor's reply today: they are ready to pay or have approved a quote, a pickup,
-  deadline or event is within 3 days, something is wrong with their order, or it is a new order of about 100 pieces or
-  more?"
+  deadline or event is within 3 days, something is wrong with their order, they just moved a quote or new order forward
+  (picked a blank or colour, sent sizes or quantities, asked to fit a run in, approved a mockup), or it is a new order
+  of about 100 pieces or more?"
 - List only *Plans to confirm* and the people that question says yes to, at most about 6 cards. Never *Stale, not
   resolved* or *Maybe sorted by a call*.
 - Never list a customer who is slow to pay or still owes when their ask is small (the private customer difficulty
   memory note says who).
-- Never list a quote still being worked out, or a new ask, with no due date, event or pickup within 3 days, unless it
-  is a new order of about 100 pieces or more. Those people go in one line of names under the cards ("Can wait: ...").
+- A customer whose last message moves a quote or new order forward is listed, dated or not: they picked a blank or
+  colour, sent sizes or quantities, asked to fit a run in, or approved a mockup. Only a quote still being worked out
+  with no such step (art not settled, a general question about options) stays under "Can wait". Those people go in
+  one line of names under the cards ("Can wait: ...").
+- Urgent cards rank: vendor blockers (section 0), then customers moving a new order forward, then replies about an
+  order already placed (a pickup time, an add on, a "done today" update, someone who already said when their part
+  happens), then a customer the private customer difficulty memory note says wastes Trevor's time. (Why, Trevor
+  2026-12-16: he named two new orders as urgent, ahead of replies about placed orders and a customer who wasted his
+  time. Backlog #gvx6, rank by profit at stake, changes the full run later.)
 - No quote is built in an urgent run (section 6 "New quotes are built during the check" is for the full run).
   **Action needed** names the quote to build after the reply.
 - Section 0 runs first, as in every run. Everything else (cards, ranking, numbering, drafts, the no-Jev fallback)
