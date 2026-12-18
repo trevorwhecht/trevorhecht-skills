@@ -140,6 +140,19 @@ class Auto(unittest.TestCase):
         self.assertFalse((self.dir / "last-run").exists())
         self.assertFalse((self.dir / "lock").exists())
 
+    def test_claude_in_home_local_bin_found_with_launchd_path(self):
+        local = Path(self.tmp.name) / ".local/bin"
+        local.mkdir(parents=True)
+        (local / "claude").symlink_to(self.fake)
+        env = {k: v for k, v in self.env.items() if k != "MAC_CLEANUP_AUTO_CLAUDE"}
+        env.update(PATH="/usr/bin:/bin:/usr/sbin:/sbin", SCRUM_FREE_DISK_GB="14")
+        r = subprocess.run([sys.executable, str(AUTO), "check"], env=env, capture_output=True, text=True)
+        self.assertNotIn("not found", r.stdout)
+        out = self.out()
+        self.assertIn("auto disk", out)
+        path = [l for l in out.splitlines() if l.startswith("PATH=")][0][5:].split(":")
+        self.assertEqual(path[0], str(local))
+
     def test_run_args_and_env(self):
         self.check(SCRUM_FREE_DISK_GB="14")
         out = self.out()

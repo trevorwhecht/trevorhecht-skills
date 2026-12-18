@@ -105,9 +105,15 @@ def read_stamp(path):
         return None
 
 
+def search_path():
+    """launchd's PATH is minimal; the native installer puts claude in ~/.local/bin, Homebrew in /opt/homebrew/bin."""
+    return ":".join([os.path.join(home(), ".local/bin"), "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin",
+                     os.environ.get("PATH", "")])
+
+
 def run_claude(trigger, r, claude, d):
     env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CONFIG_DIR"}
-    env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:" + env.get("PATH", "")
+    env["PATH"] = search_path()
     cmd = [claude, "-p", "--model", "sonnet", "--allowedTools", *allowed_tools(d), "--", prompt(trigger, r)]
     log = open(os.path.join(d, "run.log"), "a")
     return subprocess.Popen(cmd, env=env, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
@@ -133,8 +139,7 @@ def check(dry):
         trig = decide(r, board, read_stamp(stamp), time.time())
         print(f"mac-cleanup auto: {'would run: ' + trig if trig else 'no run'} ({line})")
         return 0
-    claude = os.environ.get("MAC_CLEANUP_AUTO_CLAUDE") or shutil.which(
-        "claude", path="/opt/homebrew/bin:/usr/local/bin:" + os.environ.get("PATH", ""))
+    claude = os.environ.get("MAC_CLEANUP_AUTO_CLAUDE") or shutil.which("claude", path=search_path())
     if not claude or not os.access(claude, os.X_OK):
         print("mac-cleanup auto: claude binary not found; nothing run")
         return 0
