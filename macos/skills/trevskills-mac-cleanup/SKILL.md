@@ -42,6 +42,16 @@ Trevor wants a **full report every single time this skill is used**. Workflow:
 
 The report persists free-space + timestamp to `~/.mac-cleanup/last-run`, so each run also shows change-since-last-run and derives the recommended cleanup frequency from the actual fill rate. Never skip the report — it is the point of running the skill for Trevor.
 
+## Auto mode
+
+`auto.py check` (LaunchAgent `com.trevskills.mac-cleanup-auto`, every 30 min, installed with `auto.py install`) starts this skill as `/trevskills-mac-cleanup auto <disk|ram|swap>` with the readings and `baseline_kb` in the prompt. Nobody is there: pick what to clear and apply it, with no approval step (the dry-run-first and approval gates above are for a person at the keyboard). Run only the skill script's `scan`, `clean`, `assets`, `transcripts`, `worktrees`, `processes` and `report`, `kill`, `osascript` and files under `~/.mac-cleanup/auto/`.
+
+- **disk** trigger may run `clean --apply`, `assets trash --apply`, `transcripts --apply` (the digest floor stays) and `worktrees --apply`.
+- **ram** or **swap** trigger may run `processes reset --apply`, and may `kill` a swap holder only when `processes` marks it `ORPHAN` and `STOP FIRST` and it is not live work and not `USED BY`.
+- **Never**: `clean system-caches`, app or app data removal, iCloud offload, tabs, Messages, emptying Trash, any `rm` outside the safe cache set.
+
+End with `report <baseline_kb>` saved to `~/.mac-cleanup/auto/<date>.md`, then one `osascript` notification: GB freed, GB free, and a flag when under 10 GB free. Put what auto mode may not do (unused apps, big files, Trash size) in that report under `For Trevor`.
+
 ## Safety model
 
 - **Cache purge** never touches `~/Documents`, `~/Desktop`, `~/Downloads`, `~/Developer`, `~/Pictures`, `~/Movies`, `.ssh`, `.gnupg`, Keychains, `~/Library/Messages` content, or any `*.photoslibrary`.
