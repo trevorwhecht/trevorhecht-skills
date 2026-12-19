@@ -138,6 +138,23 @@ class ShipTests(Case):
         self.assertEqual(self.rows(), [])
         self.assertEqual(self.bundles(), [])
 
+    def test_ssh_dies_early_big_bundle_does_not_hang(self):
+        for i in range(4):
+            (self.arc / "proj" / ("big%d.jsonl.gz" % i)).write_bytes(os.urandom(2 * 1024 * 1024))
+        before = self.all_gz()
+        r = subprocess.run(["/usr/bin/python3", str(SHIP), "ship"], env=dict(self.env, FAKE_MODE="failcat"),
+                           capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 1)
+        self.assertEqual(self.all_gz(), before)
+        self.assertEqual(self.rows(), [])
+
+    def test_loose_secrets_folder_is_tightened(self):
+        d = self.home / ".config" / "secrets"
+        d.mkdir(parents=True)
+        d.chmod(0o755)
+        self.ship_py("ship")
+        self.assertEqual(stat.S_IMODE(d.stat().st_mode), 0o700)
+
     def test_corrupt_remote_keeps_local(self):
         before = self.all_gz()
         r = self.ship_py("ship", FAKE_MODE="corrupt")

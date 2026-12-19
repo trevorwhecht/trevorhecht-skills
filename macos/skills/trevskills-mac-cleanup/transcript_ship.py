@@ -66,9 +66,8 @@ def ssh_run(base, cmd, timeout=600):
 def get_key():
     path = key_path()
     folder = os.path.dirname(path)
-    if not os.path.exists(folder):
-        os.makedirs(folder, mode=0o700, exist_ok=True)
-        os.chmod(folder, 0o700)
+    os.makedirs(folder, mode=0o700, exist_ok=True)
+    os.chmod(folder, 0o700)
     try:
         fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     except FileExistsError:
@@ -180,7 +179,7 @@ def lock_archive(block):
 
 def drop_part(base, rdir, name):
     try:
-        ssh_run(base, 'rm -f %s/%s.part' % (rdir, name), 30)
+        ssh_run(base, 'rm -f %s/%s' % (rdir, shlex.quote(name + ".part")), 30)
     except Exception:
         pass
 
@@ -202,7 +201,7 @@ def send_bundle(base, rdir, name, members, key):
                                stderr=subprocess.DEVNULL, env=dict(os.environ, **{KEY_NAME: key}))
         procs.append(enc)
         tar.stdout.close()
-        ssh = subprocess.Popen(base + [remote_cmd('mkdir -p %s && cat > %s/%s.part' % (rdir, rdir, name))],
+        ssh = subprocess.Popen(base + [remote_cmd('mkdir -p %s && cat > %s/%s' % (rdir, rdir, shlex.quote(name + ".part")))],
                                stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         procs.append(ssh)
         h = hashlib.sha256()
@@ -212,11 +211,15 @@ def send_bundle(base, rdir, name, members, key):
                 ssh.stdin.write(chunk)
             ssh.stdin.close()
         except OSError:
-            pass
+            for p in procs:
+                p.kill()
+            for p in procs:
+                p.wait()
+            raise Fail("copy to the shop failed")
         rcs = [p.wait() for p in procs]
         if any(rcs):
             raise Fail("copy to the shop failed")
-        r = ssh_run(base, 'shasum -a 256 %s/%s.part' % (rdir, name), 600)
+        r = ssh_run(base, 'shasum -a 256 %s/%s' % (rdir, shlex.quote(name + ".part")), 600)
         got = r.stdout.decode(errors="replace").split()[:1]
         if r.returncode != 0 or got != [h.hexdigest()]:
             raise Fail("shop copy does not match (sha256 mismatch)")
@@ -300,7 +303,7 @@ def _ship_locked(arc, base):
     name = None
     for i in range(10):
         cand = (now + datetime.timedelta(minutes=i)).strftime("%Y-%m-%d-%H%M") + ".tar.enc"
-        r = ssh_run(base, 'test -e %s/%s' % (rdir, cand), 30)
+        r = ssh_run(base, 'test -e %s/%s' % (rdir, shlex.quote(cand)), 30)
         if r.returncode == 1:
             name = cand
             break
@@ -311,7 +314,7 @@ def _ship_locked(arc, base):
     members = ["./%s/%s.gz" % (x["proj"], x["rel"]) for x in listed]
     try:
         send_bundle(base, rdir, name, members, key)
-        r = ssh_run(base, 'mv %s/%s.part %s/%s' % (rdir, name, rdir, name), 60)
+        r = ssh_run(base, 'mv %s/%s %s/%s' % (rdir, shlex.quote(name + ".part"), rdir, shlex.quote(name)), 60)
         if r.returncode != 0:
             raise Fail("could not finish the bundle on the shop")
     except (Fail, OSError, subprocess.SubprocessError) as e:
@@ -374,7 +377,7 @@ def pull(rows, label):
             with open(names, "w") as f:
                 for r in items:
                     f.write("./%s/%s.gz\n" % (r[1], r[5]))
-            ssh = subprocess.Popen(base + [remote_cmd('cat %s/%s' % (rdir, bundle))], stdout=subprocess.PIPE,
+            ssh = subprocess.Popen(base + [remote_cmd('cat %s/%s' % (rdir, shlex.quote(bundle)))], stdout=subprocess.PIPE,
                                    stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             dec = subprocess.Popen(openssl_cmd(True), stdin=ssh.stdout, stdout=subprocess.PIPE,
                                    stderr=subprocess.DEVNULL, env=dict(os.environ, **{KEY_NAME: key}))
