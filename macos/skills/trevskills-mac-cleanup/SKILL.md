@@ -29,9 +29,10 @@ Trevor wants a **full report every single time this skill is used**. Workflow:
    Run the `scan` first anyway and **print the file list in the report** — not as a gate, but so there's a record of what was removed.
    This applies **in shared iCloud folders too** — he was shown that removals there propagate to collaborators and chose it deliberately. Do not re-litigate it each run.
    Files always go to `~/.Trash` (recoverable ~30 days), never `rm` — that safety property is what makes the automatic sweep acceptable, so never "optimize" it into a delete.
-2d. **Always run both sweep dry-runs and print their lists in the report:**
-   `./trevskills-mac-cleanup.sh worktrees` (scrum worktrees of done/aborted jobs) and `./trevskills-mac-cleanup.sh transcripts` (Claude transcripts older than 10 days and than every scrum digest's read window).
-   Unlike `assets`, these keep the approval gate: show the user both lists, and run `worktrees --apply` / `transcripts --apply` only after the user says yes. Name any branch the apply kept as unmerged so the user can `git branch -D` it by hand.
+2d. **Always run the safe cache set, the build caches and both sweeps, and apply them, no approval step** (Trevor 2026-12-14: "I want you to not ask me anymore for mac clean up just clean what should be cleaned"):
+   `./trevskills-mac-cleanup.sh clean`, `clean build-caches`, `worktrees` (scrum worktrees of done/aborted jobs) and `transcripts` (Claude transcripts older than 10 days and than every scrum digest's read window), each as a dry-run whose list goes in the report, then the same command with `--apply`.
+   The one check kept: `transcripts --apply` always runs with the digest floor and the e2e week floor the script computes, never a shorter cutoff, so no transcript is archived before a digest has read it. `build-caches` keeps a `.next`/`.turbo` dir a process has open (`[in use, kept]`) and the build caches of a scrum worktree whose job is not done or aborted (`[live job, kept]`). Name any branch the apply kept as unmerged so the user can `git branch -D` it by hand.
+   Still asked first: `clean system-caches` (it removes ms-playwright browsers), app or app data removal, iCloud offload, snapshots (admin password) and audit removals.
 2e. **Deeper dig (when he asks "what else is using space")** — `audit storage` in one go: space map, system data, leftovers of uninstalled apps, apps unopened 180+ days, large files. List what you find, Trash only what he approves (`mv` into `~/.Trash`; a root-owned `/Applications` app he approved goes to the Trash through Finder: `osascript -e 'tell application "Finder" to delete (POSIX file "<app path>" as alias)'` (macOS asks for his password when needed; worked for Zoom 2026-12-05). Never list an approved removal for him to do by hand). Found 2026-10-28: ~2.5 GB of uninstalled-app leftovers, Discord/Postman/Zoom unused, Claude desktop's 11 GB VM (he uses only the terminal and Chrome).
    **Never offer or remove an app, or its data, that the audit marks `USED BY` / `IN USE`.** Scrum jobs and skills launch apps headless (Docker for a project's DB, Blender, PhotoCraft), so Trevor not opening it proves nothing. Docker's `Docker.raw` holds container volumes, so trashing it deletes local dev databases (boisepartyco-pg). Before removing any other app, check its own logs or data folder for a launch in the last 30 days and find what started it. Never `rm` an app's root-owned helpers (`/Library/LaunchDaemons`, `/Library/PrivilegedHelperTools`, `/usr/local/bin` links): the Trash can't bring those back.
 2f. **Always close finished tabs, and apply:** run `./trevskills-mac-cleanup.sh tabs`, print its CLOSE/KEEP list in the report, then run `./trevskills-mac-cleanup.sh tabs --apply` with no approval step (Trevor 2026-12-07: he is fine with closing all but one tab, and a tab still being worked in stays until it finishes).
@@ -98,7 +99,7 @@ Cache categories: `app-caches` `dev-caches` `adobe-caches` `messages-cache` `log
 
 **NEVER store passwords.** The `snapshots` step uses `sudo` and must let macOS prompt for the password interactively every run. Do not hardcode a password anywhere in this skill — a plaintext admin password in a file is a full-system credential leak.
 
-**Always** dry-run and show the list before any `--apply` — with one deliberate exception: **`assets` no longer needs approval** (Trevor's call, 2026-08-24). Still print the scanned list in the report so there's a record, but apply without waiting. Everything else (cache purge, offload, archive, snapshots, worktrees, transcripts) keeps the dry-run-then-approve gate. `tabs` (step 2f) also applies without approval.
+**Always** dry-run and show the list before any `--apply` — with one deliberate exception: **`assets` no longer needs approval** (Trevor's call, 2026-08-24). Still print the scanned list in the report so there's a record, but apply without waiting. So do the safe cache set, `build-caches`, `worktrees` and `transcripts` (Trevor 2026-12-14, step 2d): print each list in the report, then apply. Only `system-caches`, offload, archive, snapshots, app or app data removal and audit removals keep the dry-run-then-approve gate. `tabs` (step 2f) also applies without approval.
 
 Note Desktop/Documents are usually iCloud-synced, and some folders (e.g. `~/Desktop/Mockups`) are **shared with clients** — trashing there propagates to collaborators as well as his other devices. He was shown this and opted in anyway; files land in `~/.Trash` and are recoverable ~30 days. Say what was removed in the report; don't stop to ask.
 
@@ -192,7 +193,7 @@ Trimming old messages is done by the user in **Messages → Settings → General
 
 ## Common mistakes
 
-- `--apply` without showing the dry-run first. Don't.
+- `--apply` without printing the dry-run list in the report first. Don't. Asking Trevor to approve the safe set, build caches, worktrees or transcripts is also a mistake: apply them (step 2d); ask only for `system-caches`, apps, offload, snapshots and audit removals.
 - Blanket `*asset*` matching — catches Photos internals and `*FINAL*` files. Use the scoped `assets` command.
 - Treating the audit as a malware *scanner* — it reviews persistence points; recommend a real scanner for certainty.
 - Deleting Messages expecting local-only effect while Messages-in-iCloud is ON. It syncs everywhere.

@@ -166,6 +166,25 @@ cat_system_caches() {
   done
 }
 
+# Succeeds when $1 sits inside <repo>/.claude/worktrees/scrum-<id>[-base] and that repo's scrum/board.json
+# does not show job <id> as done or aborted (a missing or unreadable board counts as live: never read as stale).
+live_job_worktree() {
+  python3 - "$1" <<'PY'
+import json, re, sys
+m = re.match(r"(.*)/\.claude/worktrees/scrum-([^/]+?)(-base)?(?:/|$)", sys.argv[1])
+if not m:
+    sys.exit(1)
+repo, jid = m.group(1), m.group(2)
+try:
+    with open(repo + "/scrum/board.json") as f:
+        jobs = json.load(f)["jobs"]
+    stage = next((j.get("stage") for j in jobs if isinstance(j, dict) and j.get("id") == jid), None)
+except (OSError, ValueError, KeyError, TypeError):
+    sys.exit(0)
+sys.exit(1 if stage in ("done", "aborted") else 0)
+PY
+}
+
 cat_build_caches() {
   echo "== build-caches (Next.js/Turbo .next, .next-* & .turbo — auto-rebuild, break nothing) =="
   # These live under ~/Developer (a protected root), so purge_dir would skip them.
@@ -173,6 +192,10 @@ cat_build_caches() {
   local d sz
   while IFS= read -r d; do
     sz="$(human "$d")"
+    # A live scrum e2e or dev server writes here: keep a dir a process has open, and the dirs of a
+    # scrum worktree whose job is not done or aborted (an e2e between file writes holds nothing open).
+    if [[ -n "$(lsof -t +D "$d" 2>/dev/null)" ]]; then printf '   [in use, kept] %s\n' "$d"; continue; fi
+    if live_job_worktree "$d"; then printf '   [live job, kept] %s\n' "$d"; continue; fi
     if [[ "$APPLY" == "1" ]]; then rm -rf "$d" && printf '   [freed ~%s] %s\n' "${sz:-0}" "$d"
     else printf '   [would free ~%s] %s\n' "${sz:-0}" "$d"; fi
   done < <(find "${HOME_DIR}/Developer" -type d \( -name ".next" -o -name ".next-*" -o -name ".turbo" \) -prune 2>/dev/null)
