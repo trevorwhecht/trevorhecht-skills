@@ -168,16 +168,23 @@ Then place each person, taking the first line that fits:
 - **Trevor spoke last, not resolved, quiet 3+ days, within 30 days** → *Stale, not resolved*.
 - Anything else is left out.
 
-Then rank every person still listed, with `--top 1000 --min 0` so every line gets a score: "How likely is a reply from
-Trevor right now to turn into a big paid order soon? A bigger order (more pieces, more prints, a past big customer) and
-one closer to paying ranks higher." That score orders the cards (section 5), nothing else.
+Then rank every person still listed, with `--top 1000 --min 0` so every line gets a score: "How much profit rides on a
+reply from Trevor right now? More pieces, more prints and a bigger order total rank higher; blanks with no prints and
+1 piece asks rank lowest." Each person's line carries their order facts (pieces, print count, total from
+`GET /api/quotes/agent/lines` for an order link in the thread). That score orders the cards (section 5), nothing else.
+
+**A 1 piece name embroidery ask** (a name on a stocking or hat) gets no card: Claude texts them for the exact name and a
+font (a name they already gave is not asked again), queues a simple text digitize job on the edit board, and texts back
+the mockup. Never invite them in or set a drop off before they approve the mockup. The card list names it in one
+handled line.
 
 ## 5. Output
 
 Everything goes inside `## Summary`, right under the call to action, as numbered cards, one per person, never as
 tables in the body. Cards are numbered 1, 2, 3 … top to bottom, and the numbers always read in order down the page, so
-Trevor can answer "3 send, 7 drop". *Plans to confirm* cards always come first, today's before tomorrow's. The rest of
-the cards are one list ranked by the section 4 score, highest first; a tie, or
+Trevor can answer "3 send, 7 drop". Vendor blocker cards (section 0) come first. Every other card, *Plans to confirm*
+included, is one list ranked by the section 4 profit score, highest first; a *Plans to confirm* card for today breaks a
+tie only. A tie, or
 every card when Jev fails (marked "(no Jev)"), goes most recent last message first. Section 4's placement decides who is
 listed, not the order. A follow-up reply keeps the first reply's order (section 3) and adds new people at the end. No
 group headings and no `None.` lines.
@@ -252,7 +259,8 @@ and send"), Claude makes the change in that same chat with the agent quote API (
 on dev first) or the quote builder, opens every mockup, and puts the order link in the draft. **Action needed** then
 holds only what Trevor must decide (a colour, a price he hasn't OK'd).
 
-The skill never sends anything. Trevor sends each draft himself.
+The skill never sends anything. Trevor sends each draft himself. The one exception is the 1 piece name embroidery
+ask in section 4, which Claude handles itself.
 
 ## Example
 
