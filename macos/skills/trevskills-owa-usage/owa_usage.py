@@ -18,6 +18,7 @@ import socket
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 PLAN_USD = 200
@@ -334,11 +335,12 @@ def ensure_local(path, timeout=60, sleep=time.sleep):
     """Ask iCloud to download an evicted file and wait until it reads (about 60 s at most)."""
     if not is_dataless(path):
         return
+    deadline = time.monotonic() + timeout
     try:
-        subprocess.run(["brctl", "download", "--", str(path)], capture_output=True, timeout=timeout)
+        subprocess.run(["brctl", "download", "--", str(path)], capture_output=True,
+                       timeout=max(0.1, deadline - time.monotonic()))
     except (OSError, subprocess.SubprocessError) as e:
         print("brctl download failed for {}: {}".format(path, e), file=sys.stderr)
-    deadline = time.monotonic() + timeout
     while is_dataless(path) and time.monotonic() < deadline:
         sleep(1)
 
@@ -473,21 +475,35 @@ def cmd_report(now):
     files[cur_month].setdefault(cur_key, None)
     # The seed reads rows as they were before this recount, which drops an old lump once chang answers.
     before = {m: dict(files.get(m, {})) for m in SEED_MONTHS}
-    for month, rows in files.items():
-        changed = False
-        for key, old in list(rows.items()):
-            if old is not None and old["status"] == "final":
-                continue
-            s, e = bounds_from_start(dt.date.fromisoformat(key))
-            rows[key] = recount(s, e, now, old)
-            changed = True
-        if changed:
-            (out_dir / (month + ".md")).write_text(render(month, rows))
+    # Until days.json is seeded, the rows seed_days reads keep their lump; they are recounted after a successful seed.
+    held = set()
+    if not is_seeded():
+        held = {(m, k) for m in SEED_MONTHS for k, v in files.get(m, {}).items()
+                if v is not None and k <= SEED_LAST_START}
+
+    def recount_rows(only_held):
+        for month, rows in files.items():
+            changed = False
+            for key, old in list(rows.items()):
+                if old is not None and old["status"] == "final":
+                    continue
+                if ((month, key) in held) != only_held:
+                    continue
+                s, e = bounds_from_start(dt.date.fromisoformat(key))
+                rows[key] = recount(s, e, now, old)
+                changed = True
+            if changed:
+                (out_dir / (month + ".md")).write_text(render(month, rows))
+
+    recount_rows(False)
     print("wrote {}".format(out_dir / (cur_month + ".md")))
     try:
         update_days(now, before)
     except Exception as e:  # the cache never fails report
         print("days.json not updated: {}".format(e), file=sys.stderr)
+    else:
+        if held:
+            recount_rows(True)
 
 
 DAYS_WINDOW = 35
@@ -498,6 +514,15 @@ SEED_MONTHS = ("2026-11", "2026-12")
 
 def days_path():
     return home() / "Library/Application Support/owa-usage/days.json"
+
+
+def is_seeded():
+    """True when days.json says the one-time seed ran. A missing, unreadable or non-object file is not seeded."""
+    try:
+        store = json.loads(days_path().read_text())
+    except (OSError, ValueError):
+        return False
+    return isinstance(store, dict) and bool(store.get("seeded"))
 
 
 def merge_days(store, account, host, days):
@@ -538,10 +563,11 @@ def update_days(now, before):
     path = days_path()
     gathered = [("owa", "this", count(first, local, True, "owa", True)),
                 ("main", "this", count(first, local, True, "main", True))]
-    for host in other_hosts():
-        gathered.append(("owa", host, remote_days(host, first, local, "owa")))
-    for host in main_hosts():
-        gathered.append(("main", host, remote_days(host, first, local, "main")))
+    jobs = [("owa", host) for host in other_hosts()] + [("main", host) for host in main_hosts()]
+    if jobs:
+        with ThreadPoolExecutor(max_workers=len(jobs)) as pool:
+            futures = [pool.submit(remote_days, host, first, local, account) for account, host in jobs]
+            gathered.extend((account, host, f.result()) for (account, host), f in zip(jobs, futures))
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(str(path.parent / "days.json.lock"), "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
@@ -556,8 +582,15 @@ def update_days(now, before):
             if not store.get("seeded"):
                 seed_days(store, before)
             tmp = path.with_name("days.json.tmp{}".format(os.getpid()))
-            tmp.write_text(json.dumps(store, indent=1, sort_keys=True))
-            os.replace(str(tmp), str(path))
+            try:
+                tmp.write_text(json.dumps(store, indent=1, sort_keys=True))
+                os.replace(str(tmp), str(path))
+            except BaseException:
+                try:
+                    tmp.unlink()
+                except OSError:
+                    pass
+                raise
         finally:
             fcntl.flock(lock, fcntl.LOCK_UN)
 

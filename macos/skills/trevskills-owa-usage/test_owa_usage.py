@@ -537,6 +537,29 @@ class TestDataless(Base):
                 mock.patch.object(owa_usage.subprocess, "run"):
             owa_usage.ensure_local(f, sleep=sleeps.append)
         self.assertEqual(len(sleeps), 1)
+    def test_one_deadline_shared_by_brctl_and_poll(self):
+        f = self.tmp / "2026-12.md"
+        f.write_text("")
+        clock = {"t": 1000.0}
+        seen = {}
+
+        def fake_run(cmd, **kw):
+            seen["timeout"] = kw["timeout"]
+            clock["t"] += 50
+            return subprocess.CompletedProcess(cmd, 0)
+
+        def sleep(n):
+            clock["t"] += n
+            slept.append(n)
+
+        slept = []
+        with mock.patch.object(owa_usage, "is_dataless", lambda p: True), \
+                mock.patch.object(owa_usage.subprocess, "run", fake_run), \
+                mock.patch.object(owa_usage.time, "monotonic", lambda: clock["t"]):
+            owa_usage.ensure_local(f, sleep=sleep)
+        self.assertEqual(seen["timeout"], 60)
+        self.assertLessEqual(sum(slept), 10)
+        self.assertLessEqual(clock["t"] - 1000.0, 60)
 
 MAIN_SID = "33333333-aaaa-bbbb-cccc-000000000003"
 DIR_MAIN_SID = "44444444-aaaa-bbbb-cccc-000000000004"
@@ -646,6 +669,54 @@ class TestDays(Base):
         self.assertTrue(self.days()["seeded"])
         self.cli("report", "--now", "2026-12-04T12:00", other="chang", main="")
         self.assertEqual(self.days()["owa"]["chang"], want)
+
+    def test_first_run_failure_keeps_lump(self):
+        old = TestReport.OLD_HEAD
+        f = self.month_file("2026-11")
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text("# Claude Usage 2026-11\n\nTotal $200: x\n\n{}\n|---|\n{}\n".format(old,
+            "| 2026-11-25 -> 2026-12-02 | 5 | 1.0% | 65,633,309 | 99.0% | - | $1.00 | $199.00 | other Mac pending |"))
+        store = self.home / "Library/Application Support/owa-usage/days.json"
+        store.parent.mkdir(parents=True)
+        store.write_text("not json")
+        self.two_homes()
+        r = self.cli("report", "--now", "2026-12-04T12:00", other="chang", main="")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("days.json not updated", r.stderr)
+        self.assertIn("65,633,309", f.read_text())
+        store.write_text(json.dumps({"owa": {"chang": {"2026-11-26": 30000000, "2026-11-28": 30000000}}}))
+        r = self.cli("report", "--now", "2026-12-04T12:00", other="chang", main="")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        d = self.days()
+        self.assertEqual(d["owa"]["chang"]["2026-11-26"], 35633309)
+        self.assertEqual(d["owa"]["chang"]["2026-11-28"], 30000000)
+        self.assertTrue(d["seeded"])
+
+    def test_remote_days_run_in_parallel(self):
+        import threading
+        barrier = threading.Barrier(3, timeout=30)
+
+        def fake(host, since, until, account):
+            barrier.wait()
+            return {"2026-11-12": len(host)}
+
+        with mock.patch.dict(os.environ, {"HOME": str(self.home), "OWA_USAGE_OTHER": "a,bb",
+                                          "OWA_USAGE_MAIN_HOSTS": "ccc"}), \
+                mock.patch.object(owa_usage, "remote_days", fake):
+            owa_usage.update_days(dt.datetime(2026, 11, 16, 12, 0).astimezone(), {})
+        d = self.days()
+        self.assertEqual(d["owa"]["a"], {"2026-11-12": 1})
+        self.assertEqual(d["owa"]["bb"], {"2026-11-12": 2})
+        self.assertEqual(d["main"]["ccc"], {"2026-11-12": 3})
+
+    def test_failed_write_removes_tmp(self):
+        self.two_homes()
+        d = self.home / "Library/Application Support/owa-usage"
+        with mock.patch.dict(os.environ, {"HOME": str(self.home), "OWA_USAGE_OTHER": "", "OWA_USAGE_MAIN_HOSTS": ""}), \
+                mock.patch.object(owa_usage.os, "replace", side_effect=OSError("boom")):
+            with self.assertRaises(OSError):
+                owa_usage.update_days(dt.datetime(2026, 11, 16, 12, 0).astimezone(), {})
+        self.assertEqual(list(d.glob("days.json.tmp*")), [])
 
     def test_seed_uses_lump_read_before_recount_when_host_answers(self):
         self.test_seed_adds_only_difference(ssh_up=True)
