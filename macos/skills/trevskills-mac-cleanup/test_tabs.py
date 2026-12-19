@@ -82,6 +82,13 @@ class DecideTab(unittest.TestCase):
         self.assertEqual(tabs.decide_tab({"id": "8", "front": False}, needed, None),
                          ("CLOSE", "no open chat uses it"))
 
+    def test_scrum_dashboard_tab_keeps_other_localhost_closes(self):
+        for url in ("http://localhost:8765/", "http://127.0.0.1:8765/jobs?x=1"):
+            self.assertEqual(tabs.decide_tab({"id": "9", "front": False, "url": url}, {}, None),
+                             ("KEEP", "scrum dashboard"))
+        self.assertEqual(tabs.decide_tab({"id": "9", "front": False, "url": "http://localhost:3000/"}, {}, None),
+                         ("CLOSE", "no open chat uses it"))
+
     def test_unknown_chats_keep_everything(self):
         self.assertEqual(tabs.decide_tab({"id": "8", "front": False}, {}, "completeness unknown"),
                          ("KEEP", "completeness unknown"))

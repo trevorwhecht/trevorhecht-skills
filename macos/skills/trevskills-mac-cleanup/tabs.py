@@ -25,7 +25,8 @@ import calendar, importlib.util, json, math, os, re, shutil, signal, subprocess,
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-IDLE_S = 600          # tty untouched this long before a chat may close
+SCRUM_PORT = 8765     # serve.py --port default: the scrum dashboard tab Trevor keeps open
+IDLE_S = 600        # tty untouched this long before a chat may close
 FOCUS_SAME_S = 1.0    # another tty bumped this close in time: a Ghostty focus event, not input
 CLOSE_FOCUS_S = 5.0   # a bump up to this long after a close in this run: the next tab getting focus
 EXIT_WAIT_S = 10      # how long Claude gets to exit after SIGTERM
@@ -151,6 +152,9 @@ def decide_tab(tab, needed, unknown):
         return "KEEP", "front tab"
     if unknown:
         return "KEEP", unknown
+    u = urlsplit(tab.get("url", ""))
+    if u.hostname in ("localhost", "127.0.0.1") and u.port == SCRUM_PORT:
+        return "KEEP", "scrum dashboard"
     for key in (tab["id"], url_key(tab.get("url", ""))):
         if key in needed:
             return "KEEP", needed[key]
