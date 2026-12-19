@@ -134,6 +134,7 @@ cat_dev_caches() {
   command -v brew >/dev/null && run_cmd "brew cleanup --prune=all" brew cleanup --prune=all
   command -v pnpm >/dev/null && run_cmd "pnpm store prune" pnpm store prune
   command -v pip3 >/dev/null && run_cmd "pip3 cache purge" pip3 cache purge
+  command -v uv >/dev/null && run_cmd "uv cache prune" uv cache prune
 }
 
 cat_adobe_caches() {
