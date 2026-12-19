@@ -6,9 +6,9 @@ description: One follow-up check for One With Arts (OWA) work across texts (iMes
 
 # OWA message check
 
-This skill reads messages and writes drafts; it never sends or marks read. Its one write is the new quotes of section 6
-(dev first, then live).
-Run all three sources every run, even when one looks quiet.
+This skill reads messages and writes drafts; it never sends or marks read. Its writes are the new quotes of section 6
+(dev first, then live) and closing a 📬 hand-off Trevor resolved (section 5).
+Run all four sources (texts, email, Instagram, WhatsApp) every run, even when one looks quiet.
 
 ## Urgent mode (/trevskills-owa-message-check urgent)
 
@@ -17,7 +17,7 @@ shouldnt be taking you 20 minutes"):
 - **Speed.** Cards print within about 5 minutes. Read all sources in parallel in one pass, with one re-check of the
   listed threads right before the reply. No side research first (art images, live stock, past orders, invoice PDFs):
   look up only a fact the draft itself states as true. Anything else not checked is one line in **Action needed**.
-- Gather the same three sources and the call log, but only the last **7 days** (no older 🌀 look back).
+- Gather the same four sources and the call log, but only the last **7 days** (no older 🌀 look back).
 - Run section 4 as usual, then ask Jev one more question about each person who spoke last (`--top 1000 --min 0.5`, a
   listed line is yes): "Does this need Trevor's reply today: they are ready to pay or have approved a quote, a pickup,
   deadline or event is within 3 days, something is wrong with their order, they just moved a quote or new order forward
@@ -65,7 +65,7 @@ at once (unpaid and unshipped): each is checked against its own resolver, the ca
 and its **Action needed** lists only the open steps. Resolved ones are left out. Only the cards that survive this
 check are open blockers.
 
-## 1. Gather (all three sources, every run)
+## 1. Gather (all four sources, every run)
 
 Window: the last **30 days**. For threads with a 🌀 contact (customer) that end on **their** message, look back further
 (an old customer ask that ended on their side is still open, however old).
@@ -93,6 +93,13 @@ none found the draft asks them for one (Trevor 2026-12-10: "we only use png's if
 token) with the Page token `INSTAGRAM_ACCESS_TOKEN` (and the other `INSTAGRAM_*` ids) from the onewitharts repo's
 `.env.local`. Load it into the environment in the same shell command that calls `curl`; never print, echo or log the
 token. List conversations, then messages per conversation, to see who wrote last and when.
+
+**WhatsApp.** `~/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/ChatStorage.sqlite`, opened read-only
+like chat.db (`sqlite3 'file:...?mode=ro' -uri`). Tables `ZWAMESSAGE`, `ZWACHATSESSION`, `ZWAGROUPMEMBER`; a group's
+session id ends `@g.us`; skip `status@broadcast`. Merge each person into their one card as usual (Luis at Cotton
+Collective texts and is in a WhatsApp team group with Trevor since 2026-12-09). A card whose newest talk is on WhatsApp
+says `Send on WhatsApp on your phone.` in **Action needed**: nothing sends on WhatsApp (messageManager job 336 hard
+rule, ban risk).
 
 **Call log.** `~/Library/Application Support/CallHistoryDB/CallHistory.storedata`, table `ZCALLRECORD`, opened read-only.
 Keep each call's number and date (Core Data dates are seconds since 2001-01-01) for step 4.
@@ -184,7 +191,7 @@ Card shape, exactly:
 ```
 
 - The bold title line is the number, the name with its emoji, ` - `, and the Source (`Text`, `Group text`, `Email`,
-  `Insta`, or several joined with ` + `). A card whose newest work talk is in a group chat gets its draft for the group
+  `Insta`, `WhatsApp`, or several joined with ` + `). A card whose newest work talk is in a group chat gets its draft for the group
   (the title names the other members), never a 1:1 text.
 - **Action needed** is left out when there is nothing for Trevor to do but say send. It holds the step before sending
   (update a quote, place the order), the Instagram `Send in the Instagram app (past 24 h).` note, and any question he
@@ -192,6 +199,12 @@ Card shape, exactly:
 - No other field lines (no Waiting, Quiet for, Gist, Last message or What's open lines).
 - A `---` line between cards.
 - Number with bold text (`**3. Name**`), not markdown list syntax, so a `---` can't restart the count.
+
+**Close the hand-off in the same turn.** When a card is marked resolved, or Trevor answers a card with drop, skip,
+nothing (or says he answered it himself), close that person's open 📬 sendwatch hand-off before the reply ends:
+`.venv/bin/python scripts/close_handoff.py <thread id or label>` from `~/Developer/repos/python/messageManager`, with
+`--sent` when he answered it. Never ask about that draft again (Trevor 2026-12-09: "I TOLD YOU To drop this! you
+shouldnt ask me again about a draft if i already told you what to do").
 
 ## 6. Drafts (the Draft line)
 
