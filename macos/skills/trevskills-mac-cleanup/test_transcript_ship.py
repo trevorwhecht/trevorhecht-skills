@@ -1,17 +1,21 @@
 """transcript_ship.py: encrypted shipping of the transcript archive. Run: /usr/bin/python3 -m unittest discover -s macos/skills/trevskills-mac-cleanup -p 'test_*.py'"""
 import gzip
+import contextlib
 import hashlib
+import io
 import os
 import stat
 import subprocess
 import tempfile
 import sys
 import unittest
+from unittest import mock
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from transcript_ship import kdf_flags  # noqa: E402
+import transcript_ship  # noqa: E402
+from transcript_ship import kdf_flags, kdf_name  # noqa: E402
 
 SHIP = HERE / "transcript_ship.py"
 SCRIPT = HERE / "trevskills-mac-cleanup.sh"
@@ -21,6 +25,7 @@ FAKE_SSH = """#!/bin/sh
 shift 4
 case "$FAKE_MODE" in
   down) exit 255 ;;
+  nocheck) case "$1" in *"test -s"*) exit 255 ;; esac ;;
   failcat) case "$1" in *"cat >"*) exit 1 ;; esac ;;
   corrupt) case "$1" in *shasum*) echo "0000 file"; exit 0 ;; esac ;;
 esac
@@ -57,6 +62,16 @@ class Case(unittest.TestCase):
         sub.parent.mkdir(parents=True)
         sub.write_bytes(gzip.compress(b'{"sub": 1}\n', mtime=0))
         self.sub = sub
+
+    def shim_path(self):
+        """PATH with an `openssl` that runs -pbkdf2 as -md md5: both KDF sets work on any host and give different ciphertext keys."""
+        d = self.t / "shim"
+        d.mkdir(exist_ok=True)
+        sh = d / "openssl"
+        sh.write_text('#!/bin/sh\nfor a in "$@"; do shift; if [ "$a" = -pbkdf2 ]; then set -- "$@" -md md5; else set -- "$@" "$a"; fi; done\n'
+                      'exec /usr/bin/openssl "$@"\n')
+        sh.chmod(0o755)
+        return str(d) + os.pathsep + os.environ["PATH"]
 
     def tearDown(self):
         self._tmp.cleanup()
@@ -95,7 +110,7 @@ class ShipTests(Case):
         rows = self.rows()
         self.assertEqual(len(rows), 3)
         for row in rows:
-            self.assertEqual(len(row), 8)
+            self.assertEqual(len(row), 9)
             self.assertEqual(row[0], b[0].name)
         by_rel = {row[5]: row for row in rows}
         s1 = by_rel["s1.jsonl"]
@@ -105,6 +120,82 @@ class ShipTests(Case):
         self.assertEqual(by_rel["s1/subagents/agent-1.jsonl"][2], "s1")
         # no timestamp in the file: first and last date come from the mtime
         self.assertRegex(by_rel["s1/subagents/agent-1.jsonl"][3], r"^\d{4}-\d\d-\d\d$")
+
+    def test_ship_records_kdf_column(self):
+        self.ship_py("ship")
+        self.assertEqual({row[8] for row in self.rows()}, {kdf_name()})
+        other = "sha256" if kdf_name() == "pbkdf2" else "pbkdf2"
+        (self.arc / "proj" / "s3.jsonl.gz").write_bytes(gzip.compress(b"{}\n"))
+        r = self.ship_py("ship", TRANSCRIPT_SHIP_FORCE_KDF=other, PATH=self.shim_path())
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertEqual([row[8] for row in self.rows() if row[5] == "s3.jsonl"], [other])
+
+    def test_missing_bundle_keeps_and_reships(self):
+        self.ship_py("ship")
+        self.ship_py("fetch", "2026-03")
+        for b in self.bundles():
+            b.unlink()
+        r = self.ship_py("ship")
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertEqual(self.all_gz(), [])
+        self.assertEqual(len(self.bundles()), 1)
+        self.assertEqual(len(self.rows()), 5)
+        self.assertEqual(self.ship_py("fetch", "2026-03").returncode, 0)
+        self.assertTrue(self.files["s1"].exists())
+
+    def test_zero_byte_bundle_keeps(self):
+        self.ship_py("ship")
+        self.ship_py("fetch", "2026-03")
+        for b in self.bundles():
+            b.write_bytes(b"")
+        r = self.ship_py("ship")
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertEqual(len(self.rows()), 5)
+        self.assertEqual(sorted(b.stat().st_size > 0 for b in self.bundles()), [False, True])
+
+    def test_check_unreachable_keeps(self):
+        self.ship_py("ship")
+        self.ship_py("fetch", "2026-03")
+        before = self.all_gz()
+        self.assertTrue(before)
+        r = self.ship_py("ship", FAKE_MODE="nocheck")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("could not check", r.stdout)
+        self.assertEqual(self.all_gz(), before)
+        self.assertEqual(len(self.rows()), 3)
+
+    def test_empty_key_file_recovers(self):
+        kp = self.home / ".config" / "secrets" / "transcript-archive.env"
+        for text in ("", "  \n\n", "TRANSCRIPT_ARCHIVE_KEY=\n"):
+            kp.parent.mkdir(parents=True, exist_ok=True)
+            kp.write_text(text)
+            kp.chmod(0o600)
+            for p in self.arc.glob("shipped.tsv"):
+                p.unlink()
+            r = self.ship_py("ship")
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertEqual(len(self.key()), 64)
+            self.assertEqual(stat.S_IMODE(kp.stat().st_mode), 0o600)
+            for sid in ("s1", "s2"):
+                self.files[sid].write_bytes(gzip.compress(PLAIN[sid], mtime=0))
+            self.sub.write_bytes(gzip.compress(b'{"sub": 1}\n', mtime=0))
+
+    def test_valid_key_kept(self):
+        kp = self.home / ".config" / "secrets" / "transcript-archive.env"
+        kp.parent.mkdir(parents=True)
+        kp.write_text("TRANSCRIPT_ARCHIVE_KEY=" + "cd" * 32 + "\n")
+        self.assertEqual(self.ship_py("ship").returncode, 0)
+        self.assertEqual(kp.read_text(), "TRANSCRIPT_ARCHIVE_KEY=" + "cd" * 32 + "\n")
+
+    def test_key_file_other_content_fails(self):
+        kp = self.home / ".config" / "secrets" / "transcript-archive.env"
+        kp.parent.mkdir(parents=True)
+        kp.write_text("OTHER=1\n")
+        r = self.ship_py("ship")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("has no", r.stdout)
+        self.assertEqual(kp.read_text(), "OTHER=1\n")
+        self.assertEqual(self.bundles(), [])
 
     def test_encrypted_with_key_only_here(self):
         self.ship_py("ship")
@@ -250,6 +341,63 @@ class PullTests(Case):
         self.assertEqual(self.all_gz(), [])
         self.assertEqual((self.arc / "shipped.tsv").read_text(), before)
         self.assertEqual(len(self.bundles()), 1)
+
+    def _pull_other(self, legacy, cmd):
+        other = "sha256" if kdf_name() == "pbkdf2" else "pbkdf2"
+        sp = self.shim_path()
+        r = self.ship_py("ship", TRANSCRIPT_SHIP_FORCE_KDF=other, PATH=sp)
+        self.assertEqual(r.returncode, 0, r.stdout)
+        tsv = self.arc / "shipped.tsv"
+        rows = [l.split("\t") for l in tsv.read_text().splitlines()]
+        self.assertEqual({x[8] for x in rows}, {other})
+        if legacy:
+            tsv.write_text("".join("\t".join(x[:8]) + "\n" for x in rows))
+        r = self.ship_py(*cmd, PATH=sp, TRANSCRIPT_SHIP_FORCE_KDF=kdf_name())
+        self.assertEqual(r.returncode, 0, r.stdout)
+
+    def test_pull_other_kdf_recorded(self):
+        self._pull_other(False, ["fetch", "2026-03"])
+        self.assertTrue(self.files["s1"].exists())
+
+    def test_pull_other_kdf_legacy_row(self):
+        self._pull_other(True, ["fetch", "2026-03"])
+        self.assertTrue(self.files["s1"].exists() and self.sub.exists())
+
+    def test_pull_session_other_kdf(self):
+        for legacy in (False, True):
+            self._pull_other(legacy, ["pull-session", "s2"])
+            self.assertEqual(self.files["s2"].read_bytes(), gzip.compress(PLAIN["s2"], mtime=0))
+            for p in self.arc.glob("shipped.tsv"):
+                p.unlink()
+            for p in self.arc.glob("proj/*.gz"):
+                p.unlink()
+            for b in self.bundles():
+                b.unlink()
+            for sid in ("s1", "s2"):
+                self.files[sid].write_bytes(gzip.compress(PLAIN[sid], mtime=0))
+            self.sub.write_bytes(gzip.compress(b'{"sub": 1}\n', mtime=0))
+
+    def test_pull_oserror_undoes_placed(self):
+        self.shipped()
+        mine = self.files["s2"]
+        mine.write_bytes(b"mine")
+        real = os.link
+        calls = []
+
+        def flaky(a, b, *args, **kw):
+            calls.append(b)
+            if len(calls) == 2:
+                raise OSError("disk trouble")
+            return real(a, b, *args, **kw)
+
+        out = io.StringIO()
+        with mock.patch.dict(os.environ, self.env), mock.patch("os.link", flaky), contextlib.redirect_stdout(out):
+            rc = transcript_ship.fetch_month("2026-03")
+        self.assertEqual(rc, 1)
+        self.assertIn("nothing placed", out.getvalue())
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(self.all_gz(), [str(mine)])
+        self.assertEqual(mine.read_bytes(), b"mine")
 
     def test_tampered_sha_places_nothing(self):
         self.shipped()
