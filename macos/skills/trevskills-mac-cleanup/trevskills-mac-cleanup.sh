@@ -973,9 +973,10 @@ def digest_cutoff():
                 since, why = now - 7 * 86400, f"{name} digest, 7 days back"
             if since < best[0]:
                 best = (since, why)
-        e2e_floor = board.FAST_E2E_SINCE - board.E2E_WEEK_S  # cmd_e2e_weekly's fixed before week starts here
-        if e2e_floor < best[0]:
-            best = (e2e_floor, "e2e week")
+        if getattr(board, "E2E_BEFORE", None) is None:  # the fixed before week ends once the scrum freezes it with E2E_BEFORE
+            e2e_floor = board.FAST_E2E_SINCE - board.E2E_WEEK_S  # cmd_e2e_weekly's fixed before week starts here
+            if e2e_floor < best[0]:
+                best = (e2e_floor, "e2e week")
         return best
     except Exception as e:
         print(f"   cannot read the digest windows ({type(e).__name__}: {e}); using 30 days")
