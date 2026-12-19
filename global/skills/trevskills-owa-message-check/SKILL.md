@@ -85,6 +85,9 @@ group).
 
 **Email.** The onewitharts Gmail through the Gmail MCP: `search_threads` (e.g. `newer_than:30d -category:promotions`),
 then `get_thread` on each candidate to see who wrote last.
+When a customer's art comes up, list every file they sent on every channel, share emails included, and say whether a
+vector (.ai .pdf .eps .svg) is among them. A PNG or JPG is used only when the customer can't give a vector, so with
+none found the draft asks them for one (Trevor 2026-12-10: "we only use png's if customer CANT provide vector").
 
 **Instagram DMs.** OWA's Instagram through the Graph API at `graph.facebook.com` (graph.instagram.com rejects this
 token) with the Page token `INSTAGRAM_ACCESS_TOKEN` (and the other `INSTAGRAM_*` ids) from the onewitharts repo's
@@ -105,7 +108,10 @@ Drop these before any judgement:
   the thread reads like work. A friend with a stray 🌀 is skipped and named in the reply so Trevor can fix the tag.
   Never draft work texts to friends.
 - Tapbacks/reactions, short codes and 2FA codes, group chats with no 🌀 member and no carded person.
-- Newsletters, receipts, notifications, marketing mail, except as section 0 reads them.
+- Newsletters, receipts, notifications, marketing mail, except as section 0 reads them. A file share email (Google Drive
+  "Item shared with you" from drive-shares-dm-noreply@google.com, shown as "<Name> (via Google Drive)", Dropbox,
+  WeTransfer, Box) is the customer's own message, never a notification: merge it into that person by name (it often
+  carries a second email of theirs) and list the shared file on their card.
 - An Instagram thread where our only messages are a keyword or a bot button text ("HERO", "Send me the links") sent to
   get a creator's links (reel keyword offers). The other side is a bot (ManyChat), not a customer. First seen:
   @somecreator, 2026-12-03.
