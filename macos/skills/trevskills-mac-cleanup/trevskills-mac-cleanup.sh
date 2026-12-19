@@ -23,6 +23,8 @@
 #   trevskills-mac-cleanup.sh report [baseline_free_kb] # GB freed + memory + maintenance plan
 #   trevskills-mac-cleanup.sh worktrees [--apply]  # remove scrum worktrees of done/aborted jobs
 #   trevskills-mac-cleanup.sh transcripts [--apply] # gzip-archive Claude transcripts older than 10 days and every digest's window; transcripts restore <session id> puts one back
+#   trevskills-mac-cleanup.sh transcripts ship     # send archived transcripts to the shop Mac (encrypted) and index them; --apply runs it after archiving
+#   trevskills-mac-cleanup.sh transcripts fetch <YYYY-MM> # bring that month's shipped sessions back into the archive
 #   trevskills-mac-cleanup.sh tabs [--apply]       # close finished Ghostty chat tabs and spare Chrome tabs (tabs.py)
 #
 # Categories: app-caches dev-caches adobe-caches messages-cache logs system-caches
@@ -908,8 +910,15 @@ PY
 # original. Never deletes a transcript without a verified archive.
 archive_transcripts() {
   local apply=0; [[ "${1:-}" == "--apply" ]] && apply=1
-  local restore=""
-  if [[ "${1:-}" == "restore" ]]; then restore="${2:-}"; [[ -n "$restore" ]] || { echo "transcripts restore: give a session id"; return 1; }; fi
+  local restore="" ship_py; ship_py="$(dirname "$0")/transcript_ship.py"
+  case "${1:-}" in
+    ship) /usr/bin/python3 "$ship_py" ship; return $? ;;
+    fetch) /usr/bin/python3 "$ship_py" fetch "${2:-}"; return $? ;;
+  esac
+  if [[ "${1:-}" == "restore" ]]; then
+    restore="${2:-}"; [[ -n "$restore" ]] || { echo "transcripts restore: give a session id"; return 1; }
+    /usr/bin/python3 "$ship_py" pull-session "$restore" || return 1
+  fi
   python3 - "$apply" "$restore" <<'PY'
 import gzip, os, shutil, sys, tempfile, time
 apply = sys.argv[1] == "1"
@@ -1042,6 +1051,9 @@ if apply:
 else:
     print(f"\n   {n} file(s), ~{human(before)} total")
 PY
+  local rc=$?
+  if (( apply && rc == 0 )); then /usr/bin/python3 "$ship_py" ship || true; fi
+  return $rc
 }
 
 # --- dispatch --------------------------------------------------------------

@@ -7,7 +7,7 @@ SKILL = Path(__file__).with_name("SKILL.md")
 
 
 def env_for(home, registry):
-    return dict(os.environ, HOME=str(home), SCRUM_REGISTRY=str(registry),
+    return dict(os.environ, HOME=str(home), SCRUM_REGISTRY=str(registry), TRANSCRIPT_SHIP_SSH="off",
                 GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.com",
                 GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@example.com",
                 GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
