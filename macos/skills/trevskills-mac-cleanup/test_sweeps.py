@@ -59,8 +59,9 @@ class Sweeps(unittest.TestCase):
         doc = SKILL.read_text()
         self.assertIn("`./trevskills-mac-cleanup.sh worktrees [--apply]`", doc)
         self.assertIn("`./trevskills-mac-cleanup.sh transcripts [--apply]`", doc)
-        self.assertIn("Always run both sweep dry-runs", doc)
-        self.assertIn("snapshots, worktrees, transcripts) keeps the dry-run-then-approve gate", doc)
+        self.assertIn("Always run the safe cache set, the build caches and both sweeps, and apply them, no approval step", doc)
+        self.assertIn("Only `system-caches`, offload, archive, snapshots, app or app data removal and audit removals keep the dry-run-then-approve gate", doc)
+        self.assertIn("never a shorter cutoff", doc)
         self.assertIn("scrum-<id>-base", doc)
 
     def test_commands_dispatch(self):
@@ -368,6 +369,47 @@ class Sweeps(unittest.TestCase):
             self.assertIn(f"refusing to overwrite {proj / 'abc.jsonl'}", out)
             self.assertEqual((proj / "abc.jsonl").read_text(), "mine\n")
             self.assertFalse((proj / "abc").exists())
+
+    def _build_cache_env(self, t):
+        env = env_for(t, t / "projects.json")
+        (t / "projects.json").write_text("[]")
+        return env
+
+    def test_build_caches_keeps_open_dir_and_removes_closed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp).resolve()
+            env = self._build_cache_env(t)
+            busy, idle = t / "Developer" / "a" / ".next", t / "Developer" / "b" / ".turbo"
+            for d in (busy, idle):
+                d.mkdir(parents=True)
+                (d / "f").write_text("x\n")
+            holder = subprocess.Popen(["bash", "-c", 'exec 3<"$1"; sleep 30', "x", str(busy / "f")])
+            try:
+                time.sleep(0.5)
+                out = run(env, "clean", "build-caches", "--apply")
+            finally:
+                holder.kill(); holder.wait()
+            self.assertIn(f"[in use, kept] {busy}", out)
+            self.assertTrue(busy.exists())
+            self.assertFalse(idle.exists())
+
+    def test_build_caches_keeps_live_job_worktree_dirs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp).resolve()
+            env = self._build_cache_env(t)
+            repo = t / "Developer" / "r"
+            (repo / "scrum").mkdir(parents=True)
+            (repo / "scrum" / "board.json").write_text(json.dumps({"jobs": [
+                {"id": "5-e2e", "stage": "check"}, {"id": "6-old", "stage": "done"}]}))
+            live = repo / ".claude" / "worktrees" / "scrum-5-e2e" / ".next-e2e-build"
+            dead = repo / ".claude" / "worktrees" / "scrum-6-old" / ".next"
+            for d in (live, dead):
+                d.mkdir(parents=True)
+                (d / "f").write_text("x\n")
+            out = run(env, "clean", "build-caches", "--apply")
+            self.assertIn(f"[live job, kept] {live}", out)
+            self.assertTrue(live.exists())
+            self.assertFalse(dead.exists())
 
 
 if __name__ == "__main__":
