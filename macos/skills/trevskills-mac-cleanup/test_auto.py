@@ -125,6 +125,18 @@ class Auto(unittest.TestCase):
         self.check(SCRUM_FREE_DISK_GB="14")
         self.assertIn("auto disk", self.out())
 
+    def test_lock_created_whole(self):
+        """take_lock links a finished file into place: the lock holds the pid the moment it exists, and no temp file is left."""
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("auto_under_test", AUTO)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        lock = self.dir / "lock"
+        self.assertTrue(mod.take_lock(str(lock)))
+        self.assertEqual(lock.read_text(), str(os.getpid()))
+        self.assertFalse(mod.take_lock(str(lock)))
+        self.assertEqual(sorted(p.name for p in self.dir.glob("lock*")), ["lock"])
+
     def test_missing_board_degrades(self):
         r = self.check(SCRUM_FREE_DISK_GB="14", MAC_CLEANUP_AUTO_BOARD=str(Path(self.tmp.name) / "none.py"))
         self.assertEqual(r.returncode, 0)
