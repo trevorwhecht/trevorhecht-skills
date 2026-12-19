@@ -63,42 +63,83 @@ def ssh_run(base, cmd, timeout=600):
                           stderr=subprocess.DEVNULL, timeout=timeout)
 
 
-def get_key():
-    path = key_path()
-    folder = os.path.dirname(path)
-    os.makedirs(folder, mode=0o700, exist_ok=True)
-    os.chmod(folder, 0o700)
+def _write_key_file(folder, path, replace):
+    """New key in a 0600 temp file, fsynced, then put at `path` (os.replace over an empty file, os.link for a new one so a racing creator is never clobbered)."""
+    fd, tmp = tempfile.mkstemp(dir=folder, prefix=".key-")
     try:
-        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    except FileExistsError:
-        pass
-    else:
         with os.fdopen(fd, "w") as f:
             f.write("%s=%s\n" % (KEY_NAME, secrets.token_hex(32)))
             f.flush()
             os.fsync(f.fileno())
+        os.chmod(tmp, 0o600)
+        if replace:
+            os.replace(tmp, path)
+        else:
+            try:
+                os.link(tmp, path)
+            except FileExistsError:
+                pass
+    finally:
+        try:
+            os.unlink(tmp)
+        except FileNotFoundError:
+            pass
+
+
+def _read_key(path):
+    """(key or None, has_other_content)."""
+    other = False
     with open(path) as f:
         for line in f:
             if line.startswith(KEY_NAME + "="):
                 val = line.split("=", 1)[1].strip()
                 if val:
-                    return val
+                    return val, True
+            elif line.strip():
+                other = True
+    return None, other
+
+
+def get_key():
+    path = key_path()
+    folder = os.path.dirname(path)
+    os.makedirs(folder, mode=0o700, exist_ok=True)
+    os.chmod(folder, 0o700)
+    if not os.path.exists(path):
+        _write_key_file(folder, path, False)
+    key, other = _read_key(path)
+    if key:
+        return key
+    if not other:
+        _write_key_file(folder, path, True)
+        key, other = _read_key(path)
+        if key:
+            return key
     raise Fail("key file %s has no %s" % (path, KEY_NAME))
 
 
+KDF_SETS = {"pbkdf2": ["-pbkdf2"], "sha256": ["-md", "sha256"]}
 _KDF = []
 
 
-def kdf_flags():
-    """-pbkdf2 where this openssl has it; the Mac's LibreSSL 2.8 does not, so -md sha256 (the key is 256 random bits, so the KDF adds nothing)."""
+def kdf_name():
+    """'pbkdf2' where this openssl has it; the Mac's LibreSSL 2.8 does not, so 'sha256' (-md sha256; the key is 256 random bits, so the KDF adds nothing).
+    TRANSCRIPT_SHIP_FORCE_KDF (pbkdf2 | sha256) overrides the probe; tests use it to ship with the other set."""
+    forced = os.environ.get("TRANSCRIPT_SHIP_FORCE_KDF")
+    if forced in KDF_SETS:
+        return forced
     if not _KDF:
         r = subprocess.run(["openssl", "enc", "-e", "-aes-256-cbc", "-pbkdf2", "-pass", "pass:x"], input=b"", capture_output=True)
-        _KDF.append(["-pbkdf2"] if r.returncode == 0 else ["-md", "sha256"])
+        _KDF.append("pbkdf2" if r.returncode == 0 else "sha256")
     return _KDF[0]
 
 
-def openssl_cmd(decrypt):
-    return ["openssl", "enc", "-d" if decrypt else "-e", "-aes-256-cbc"] + kdf_flags() + ["-pass", "env:" + KEY_NAME]
+def kdf_flags():
+    return KDF_SETS[kdf_name()]
+
+
+def openssl_cmd(decrypt, flags=None):
+    return ["openssl", "enc", "-d" if decrypt else "-e", "-aes-256-cbc"] + (kdf_flags() if flags is None else flags) + ["-pass", "env:" + KEY_NAME]
 
 
 def sha_file(path):
@@ -116,6 +157,8 @@ def read_index():
             for line in f:
                 parts = line.rstrip("\n").split("\t")
                 if len(parts) == 8:
+                    rows.append(parts + [""])
+                elif len(parts) == 9:
                     rows.append(parts)
     except FileNotFoundError:
         pass
@@ -184,7 +227,7 @@ def drop_part(base, rdir, name):
         pass
 
 
-def send_bundle(base, rdir, name, members, key):
+def send_bundle(base, rdir, name, members, key, kdf):
     """Stream tar|openssl to the shop; returns the sha256 of the encrypted stream once the remote copy matches."""
     arc = archive_dir()
     lst = tempfile.NamedTemporaryFile("w", dir=arc, prefix=".ship-list-", delete=False)
@@ -197,7 +240,7 @@ def send_bundle(base, rdir, name, members, key):
         tar = subprocess.Popen(["tar", "-cf", "-", "-C", arc, "-T", lst.name], stdout=subprocess.PIPE,
                                stderr=subprocess.DEVNULL, env=env)
         procs.append(tar)
-        enc = subprocess.Popen(openssl_cmd(False), stdin=tar.stdout, stdout=subprocess.PIPE,
+        enc = subprocess.Popen(openssl_cmd(False, KDF_SETS[kdf]), stdin=tar.stdout, stdout=subprocess.PIPE,
                                stderr=subprocess.DEVNULL, env=dict(os.environ, **{KEY_NAME: key}))
         procs.append(enc)
         tar.stdout.close()
@@ -254,14 +297,48 @@ def ship():
         lock.close()
 
 
+def bundles_on_shop(base, names):
+    """{bundle: True (present, non-empty) | False (absent) | None (could not tell)}; one `test -s` per bundle, stops asking after the first ssh error."""
+    rdir = remote_dir()
+    out = {}
+    failed = False
+    for b in names:
+        if failed or "/" in b or b.startswith("-") or not b:
+            out[b] = None
+            continue
+        try:
+            rc = ssh_run(base, 'test -s %s/%s' % (rdir, shlex.quote(b)), 30).returncode
+        except (OSError, subprocess.SubprocessError):
+            rc = None
+        if rc == 0:
+            out[b] = True
+        elif rc == 1:
+            out[b] = False
+        else:
+            out[b] = None
+            failed = True
+    if any(v is None for v in out.values()):
+        print("   could not check the shop for %d bundle(s); local files for them kept" % sum(v is None for v in out.values()))
+    return out
+
+
 def _ship_locked(arc, base):
-    known = {(r[1], r[5]): r[6] for r in read_index()}
-    fresh, done = [], []
+    known = {(r[1], r[5]): (r[6], r[0]) for r in read_index()}
+    fresh, listed_done = [], []
     for proj, rel, p in list_archive():
-        if (proj, rel) in known and sha_file(p) == known[(proj, rel)]:
-            done.append(p)
+        if (proj, rel) in known and sha_file(p) == known[(proj, rel)][0]:
+            listed_done.append((proj, rel, p, known[(proj, rel)][1]))
         else:
             fresh.append((proj, rel, p))
+    done = []
+    if listed_done:
+        present = bundles_on_shop(base, sorted({x[3] for x in listed_done}))
+        for proj, rel, p, b in listed_done:
+            if present.get(b) is True:
+                done.append(p)
+            elif present.get(b) is False:
+                print("   %s is gone from the shop; sending it again" % os.path.basename(p))
+                fresh.append((proj, rel, p))
     if fresh:
         try:
             min_gb = float(os.environ.get("TRANSCRIPT_SHIP_MIN_GB", "50"))
@@ -311,9 +388,10 @@ def _ship_locked(arc, base):
             raise Fail("shop check failed")
     if name is None:
         raise Fail("no free bundle name")
+    kdf = kdf_name()
     members = ["./%s/%s.gz" % (x["proj"], x["rel"]) for x in listed]
     try:
-        send_bundle(base, rdir, name, members, key)
+        send_bundle(base, rdir, name, members, key, kdf)
         r = ssh_run(base, 'mv %s/%s %s/%s' % (rdir, shlex.quote(name + ".part"), rdir, shlex.quote(name)), 60)
         if r.returncode != 0:
             raise Fail("could not finish the bundle on the shop")
@@ -334,7 +412,7 @@ def _ship_locked(arc, base):
     with open(index_path(), "a") as f:
         for x in rows:
             f.write("\t".join([name, x["proj"], session_of(x["rel"]), x["first"], x["last"], x["rel"],
-                               x["sha"], str(x["size"])]) + "\n")
+                               x["sha"], str(x["size"]), kdf]) + "\n")
         f.flush()
         os.fsync(f.fileno())
     for x in rows:
@@ -377,31 +455,47 @@ def pull(rows, label):
             with open(names, "w") as f:
                 for r in items:
                     f.write("./%s/%s.gz\n" % (r[1], r[5]))
-            ssh = subprocess.Popen(base + [remote_cmd('cat %s/%s' % (rdir, shlex.quote(bundle)))], stdout=subprocess.PIPE,
-                                   stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            dec = subprocess.Popen(openssl_cmd(True), stdin=ssh.stdout, stdout=subprocess.PIPE,
-                                   stderr=subprocess.DEVNULL, env=dict(os.environ, **{KEY_NAME: key}))
-            ssh.stdout.close()
-            tar = subprocess.Popen(["tar", "-xf", "-", "-C", tmp, "-T", names], stdin=dec.stdout,
-                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            dec.stdout.close()
-            rcs = [tar.wait(), dec.wait(), ssh.wait()]
-            if any(rcs):
+            first = items[0][8] or kdf_name()
+            order = [first] + [k for k in KDF_SETS if k != first]
+            ok = False
+            for kname in order:
+                ssh = subprocess.Popen(base + [remote_cmd('cat %s/%s' % (rdir, shlex.quote(bundle)))], stdout=subprocess.PIPE,
+                                       stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                dec = subprocess.Popen(openssl_cmd(True, KDF_SETS[kname]), stdin=ssh.stdout, stdout=subprocess.PIPE,
+                                       stderr=subprocess.DEVNULL, env=dict(os.environ, **{KEY_NAME: key}))
+                ssh.stdout.close()
+                tar = subprocess.Popen(["tar", "-xf", "-", "-C", tmp, "-T", names], stdin=dec.stdout,
+                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                dec.stdout.close()
+                rcs = [tar.wait(), dec.wait(), ssh.wait()]
+                if not any(rcs):
+                    ok = True
+                    break
+            if not ok:
                 raise Fail("could not read %s (wrong key or damaged bundle)" % bundle)
         for r in want:
             got = os.path.join(tmp, r[1], r[5] + ".gz")
             if not os.path.isfile(got) or sha_file(got) != r[6]:
                 raise Fail("%s/%s does not match the index" % (r[1], r[5]))
         placed = 0
+        linked = []
         for r in want:
             got = os.path.join(tmp, r[1], r[5] + ".gz")
             final = os.path.join(arc, r[1], r[5] + ".gz")
-            os.makedirs(os.path.dirname(final), exist_ok=True)
             try:
+                os.makedirs(os.path.dirname(final), exist_ok=True)
                 os.link(got, final)
+                linked.append(final)
                 placed += 1
             except FileExistsError:
                 print("   kept existing %s" % final)
+            except OSError:
+                for done_path in linked:
+                    try:
+                        os.remove(done_path)
+                    except OSError:
+                        pass
+                raise
         print("transcripts %s: placed %d file(s) in the archive" % (label, placed))
         return 0
     except (Fail, OSError, subprocess.SubprocessError) as e:
