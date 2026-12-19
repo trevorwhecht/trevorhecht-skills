@@ -75,27 +75,36 @@ def pid_alive(pid):
     return True
 
 
+def write_pid_file(path, pid):
+    """Write pid to a temp file beside path; return the temp path. The lock never shows empty because it is linked or renamed in whole."""
+    tmp = f"{path}.{os.getpid()}.tmp"
+    with open(tmp, "w") as f:
+        f.write(str(pid))
+    return tmp
+
+
 def take_lock(path):
     """True when this process now holds the lock file; False when a live pid holds it. A dead pid's lock is taken over."""
-    for _ in range(2):
-        try:
-            fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-        except FileExistsError:
+    tmp = write_pid_file(path, os.getpid())
+    try:
+        for _ in range(2):
             try:
-                pid = int(open(path).read().strip())
-            except (OSError, ValueError):
-                pid = 0
-            if pid > 0 and pid_alive(pid):
-                return False
-            try:
-                os.unlink(path)
-            except FileNotFoundError:
-                pass
-            continue
-        with os.fdopen(fd, "w") as f:
-            f.write(str(os.getpid()))
-        return True
-    return False
+                os.link(tmp, path)  # atomic create with the pid already inside: an overlapping check never reads an empty lock
+                return True
+            except FileExistsError:
+                try:
+                    pid = int(open(path).read().strip())
+                except (OSError, ValueError):
+                    pid = 0
+                if pid > 0 and pid_alive(pid):
+                    return False
+                try:
+                    os.unlink(path)
+                except FileNotFoundError:
+                    pass
+        return False
+    finally:
+        os.unlink(tmp)
 
 
 def read_stamp(path):
@@ -168,8 +177,7 @@ def check(dry):
                     f.write(str(int(prev)))
             print(f"mac-cleanup auto: could not start claude ({e}); nothing run")
             return 0
-        with open(lock, "w") as f:
-            f.write(str(child.pid))  # the lock now follows the run, so the next tick sees it live
+        os.replace(write_pid_file(lock, child.pid), lock)  # the lock now follows the run, so the next tick sees it live
         print(f"mac-cleanup auto: started a {trig} run, pid {child.pid} ({line})")
         return 0
     finally:
