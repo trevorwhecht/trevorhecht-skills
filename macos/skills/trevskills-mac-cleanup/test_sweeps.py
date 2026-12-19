@@ -259,7 +259,7 @@ class Sweeps(unittest.TestCase):
             self.assertIn("2 archived", out)
 
 
-    def _stub_board(self, t, digest_age_days=None, e2e_since_days=-100):
+    def _stub_board(self, t, digest_age_days=None, e2e_since_days=-100, e2e_before=False):
         """A temp HOME holding a stub board.py (the real helpers' shape) and one registered repo with one digest."""
         env = env_for(t, t / "projects.json")
         skill = t / ".claude" / "skills" / "trevskills-scrum"
@@ -269,6 +269,7 @@ class Sweeps(unittest.TestCase):
             "def registry_path():\n    return Path(os.environ['SCRUM_REGISTRY'])\n"
             "def projects():\n    return {'demo': Path(json.loads(registry_path().read_text())[0])}\n"
             f"FAST_E2E_SINCE = {time.time() - 86400 * e2e_since_days}\nE2E_WEEK_S = 7 * 86400\n"
+            + ("E2E_BEFORE = 1\n" if e2e_before else "") +
             "def _trevor_previous(root, n):\n"
             "    ds = sorted((Path(root) / 'digests').iterdir())\n    return ds[-1] if ds else None\n")
         repo = t / "repo"
@@ -307,6 +308,20 @@ class Sweeps(unittest.TestCase):
             self.assertIn("(e2e week)", out)
             self.assertTrue(kept.exists())
             self.assertFalse(gone.exists())
+
+    def test_transcripts_cutoff_drops_e2e_week_once_e2e_before_exists(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            env, proj = self._stub_board(t, e2e_since_days=5, e2e_before=True)
+            old, new = proj / "old.jsonl", proj / "new.jsonl"
+            old.write_text("{}\n"); new.write_text("{}\n")
+            os.utime(old, (time.time() - 86400 * 11,) * 2)
+            os.utime(new, (time.time() - 86400 * 5,) * 2)
+            out = run(env, "transcripts", "--apply")
+            self.assertIn("cutoff 10 days", out)
+            self.assertNotIn("e2e week", out)
+            self.assertFalse(old.exists())
+            self.assertTrue(new.exists())
 
     def test_transcripts_digest_newer_than_ten_days_uses_ten(self):
         with tempfile.TemporaryDirectory() as tmp:
