@@ -145,5 +145,20 @@ class VendorBlockers(unittest.TestCase):
         self.assertIn("only after checking the blanks are in hand", flat(drafts_section()))
 
 
+class ProfitRanking(unittest.TestCase):
+    def test_cards_rank_by_profit_and_one_piece_name_asks_are_handled_without_a_card(self):
+        text = SKILL.read_text()
+        decide = flat(text[text.index("## 4. Decide"):text.index("## 5. Output")])
+        output = flat(text[text.index("## 5. Output"):text.index("## 6. Drafts")])
+        self.assertIn("How much profit rides on a reply from Trevor right now?", decide)
+        self.assertIn("blanks with no prints and 1 piece asks rank lowest", decide)
+        self.assertIn("GET /api/quotes/agent/lines", decide)
+        self.assertIn("gets no card", decide)
+        self.assertIn("Never invite them in or set a drop off before they approve the mockup", decide)
+        self.assertIn("Vendor blocker cards (section 0) come first", output)
+        self.assertIn("a *Plans to confirm* card for today breaks a tie only", output)
+        self.assertNotIn("*Plans to confirm* cards always come first", output)
+
+
 if __name__ == "__main__":
     unittest.main()
