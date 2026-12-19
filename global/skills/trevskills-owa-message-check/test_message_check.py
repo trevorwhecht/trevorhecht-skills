@@ -85,6 +85,17 @@ class UrgentMode(unittest.TestCase):
             self.assertIn(phrase, section)
         self.assertNotIn("a new ask, with no due date", section)
 
+    def test_a_message_that_only_confirms_something_done_is_never_urgent(self):
+        text = SKILL.read_text()
+        section = flat(text[text.index("## Urgent mode"):text.index("## 1. Gather")])
+        for phrase in (
+            "Answer no when their last message only confirms something already done or asks nothing of Trevor today",
+            "Never list a person whose last message only confirms something already done or asks nothing of Trevor "
+            "today",
+            "They wait for the full check.",
+        ):
+            self.assertIn(phrase, section)
+
     def test_urgent_cards_rank_new_orders_before_placed_orders_and_difficult_customers(self):
         text = SKILL.read_text()
         section = flat(text[text.index("## Urgent mode"):text.index("## 1. Gather")])

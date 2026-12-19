@@ -22,7 +22,11 @@ shouldnt be taking you 20 minutes"):
   listed line is yes): "Does this need Trevor's reply today: they are ready to pay or have approved a quote, a pickup,
   deadline or event is within 3 days, something is wrong with their order, they just moved a quote or new order forward
   (picked a blank or colour, sent sizes or quantities, asked to fit a run in, approved a mockup), or it is a new order
-  of about 100 pieces or more?"
+  of about 100 pieces or more? Answer no when their last message only confirms something already done or asks nothing
+  of Trevor today (a deposit sent, a thanks, a "don't tell anyone"), even when the order is open."
+- Never list a person whose last message only confirms something already done or asks nothing of Trevor today (Trevor
+  2026-12-10, on a customer who had texted only that her deposit was sent: "no NEED THIS IS NOT URGENT!"). They wait
+  for the full check.
 - List only *Plans to confirm* and the people that question says yes to, at most about 6 cards. Never *Stale, not
   resolved* or *Maybe sorted by a call*.
 - Never list a customer who is slow to pay or still owes when their ask is small (the private customer difficulty
