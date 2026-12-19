@@ -229,6 +229,18 @@ A draft that tells a customer their order is ready, printed or done is written o
 hand: no open section 0 blocker for that order (one that survived the resolved check), and no unshipped or unpaid vendor order holding its blanks. When they
 are not, the draft gives an honest delay instead, and the card's **Action needed** points to the section 0 card.
 
+A person who asks whether we can get a product or colour ("could you make 50 to 100 headbands, neon green?") gets the
+answer checked before the draft is written: active OWA blanks (BlankMaster and its variant colours), then the S&S API
+(`/v2/styles`, `/v2/products` by styleid, creds in onewitharts `.env.local`) and SanMar (`pullSanMarStyleList`, then
+`fetchSanMarStyleVariants`). The draft gives the answer: the style, the colours it really comes in, and the closest match
+when the asked colour isn't carried. For a giveaway, a promo or any ask that names no brand, it leads with the cheapest
+style that fits (candidates sorted by cost, SanMar and S&S together; Trevor 2026-12-10: "could we really not find a
+cheaper option???", a $4.60 S&S headband was offered while SanMar STA35 cost $1.78). A draft never offers only one style:
+a pricier one (a brand, a better fabric) may be offered, but the cheapest style that fits always goes next to it, so the
+price never scares the customer off (Trevor 2026-12-10: "NEVER give someone only one option like that again"). The draft
+never says "let me check" and never asks Trevor to look; the blank, cost and stock go on the card's **Action needed**
+line for his OK.
+
 The Draft line holds only the exact text to send, never italics or notes. A step Trevor must do before sending goes in
 **Action needed** (left out when there is none). An Instagram person whose last DM from them is over 24 h old gets
 `Send in the Instagram app (past 24 h).` in **Action needed** (the API rejects replies after 24 h).

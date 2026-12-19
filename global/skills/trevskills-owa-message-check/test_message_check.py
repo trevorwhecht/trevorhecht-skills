@@ -156,6 +156,18 @@ class VendorBlockers(unittest.TestCase):
         self.assertIn("only after checking the blanks are in hand", flat(drafts_section()))
 
 
+class ProductAvailability(unittest.TestCase):
+    def test_availability_asks_are_checked_before_drafting_with_a_cheapest_and_a_second_option(self):
+        drafts = flat(drafts_section())
+        for source in ("BlankMaster", "/v2/styles", "/v2/products", "pullSanMarStyleList", "fetchSanMarStyleVariants"):
+            self.assertIn(source, drafts)
+        self.assertIn("the closest match when the asked colour isn't carried", drafts)
+        self.assertIn("leads with the cheapest style that fits", drafts)
+        self.assertIn("never offers only one style", drafts)
+        self.assertIn('never says "let me check" and never asks Trevor to look', drafts)
+        self.assertIn("the blank, cost and stock go on the card's **Action needed** line", drafts)
+
+
 class ProfitRanking(unittest.TestCase):
     def test_cards_rank_by_profit_and_one_piece_name_asks_are_handled_without_a_card(self):
         text = SKILL.read_text()
