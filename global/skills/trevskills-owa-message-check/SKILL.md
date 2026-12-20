@@ -7,7 +7,8 @@ description: One follow-up check for One With Arts (OWA) work across texts (iMes
 # OWA message check
 
 This skill reads messages and writes drafts; it never sends or marks read. Its writes are the new quotes of section 6
-(dev first, then live) and closing a 📬 hand-off Trevor resolved (section 5).
+(dev first, then live), closing a 📬 hand-off Trevor resolved (section 5), and a vendor payment he ticked, or the text
+to him when it can't be paid (section 0).
 Run all four sources (texts, email, Instagram, WhatsApp) every run, even when one looks quiet.
 
 ## Urgent mode (/trevskills-owa-message-check urgent)
@@ -68,6 +69,16 @@ resolve it, and a payment receipt does not resolve blanks that have not shipped.
 at once (unpaid and unshipped): each is checked against its own resolver, the card stays while any of them is open,
 and its **Action needed** lists only the open steps. Resolved ones are left out. Only the cards that survive this
 check are open blockers.
+
+**An unpaid invoice that blocks blanks is paid in the run, never left as a bare "pay" line** (Trevor 2026-12-10: "next
+time i would have liked you to handle the pay and if you couldnt i would have like to been notified"). Before the reply,
+the first question of the run is a tick box (AskUserQuestion, multiSelect), one per invoice: "Pay $<amount> <what> on
+<vendor> #<order> with the card on file?" On his tick, check the vendor's own page in the OWA Chrome profile still shows
+that amount unpaid, pay it there in this same chat, then read back the receipt and tracking onto the card. Never type a
+card number, and never press pay a second time when no receipt shows. When Claude can't pay (no saved card, a sign in
+only Trevor can do, a page error), the card's **Action needed** says why, and Claude texts Trevor at once with the
+vendor, amount and link: `~/.claude/scripts/imsg-send.sh` to his own number (the one that script lets hold a link), the
+text starting with 🌀. An unticked invoice stays on its card, marked not ticked.
 
 ## 1. Gather (all four sources, every run)
 
@@ -275,8 +286,8 @@ and send"), Claude makes the change in that same chat with the agent quote API (
 on dev first) or the quote builder, opens every mockup, and puts the order link in the draft. **Action needed** then
 holds only what Trevor must decide (a colour, a price he hasn't OK'd).
 
-The skill never sends anything. Trevor sends each draft himself. The one exception is the 1 piece name embroidery
-ask in section 4, which Claude handles itself.
+The skill never sends anything. Trevor sends each draft himself. The exceptions are the 1 piece name embroidery
+ask in section 4, which Claude handles itself, and section 0's text to Trevor about an invoice Claude could not pay.
 
 ## Example
 
