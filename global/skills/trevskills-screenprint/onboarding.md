@@ -52,6 +52,15 @@ Always turn off the dryer when you're done with your job, and never leave it on 
 
 Clean every squeegee at the end of the job. They're a pain to clean later once the ink dries.
 
+## Ways to ruin a shirt
+
+- Web adhesive transferring onto a hoodie (see Hoodie boards). Bad web adhesive does it too: when the nozzle clogs (some brands clog a lot more often), it sprays out as concentrated glue instead of a web, and that glue sticks to the hoodie no matter what. If the spray doesn't come out as a web, stop and fix or swap the can.
+- Lint balls or craters on the board: a big enough lint ball stuck on a gel board shows through the print on a t-shirt. Thick hoodies are usually fine, since the inside fuzz makes its own flat spot, but on a thin hoodie a big crater in the hoodie board will ruin the print. Check the boards before loading.
+
+## Hoodie boards
+
+Hoodie boards: we rarely change the pallet tape. Let it ride, but not forever. Old tape gets so linty that matting the glue down with the card just picks the glue back up with the lint, and hoodies start lifting even with fresh ink. When that happens, change the pallet tape. Until you can, lift the screen slowly after each print instead of popping it up fast.
+
 ## Teaching order
 
 ### Day one
