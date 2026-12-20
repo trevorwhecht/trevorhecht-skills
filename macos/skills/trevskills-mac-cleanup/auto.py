@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Run the Mac cleanup skill by itself when disk, swap or RAM is short. `check [--dry]`, `install`.
+"""Run the Mac cleanup skill by itself when disk, swap or RAM is short. `check [--dry]`, `status`, `install`.
 Test seams: MAC_CLEANUP_AUTO_CLAUDE (claude binary), MAC_CLEANUP_AUTO_DIR (state dir), MAC_CLEANUP_AUTO_BOARD (board.py path),
-MAC_CLEANUP_AUTO_NO_LAUNCHCTL (install writes the plist only)."""
-import importlib.util, os, plistlib, shutil, subprocess, sys, time
+MAC_CLEANUP_AUTO_NO_LAUNCHCTL (install writes the plist only), MAC_CLEANUP_AUTO_PYTHON (newer interpreter for check)."""
+import importlib.util, os, plistlib, re, shutil, subprocess, sys, time
 
 LABEL = "com.trevskills.mac-cleanup-auto"
 VOLUME = "/System/Volumes/Data"
@@ -27,6 +27,21 @@ def load_board():
     sys.modules["board_for_auto"] = board
     spec.loader.exec_module(board)
     return board
+
+
+def hand_over(dry):
+    """Re-run this check once under a newer Python (launchd starts /usr/bin/python3, too old for board.py).
+    Returns only when there is nothing to hand over to."""
+    if os.environ.get("MAC_CLEANUP_AUTO_REEXEC"):
+        return
+    override = os.environ.get("MAC_CLEANUP_AUTO_PYTHON")
+    for py in [override] if override else ["/opt/homebrew/bin/python3", "/usr/local/bin/python3"]:
+        if os.access(py, os.X_OK) and os.path.realpath(py) != os.path.realpath(sys.executable):
+            argv = [py, os.path.abspath(__file__), "check"] + (["--dry"] if dry else [])
+            try:
+                os.execve(py, argv, dict(os.environ, MAC_CLEANUP_AUTO_REEXEC="1"))
+            except OSError:
+                continue
 
 
 def readings(board):
@@ -121,7 +136,7 @@ def search_path():
 
 
 def run_claude(trigger, r, claude, d):
-    env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CONFIG_DIR"}
+    env = {k: v for k, v in os.environ.items() if k not in ("CLAUDE_CONFIG_DIR", "MAC_CLEANUP_AUTO_REEXEC")}
     env["PATH"] = search_path()
     cmd = [claude, "-p", "--model", "sonnet", "--allowedTools", *allowed_tools(d), "--", prompt(trigger, r)]
     log = open(os.path.join(d, "run.log"), "a")
@@ -130,12 +145,15 @@ def run_claude(trigger, r, claude, d):
 
 
 def check(dry):
+    board = None
     try:
         board = load_board()
         r = readings(board)
         cooling = board.cooling_down()
         board.MIN_FREE_DISK_GB, board.MIN_FREE_RAM_PCT, board.MAX_SWAP_PCT
     except Exception as e:
+        if board is None:
+            hand_over(dry)
         print(f"mac-cleanup auto: board.py not usable ({type(e).__name__}: {e}); nothing run")
         return 0
     line = f"disk={fmt(r['disk'])} GB swap={fmt(r['swap'])}% ram={fmt(r['ram'])}%"
@@ -185,6 +203,32 @@ def check(dry):
             os.unlink(lock)
 
 
+def status():
+    """Read only: 0 the agent is loaded and its latest tick could act, 75 no tick yet, 1 not loaded or the tick failed."""
+    try:
+        job = subprocess.run(["launchctl", "print", f"gui/{os.getuid()}/{LABEL}"], capture_output=True, text=True)
+    except OSError:
+        job = None
+    if job is None or job.returncode != 0:
+        print(f"mac-cleanup auto status: {LABEL} is not loaded")
+        return 1
+    crash = re.search(r"last exit code = (-?\d+)", job.stdout)
+    if crash and int(crash.group(1)):  # an uncaught error writes no "mac-cleanup auto:" line
+        print(f"mac-cleanup auto status: last tick failed (last exit code {crash.group(1)})")
+        return 1
+    try:
+        with open(os.path.join(home(), ".mac-cleanup", "auto", "launchd.log"), errors="replace") as f:
+            ticks = [line.rstrip("\n") for line in f if line.startswith("mac-cleanup auto:")]
+    except OSError:
+        ticks = []
+    if not ticks:
+        print("mac-cleanup auto status: loaded, no tick yet")
+        return 75
+    bad = any(word in ticks[-1] for word in ("not usable", "not found", "could not start"))
+    print(f"mac-cleanup auto status: {'last tick failed' if bad else 'ok'} ({ticks[-1]})")
+    return 1 if bad else 0
+
+
 def install():
     h = home()
     plist = {
@@ -212,9 +256,11 @@ def install():
 def main(argv):
     if argv[:1] == ["check"] and set(argv[1:]) <= {"--dry"}:
         return check("--dry" in argv)
+    if argv == ["status"]:
+        return status()
     if argv == ["install"]:
         return install()
-    print("usage: auto.py check [--dry] | install")
+    print("usage: auto.py check [--dry] | status | install")
     return 2
 
 
