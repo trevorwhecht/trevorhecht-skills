@@ -719,6 +719,8 @@ Evaluate each press for a job; reject on hard constraints, then rank by estimate
 - Manual is right for ≤ ~50 pieces. Shirts are stacked and wait when the dryer falls behind
   (estimate = slower of press and dryer). Front and back are separate runs.
 - All rates are user-entered per press and dryer; the app never uses a published PPH in an estimate.
+- Timing note, 2026-12-19: on the Kruzer (manual; the auto still unused), the 30-piece red front of a client's job was finished at 9:53. The white back prints started straight after (red not yet printed) and finished at 12:15, printing as fast as possible. That is about 2 h 20 min for the white backs. No print rate is taken from this.
+- The new-employee walkthrough is `onboarding.md` in this folder.
 
 Shop ink practice (Trevor, 2026-10-26):
 - Waterbased groups: **HSA** (Matsui's water-based high-solid line); **HSA+** (white base, 70%+ white components;
