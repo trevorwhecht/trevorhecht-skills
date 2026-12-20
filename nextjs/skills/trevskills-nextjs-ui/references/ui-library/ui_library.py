@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
-"""Drop a UI library piece into a site.
+"""Drop a UI library piece into a site, and list the copies that differ from the library.
 
 ui_library.py add <piece> <repo folder> [--force]
+ui_library.py check [folder]        (default ~/Developer/repos)
 """
 import argparse
+import os
 import sys
 from pathlib import Path
 
 LIBRARY = Path(__file__).resolve().parent
+MARKER = b"// ui-library: "
+COPY_SUFFIXES = (".tsx", ".ts", ".jsx", ".js")
+SKIP_FOLDERS = {"node_modules", ".next", "worktrees", ".git", "ui-library"}
 
 
 def library_pieces():
@@ -41,6 +46,51 @@ def add(piece, repo_folder, force):
     return 0
 
 
+def marked_piece(path):
+    """The piece a file's first line names, or None when it is not a copy."""
+    with open(path, "rb") as handle:
+        line = handle.readline(256)
+    if line.startswith(b"\xef\xbb\xbf"):
+        line = line[3:]
+    if not line.startswith(MARKER):
+        return None
+    return line[len(MARKER):].strip().decode("utf-8", "backslashreplace")
+
+
+def check(folder):
+    root = Path.home() / "Developer" / "repos" if folder is None else Path(folder)
+    if folder == "" or not root.is_dir():
+        return fail("not a folder: {!r}".format(str(root) if folder is None else folder))
+    pieces = library_pieces()
+    listed, unread = [], []
+
+    def note_unread(error):
+        unread.append("cannot read {}: {}".format(error.filename, error.strerror))
+
+    for parent, folders, names in os.walk(str(root), onerror=note_unread):
+        folders[:] = [name for name in folders if name not in SKIP_FOLDERS]
+        for name in names:
+            path = os.path.join(parent, name)
+            # isfile is false for a dangling link and for a pipe, which would block the read.
+            if not name.endswith(COPY_SUFFIXES) or not os.path.isfile(path):
+                continue
+            try:
+                piece = marked_piece(path)
+                if piece is None:
+                    continue
+                if piece not in pieces:
+                    listed.append((path, "unknown piece {!r}".format(piece)))
+                elif Path(path).read_bytes() != pieces[piece].read_bytes():
+                    listed.append((path, "differs from {}".format(piece)))
+            except OSError as error:
+                note_unread(error)
+    for path, reason in sorted(listed):
+        print("{}: {}".format(path, reason))
+    for message in unread:
+        fail(message)
+    return 1 if listed or unread else 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Plug and play UI pieces.")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -48,7 +98,11 @@ def main(argv=None):
     add_parser.add_argument("piece")
     add_parser.add_argument("repo_folder")
     add_parser.add_argument("--force", action="store_true", help="overwrite a copy that differs")
+    check_parser = commands.add_parser("check", help="list the copies that differ from the library")
+    check_parser.add_argument("folder", nargs="?")
     args = parser.parse_args(argv)
+    if args.command == "check":
+        return check(args.folder)
     return add(args.piece, args.repo_folder, args.force)
 
 

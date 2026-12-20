@@ -92,6 +92,78 @@ class AddTest(UiLibraryCase):
         self.write("site/components", b"a file where the folder goes\n")
         self.assert_refused(self.run_script("add", "phone-menu", self.repo), ["site/components"])
 
+class CheckTest(UiLibraryCase):
+    def test_check_all_match(self):
+        self.write("site/components/ui/phone-menu.tsx", PIECE)
+        self.write("site/app/page.tsx", b"export default function Page() {}\n")
+        result = self.run_script("check", self.root)
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
+
+    def test_check_lists_edited_copy(self):
+        self.write("same/components/ui/phone-menu.tsx", PIECE)
+        renamed = [self.write("site/a/menu" + ext, EDITED) for ext in (".tsx", ".ts", ".jsx", ".js")]
+        windows = self.write("site/b/crlf.tsx", PIECE.replace(b"\n", b"\r\n"))
+        marked = self.write("site/c/bom.tsx", b"\xef\xbb\xbf" + PIECE)
+        self.write("site/d/notes.md", EDITED)
+        result = self.run_script("check", self.root)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        lines = result.stdout.splitlines()
+        expected = sorted(renamed + [windows, marked])
+        self.assertEqual(len(lines), 6, result.stdout)
+        for line, path in zip(lines, expected):
+            self.assertIn(str(path), line)
+
+    def test_check_lists_unknown_piece(self):
+        path = self.write("site/x.tsx", b"// ui-library: side-drawer\nexport {};\n")
+        result = self.run_script("check", self.root)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertEqual(len(result.stdout.splitlines()), 1, result.stdout)
+        self.assertIn(str(path), result.stdout)
+        self.assertIn("side-drawer", result.stdout)
+
+    def test_check_skips_folders(self):
+        for folder in ("node_modules", ".next", "worktrees", ".git", "ui-library"):
+            self.write("site/" + folder + "/deep/phone-menu.tsx", EDITED)
+        result = self.run_script("check", self.root)
+        self.assertEqual((result.returncode, result.stdout), (0, ""), result.stderr)
+
+    def test_check_default_folder(self):
+        path = self.write("Developer/repos/site/phone-menu.tsx", EDITED)
+        self.write("elsewhere/phone-menu.tsx", EDITED)
+        result = self.run_script("check")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertEqual(len(result.stdout.splitlines()), 1, result.stdout)
+        self.assertIn(str(path), result.stdout)
+
+    def test_check_non_utf8_file(self):
+        self.write("site/binary.js", b"\xff\xfe\x00\x81")
+        path = self.write("site/latin.tsx", b"// ui-library: phone-menu\n// caf\xe9\n")
+        odd = self.write("site/odd.tsx", b"// ui-library: caf\xe9\n")
+        result = self.run_script("check", self.root)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertEqual(len(result.stdout.splitlines()), 2, result.stdout)
+        self.assertIn(str(path), result.stdout)
+        self.assertIn(str(odd), result.stdout)
+
+    def test_check_missing_folder(self):
+        plain_file = self.write("plain.txt", b"x")
+        for args in ([self.root / "nowhere"], [plain_file], [""], []):
+            with self.subTest(args=args):
+                result = self.run_script("check", *args)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(len(result.stderr.strip().splitlines()), 1, result.stderr)
+                self.assertIn("not a folder", result.stderr)
+
+    def test_check_unreadable_file_is_not_clean(self):
+        path = self.write("site/locked.tsx", PIECE)
+        path.chmod(0)
+        self.addCleanup(path.chmod, 0o600)
+        os.symlink(str(self.root / "gone"), str(self.root / "site" / "dangling.tsx"))
+        result = self.run_script("check", self.root)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(str(path), result.stderr)
+        self.assertNotIn("dangling", result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()
