@@ -12,6 +12,8 @@ Still forbidden even here, no exceptions, no workarounds: `prisma migrate reset`
 
 **The prime directive: this command never destroys data.** If any step below cannot be satisfied, stop and report. Stopping is always the correct outcome when a check fails.
 
+**Optional argument `accept-drift=<folder>,<folder>`** (comma-separated migration folder names; the scrum Migrate lane passes it). It names folders whose changes the caller already accepted as drift. With it, a difference between dev and the schema that only reverts what a listed folder's `migration.sql` does is not drift. Read that file with `git show scrum/<job>:prisma/migrations/<folder>/migration.sql`, where `<job>` is the job on that folder's line in the caller's `drift-accepted.md`. A difference that this job's own already-applied folders explain is also not drift. Accepted statements are never written into this job's migration SQL and never run on dev. Any other statement, and any listed folder whose `migration.sql` cannot be read, is still a stop. Step 8 is unchanged: it ignores this argument. Without the argument, every rule below applies exactly as written.
+
 ---
 
 ## Step 0 — Establish the ground truth
@@ -44,7 +46,7 @@ Read-only. Do not skip; the rest of the command depends on knowing the real setu
   npx prisma migrate diff --from-schema-datasource prisma/schema.prisma \
     --to-schema-datamodel "$tmp/base.prisma" --script
   ```
-  Empty output means no drift; carry on. Any statement is **pre-existing drift**. It is never folded into this migration. STOP and report each statement on its own, with which old migration caused it and the fix. The default fix is to make `schema.prisma` describe what the database really has, as its own small change, before this migration runs again:
+  Empty output means no drift; carry on. With `accept-drift=<folders>`, a statement that only reverts what a listed folder's `migration.sql` does (read with `git show scrum/<job>:...`), or that this job's own already-applied folders explain, is not drift; any other statement, or an unreadable `migration.sql`, is still a stop. Any statement that is not so accepted is **pre-existing drift**. It is never folded into this migration. STOP and report each statement on its own, with which old migration caused it and the fix. The default fix is to make `schema.prisma` describe what the database really has, as its own small change, before this migration runs again:
   - The database has a default the schema lacks → add it to the field (e.g. `@default(now()) @updatedAt`).
   - The database has something Prisma can't express (a partial or expression index, a `CHECK`): the schema must not declare a conflicting attribute (no `@unique` that would create a second, full index). Add a comment on the field naming the migration that holds the raw SQL.
 - **No new drift.** Whenever this command hand-edits `migration.sql` (a rename fix, a partial index, anything Prisma can't express), it updates `schema.prisma` in the same run so the two still agree. Step 6.4's `--exit-code` check enforces that before the gate.
@@ -105,6 +107,8 @@ npx prisma migrate diff \
 **edited schema file**. The output is the SQL that moves dev to the new shape. `migrate diff` is
 read-only — it writes nothing to any database, which is what makes the migration reviewable before
 it touches data. Never generate and apply in one step.
+
+With `accept-drift=<folders>`, drop from the generated file every statement that only reverts what a listed folder's `migration.sql` does (read with `git show scrum/<job>:...`). Accepted statements are never written into this job's `migration.sql` and never run on dev. Every remaining statement is this job's own change: it stays in `migration.sql` and goes through the Step 4 scan. Only an unreadable listed `migration.sql` is still a stop here.
 
 Then check three things before you go on:
 
@@ -180,6 +184,8 @@ npx prisma migrate diff \
   --script > "prisma/migrations/$name/down.sql"
 ```
 
+With `accept-drift=<folders>`, accepted statements are left out of `down.sql` as well.
+
 `--from-schema-datamodel` reads the new, edited schema file; `--to-schema-datasource` reads the live (still old) database. The output is the SQL that returns the database to its current shape. It is the exact reverse of the Step 3 diff, which is why it must be generated **now** — after Step 6 applies the change, the datasource is no longer the pre-migration state and this command produces nothing.
 
 **If `down.sql` cannot be produced, the migration is not ready.** Stop. Do not apply an up migration you cannot reverse.
@@ -243,7 +249,7 @@ npx prisma generate
     --to-schema-datamodel  prisma/schema.prisma \
     --exit-code
   ```
-  Exit `2` means a difference remains — the migration is incomplete. STOP.
+  Exit `2` means a difference remains — the migration is incomplete. STOP. With `accept-drift=<folders>`, when exit is `2`, re-run the same diff with `--script` and treat a difference made only of statements that revert a listed folder's `migration.sql` (or that this job's own applied folders explain) as clean; any other statement is still a stop.
 - Re-run the dev row counts from Step 4 on every affected table and **compare against the before numbers**. Any drop in a count that wasn't explicitly intended is a failure — report it immediately.
 - `npx prisma validate`, then `npx tsc --noEmit` to confirm the regenerated client still matches the application code. **Do not run `npm run build`** — it overwrites `.next` and wedges Trevor's running dev server.
 - Run the test suite if the project has one (`npm test`).
@@ -301,7 +307,7 @@ That makes this gate the thing standing between a schema change and live data. T
 - The Step 0a target guard did not run, or the resolved `DATABASE_URL` was anything other than dev.
 - `migration.sql` came out empty, or `down.sql` could not be produced.
 - Step 6.1 errored, Step 6.2 was run without 6.1 succeeding, or `migrate status` shows anything pending or failed afterward.
-- The Step 6.4 `migrate diff --exit-code` did not exit `0`. A remaining difference means the migration does not finish the job.
+- The Step 6.4 `migrate diff --exit-code` did not exit `0`. A remaining difference means the migration does not finish the job. With `accept-drift=<folders>`, a difference made only of accepted statements (see Step 6.4) does not count; any other one is still a stop.
 - A dev row count dropped in a way that wasn't the explicit, intended point of the migration.
 - The type check (`npx tsc --noEmit`) failed.
 - The test suite failed — or the project has tests and they weren't run.
