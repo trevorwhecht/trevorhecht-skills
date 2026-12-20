@@ -1,0 +1,1 @@
+The job copies storefront-base phone-menu.tsx byte for byte. This shop Mac has no storefront-base repo. The only phone-menu.tsx here is an unmerged 231 line copy in another repo job worktree (the original is about 130 lines), so it may differ.
