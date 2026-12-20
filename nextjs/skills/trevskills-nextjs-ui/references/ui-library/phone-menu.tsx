@@ -28,18 +28,25 @@ interface PhoneMenuProps {
   barSelector?: string;
   bottom?: ReactNode;
   closeLabel: string;
+  currentLinkClassName?: string;
   currentPath?: string;
   linkClassName?: string;
   linkComponent: ComponentType<PhoneMenuLinkComponentProps>;
   links: PhoneMenuLink[];
+  listClassName?: string;
+  navLabel?: string;
   openLabel: string;
   panelClassName?: string;
+  panelId?: string;
   toggleClassName?: string;
 }
 
 const LINE_CLASS =
   "absolute left-0 block h-px w-full transition-transform duration-150 motion-reduce:transition-none";
 const LINE_STYLE = { backgroundColor: "currentColor" };
+const DEFAULT_CURRENT_LINK_CLASS = "underline decoration-1 underline-offset-8";
+const TAB_STOPS =
+  'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled])';
 
 function joinClasses(...classes: (string | undefined)[]) {
   return classes.filter(Boolean).join(" ");
@@ -49,18 +56,23 @@ export function PhoneMenu({
   barSelector = "header, nav",
   bottom,
   closeLabel,
+  currentLinkClassName = DEFAULT_CURRENT_LINK_CLASS,
   currentPath,
   linkClassName,
   linkComponent,
   links,
+  listClassName,
+  navLabel,
   openLabel,
   panelClassName,
+  panelId: panelIdProp,
   toggleClassName,
 }: PhoneMenuProps) {
   const [open, setOpen] = useState(false);
   const [barBottom, setBarBottom] = useState(0);
   const [seenPath, setSeenPath] = useState(currentPath);
-  const panelId = useId();
+  const generatedId = useId();
+  const panelId = panelIdProp ?? generatedId;
   const panelRef = useRef<HTMLElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
 
@@ -91,7 +103,9 @@ export function PhoneMenu({
       if (event.key !== "Tab") return;
       // Every Tab is moved by hand: Safari skips links, and may have focused nothing on click.
       event.preventDefault();
-      const stops = [toggle, ...(panel?.querySelectorAll<HTMLElement>("a[href]") ?? [])];
+      // Controls and links that are not displayed (display: none, or inside such a parent) are skipped.
+      const inPanel = Array.from(panel?.querySelectorAll<HTMLElement>(TAB_STOPS) ?? []);
+      const stops = [toggle, ...inPanel.filter((el) => el.getClientRects().length > 0)];
       const index = stops.indexOf(document.activeElement as HTMLElement);
       const step = event.shiftKey ? -1 : 1;
       const next = index < 0 && event.shiftKey ? stops.length - 1 : index + step;
@@ -149,7 +163,7 @@ export function PhoneMenu({
       const className = joinClasses(
         "flex min-h-11 w-fit items-center",
         linkClassName,
-        isCurrent ? "underline decoration-1 underline-offset-8" : undefined,
+        isCurrent ? currentLinkClassName : undefined,
       );
       return (
         <li key={`${index}-${link.href}`}>
@@ -199,7 +213,7 @@ export function PhoneMenu({
         </span>
       </button>
       <nav
-        aria-label={openLabel}
+        aria-label={navLabel ?? openLabel}
         className={joinClasses(
           "fixed inset-x-0 z-50 overflow-y-auto overscroll-contain transition-[height,visibility] motion-reduce:transition-none",
           open ? "visible duration-300 ease-out" : "invisible duration-[250ms] ease-in",
@@ -215,7 +229,7 @@ export function PhoneMenu({
           className="flex min-h-full flex-col pt-6"
           style={{ paddingBottom: "calc(1.5rem + env(safe-area-inset-bottom, 0px))" }}
         >
-          <ul>{renderLinks(links)}</ul>
+          <ul className={listClassName}>{renderLinks(links)}</ul>
           {bottom ? <div className="mt-auto pt-6">{bottom}</div> : null}
         </div>
       </nav>
