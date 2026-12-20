@@ -211,7 +211,7 @@ class Auto(unittest.TestCase):
         t = Path(self.tmp.name)
         bin_dir = t / "bin"
         bin_dir.mkdir()
-        (bin_dir / "launchctl").write_text('#!/bin/sh\necho "$*" > "$HOME/asked"\n[ -z "$FAKE_EXIT" ] || printf "\\tlast exit code = %s\\n" "$FAKE_EXIT"\nexit ${FAKE_RC:-0}\n')
+        (bin_dir / "launchctl").write_text('#!/bin/sh\necho "$*" > "$HOME/asked"\n[ -z "$FAKE_EXIT" ] || printf "\\tlast exit code = %s\\n" "$FAKE_EXIT"\n[ -z "$FAKE_SIG" ] || printf "\\tlast terminating signal = %s\\n" "$FAKE_SIG"\nexit ${FAKE_RC:-0}\n')
         (bin_dir / "launchctl").chmod(0o755)
         (t / "bad.py").write_text('open(__file__ + ".loaded", "w")\n')
         env = dict(self.env, PATH=f"{bin_dir}:{self.env['PATH']}", MAC_CLEANUP_AUTO_BOARD=str(t / "bad.py"))
@@ -240,6 +240,7 @@ class Auto(unittest.TestCase):
         status(1, "last tick failed (last exit code -9)", FAKE_EXIT="-9")
         for fine in ("0", "(never exited)"):
             status(0, "no run (disk=50.0 GB)", FAKE_EXIT=fine)
+        status(1, "last tick failed (last terminating signal Killed: 9)", FAKE_SIG="Killed: 9")  # older ok line must not pass
         self.assertFalse((t / "bad.py.loaded").exists())  # board.py never loaded
         self.assertEqual(list(self.dir.iterdir()), [])
 
