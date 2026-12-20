@@ -83,4 +83,4 @@ import DashboardSkeleton from "./Dashboard-Skeleton"
 export default function Loading() { return <DashboardSkeleton /> }
 ```
 
-**Keep skeletons in sync:** a layout change updates its colocated skeleton in the same diff (UB-35).
+**Keep skeletons in sync:** a layout change updates its colocated skeleton in the same diff (UB-35), and a `<Suspense>` fallback holds the height its streamed content resolves to at every review width (links that wrap to 2 rows at 390px get a 2-row `min-h`).
