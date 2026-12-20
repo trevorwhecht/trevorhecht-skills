@@ -76,7 +76,8 @@ the `heroui()` Tailwind plugin, which does generate them; this table does not ap
 ## Styling
 
 **Colours come from theme variables only** — no hex, raw palette class or font name in a component
-(UB-38). The variable syntax depends on the Tailwind version:
+(UB-38). An approved design's colour that no variable holds gets its own new variable, never the nearest
+existing one. The variable syntax depends on the Tailwind version:
 
 ```tsx
 // ✓ Tailwind 4 — shorthand
