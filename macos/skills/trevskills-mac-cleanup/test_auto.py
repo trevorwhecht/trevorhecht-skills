@@ -30,10 +30,11 @@ class Auto(unittest.TestCase):
         self.fake = t / "claude"
         self.fake.write_text(FAKE)
         self.fake.chmod(0o755)
-        self.env = {k: v for k, v in os.environ.items() if not k.startswith("SCRUM_")}
+        self.env = {k: v for k, v in os.environ.items() if not k.startswith(("SCRUM_", "MAC_CLEANUP_AUTO_"))}
         self.env.update(HOME=str(t), MAC_CLEANUP_AUTO_DIR=str(self.dir), MAC_CLEANUP_AUTO_BOARD=str(t / "board.py"),
                         MAC_CLEANUP_AUTO_CLAUDE=str(self.fake), SCRUM_FREE_DISK_GB="50", SCRUM_SWAP_PCT="0",
-                        SCRUM_FREE_RAM="80", CLAUDE_CONFIG_DIR="/should/go")
+                        SCRUM_FREE_RAM="80", CLAUDE_CONFIG_DIR="/should/go",
+                        MAC_CLEANUP_AUTO_PYTHON=str(t / "no-python"))  # never hand over to this Mac's own Python
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -144,6 +145,79 @@ class Auto(unittest.TestCase):
         time.sleep(0.5)
         self.assertFalse(self.launched())
         self.assertFalse((self.dir / "last-run").exists())
+
+    def old_python_env(self):
+        """A board that fails to load as under /usr/bin/python3, and a fake newer interpreter that records its call."""
+        t = Path(self.tmp.name)
+        (t / "old_board.py").write_text('raise TypeError("unsupported operand type(s) for |")\n')
+        py = t / "newpython"
+        py.write_text('#!/bin/sh\necho "$* MARK=$MAC_CLEANUP_AUTO_REEXEC" >> "$HOME/handed"\n')
+        py.chmod(0o755)
+        return dict(self.env, MAC_CLEANUP_AUTO_BOARD=str(t / "old_board.py"), MAC_CLEANUP_AUTO_PYTHON=str(py),
+                    SCRUM_FREE_DISK_GB="14")
+
+    def run_auto(self, env, *args):
+        return subprocess.run([sys.executable, str(AUTO), *args], env=env, capture_output=True, text=True, timeout=60)
+
+    def test_old_python_hands_over_to_newer(self):
+        env = self.old_python_env()
+        handed = Path(self.tmp.name) / "handed"
+        for args in (("check",), ("check", "--dry")):
+            r = self.run_auto(env, *args)
+            self.assertEqual((r.returncode, r.stdout), (0, ""), r.stderr)
+            self.assertEqual(handed.read_text(), f"{AUTO} {' '.join(args)} MARK=1\n")
+            self.assertEqual(list(self.dir.iterdir()), [])  # no lock, no last-run
+            handed.unlink()
+
+    def test_reexec_only_once(self):
+        env = self.old_python_env()
+        line = "mac-cleanup auto: board.py not usable (TypeError: unsupported operand type(s) for |); nothing run\n"
+        same = Path(self.tmp.name) / "samepython"  # loads the board no better than this interpreter
+        same.write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n')
+        same.chmod(0o755)
+        for over in ({"MAC_CLEANUP_AUTO_REEXEC": "1"},  # already handed over
+                     {"MAC_CLEANUP_AUTO_PYTHON": str(Path(self.tmp.name) / "nope")},  # no newer interpreter
+                     {"MAC_CLEANUP_AUTO_PYTHON": str(same)}):  # a real hand-over that still cannot load stops there
+            r = self.run_auto(dict(env, **over), "check")
+            self.assertEqual((r.returncode, r.stdout), (0, line), r.stderr)
+            self.assertFalse((Path(self.tmp.name) / "handed").exists())
+            self.assertEqual(list(self.dir.iterdir()), [])
+
+    def test_handover_mark_not_passed_to_claude(self):
+        self.check(SCRUM_FREE_DISK_GB="14", MAC_CLEANUP_AUTO_REEXEC="1")
+        self.assertNotIn("MAC_CLEANUP_AUTO_REEXEC", self.out())
+
+    def test_status_exit_codes(self):
+        t = Path(self.tmp.name)
+        bin_dir = t / "bin"
+        bin_dir.mkdir()
+        (bin_dir / "launchctl").write_text('#!/bin/sh\necho "$*" > "$HOME/asked"\nexit ${FAKE_RC:-0}\n')
+        (bin_dir / "launchctl").chmod(0o755)
+        (t / "bad.py").write_text('open(__file__ + ".loaded", "w")\n')
+        env = dict(self.env, PATH=f"{bin_dir}:{self.env['PATH']}", MAC_CLEANUP_AUTO_BOARD=str(t / "bad.py"))
+        log = t / ".mac-cleanup/auto/launchd.log"
+
+        def status(want, word, **over):
+            r = self.run_auto(dict(env, **over), "status")
+            self.assertEqual(r.returncode, want, r.stdout + r.stderr)
+            self.assertEqual(len(r.stdout.splitlines()), 1)
+            self.assertIn(word, r.stdout)
+
+        status(1, "not loaded", FAKE_RC="113")
+        self.assertEqual((t / "asked").read_text(), f"print gui/{os.getuid()}/com.trevskills.mac-cleanup-auto\n")
+        status(75, "no tick yet")
+        self.assertFalse((t / ".mac-cleanup").exists())  # changes nothing
+        log.parent.mkdir(parents=True)
+        log.write_text("Traceback: something\n")
+        status(75, "no tick yet")
+        for bad in ("board.py not usable (TypeError: x); nothing run", "claude binary not found; nothing run",
+                    "could not start claude (boom); nothing run"):
+            log.write_text(f"mac-cleanup auto: no run (x)\nmac-cleanup auto: {bad}\ntrailing noise\n")
+            status(1, bad)
+        log.write_text("mac-cleanup auto: board.py not usable (x); nothing run\nmac-cleanup auto: no run (disk=50.0 GB)\n")
+        status(0, "no run (disk=50.0 GB)")
+        self.assertFalse((t / "bad.py.loaded").exists())  # board.py never loaded
+        self.assertEqual(list(self.dir.iterdir()), [])
 
     def test_missing_claude_no_stamp(self):
         r = self.check(SCRUM_FREE_DISK_GB="14", MAC_CLEANUP_AUTO_CLAUDE=str(Path(self.tmp.name) / "nope"))
