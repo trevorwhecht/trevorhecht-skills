@@ -164,6 +164,15 @@ class CheckTest(UiLibraryCase):
         self.assertIn(str(path), result.stderr)
         self.assertNotIn("dangling", result.stderr)
 
+    def test_check_unlistable_folder_is_not_clean(self):
+        self.write("site/locked/components/ui/phone-menu.tsx", EDITED)
+        folder = self.root / "site" / "locked"
+        folder.chmod(0)
+        self.addCleanup(folder.chmod, 0o700)
+        result = self.run_script("check", self.root)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(str(folder), result.stderr)
+
 class SkillTextTest(unittest.TestCase):
     def test_skill_md_points_at_ui_library(self):
         lines = (SKILL / "SKILL.md").read_text(encoding="utf-8").splitlines()
