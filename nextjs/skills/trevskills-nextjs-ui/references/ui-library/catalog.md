@@ -47,10 +47,14 @@ Props of `PhoneMenuProps`:
 | `links` | yes | `PhoneMenuLink[]`: `href`, `label` and optional nested `links` |
 | `openLabel` | yes | Button label while the menu is closed, and the panel's accessible name |
 | `barSelector` | no | CSS selector for the bar around the button; the panel drops from its bottom edge. Default `header, nav` |
-| `bottom` | no | Content pinned to the bottom of the panel. Tab reaches only links (`a[href]`) in it, so a button, input or select here cannot be reached by keyboard |
-| `currentPath` | no | The current path; its link is underlined, and a change closes the menu |
+| `bottom` | no | Content pinned to the bottom of the panel. Tab reaches the links, buttons, inputs and selects in it, in page order, and skips any that are disabled or not displayed |
+| `currentLinkClassName` | no | Classes for the current page's link. Default is an underline (`underline decoration-1 underline-offset-8`); passing it replaces that |
+| `currentPath` | no | The current path; its link gets the current link look, and a change closes the menu |
 | `linkClassName` | no | Classes for each link |
+| `listClassName` | no | Classes for the top level list of links |
+| `navLabel` | no | The panel's accessible name. Default is `openLabel` |
 | `panelClassName` | no | Classes for the panel. It has no background of its own, so set one here |
+| `panelId` | no | The panel's `id`, which the button's `aria-controls` points at. Default is a generated one |
 | `toggleClassName` | no | Classes for the hamburger button |
 
 A site's wrapper, placed inside the site's `<header>`:
