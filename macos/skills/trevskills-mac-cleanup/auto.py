@@ -216,6 +216,10 @@ def status():
     if crash and int(crash.group(1)):  # an uncaught error writes no "mac-cleanup auto:" line
         print(f"mac-cleanup auto status: last tick failed (last exit code {crash.group(1)})")
         return 1
+    killed = re.search(r"last terminating signal = (.+)", job.stdout)
+    if killed:  # a tick killed by a signal exits with no new log line, so an older ok line must not pass
+        print(f"mac-cleanup auto status: last tick failed (last terminating signal {killed.group(1).strip()})")
+        return 1
     try:
         with open(os.path.join(home(), ".mac-cleanup", "auto", "launchd.log"), errors="replace") as f:
             ticks = [line.rstrip("\n") for line in f if line.startswith("mac-cleanup auto:")]
