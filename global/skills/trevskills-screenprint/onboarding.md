@@ -2,6 +2,18 @@
 
 This is the list for walking new employees through the shop slowly, one lesson at a time. Teach one section, let them try it, then move on.
 
+## Number one: anything that can burn a shirt
+
+Go over this first and drill it in. A burned shirt costs us money, and a shirt left in the dryer can catch fire, which is a real safety hazard.
+
+- Watch the bin at the end of the dryer. A mirror points at it so you can see how full it's getting; glance at it every so often.
+- Never let the bin overfill. It backs up the conveyor, shirts get left in the dryer tunnel, and they burn.
+- Never walk away with a shirt left in the dryer.
+- Hoodies: drop the dryer setting and lift the gates (see Dryer settings below), or they burn.
+- How much the bin holds: about 36 shirts max before it backs up, fewer for big sizes (3XLs take more room than Smalls). Hoodies back up way quicker: about 8 and it's full. They also print faster and sometimes don't drop into the bin nicely, so keep a close eye on the bin when printing hoodies.
+- After pulling shirts out, put the bin back in exactly the right spot at the end of the dryer. It often ends up slightly off.
+- Hoodie-only runs with big sizes (like 3XL): print the biggest sizes first, not last. They're the most likely to back up the dryer, so get them through early and keep an eye on the bin.
+
 ## Washing out screens
 
 A pressure washer is fine and faster. Keep the gun back, almost outside the sink. Closer than about 1 foot blows out the design, and the screen must be remade.
@@ -77,6 +89,7 @@ We don't get multi-color jobs as often, but we do get them. There is a setup tha
 
 ### Day one
 
+- Number one: anything that can burn a shirt (first, and drill it in)
 - End of a run, ink off the screen, cleaning the screen and turning off the dryer
 
 ### Later
