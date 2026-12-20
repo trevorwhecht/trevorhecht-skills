@@ -108,7 +108,7 @@ npx prisma migrate diff \
 read-only — it writes nothing to any database, which is what makes the migration reviewable before
 it touches data. Never generate and apply in one step.
 
-With `accept-drift=<folders>`, drop from the generated file every statement that only reverts what a listed folder's `migration.sql` does (read with `git show scrum/<job>:...`). Accepted statements are never written into this job's `migration.sql` and never run on dev. Any other statement, or an unreadable `migration.sql`, is still a stop.
+With `accept-drift=<folders>`, drop from the generated file every statement that only reverts what a listed folder's `migration.sql` does (read with `git show scrum/<job>:...`). Accepted statements are never written into this job's `migration.sql` and never run on dev. Every remaining statement is this job's own change: it stays in `migration.sql` and goes through the Step 4 scan. Only an unreadable listed `migration.sql` is still a stop here.
 
 Then check three things before you go on:
 
@@ -183,6 +183,8 @@ npx prisma migrate diff \
   --to-schema-datasource prisma/schema.prisma \
   --script > "prisma/migrations/$name/down.sql"
 ```
+
+With `accept-drift=<folders>`, accepted statements are left out of `down.sql` as well.
 
 `--from-schema-datamodel` reads the new, edited schema file; `--to-schema-datasource` reads the live (still old) database. The output is the SQL that returns the database to its current shape. It is the exact reverse of the Step 3 diff, which is why it must be generated **now** — after Step 6 applies the change, the datasource is no longer the pre-migration state and this command produces nothing.
 
