@@ -17,11 +17,21 @@ This is for water-based Permaset ink. Half the print is good and half has textur
 
 Magna white is the main white. It does not clog, but it gets very sticky as it dries and lifts the shirt off the press. That misprints on print-flash-print. The fix is the same: add fresh ink.
 
+Be extra careful with Magna on hoodies. Hoodies lift more easily, because we keep the web adhesive light so it doesn't get on the hoodie. When a job has both shirts and hoodies in white, print the hoodies first, while the ink is fresh and not as sticky. If the hoodies come last anyway, you're still good: add fresh ink, print through it once on a shirt, then do the hoodies.
+
 ## Retarder spray
 
 Use it when walking away, so the ink does not dry. Do not spray it to save ink and keep printing. Too much water in the screen causes bleed-out and blowouts.
 
+## Lining up the print height
+
+Round designs sit higher. A circle can be placed a little higher than a square logo, because less of the design fills the top of the print area. Example: an octopus design looked low at 3.5 inches and perfect at 3 inches.
+
+Fixing placement mid run: if a print looks off and the screen is already set, don't re-register the screen. Move the laser (for example half an inch) and line the shirts up to the new laser spot. Be careful with any shirt already loaded at the old height: fix that one too.
+
 ## Keep ink off the shirts
+
+Keep the ink jars clean. When putting ink back, keep it all inside the jar, because ink on the rim gets everywhere once the lid goes on. Wipe the rims with a rag (sometimes spinning the jar as you wipe), especially the white jar, which gets the messiest since we use it most. The less ink on the jars, the less ends up on your hands and on the shirts.
 
 Ink left on the rims also dries crusty, and those crusty bits can get into the ink and clog your screen, which causes really not fun problems.
 
