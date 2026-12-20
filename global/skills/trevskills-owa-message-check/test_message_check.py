@@ -146,6 +146,18 @@ class VendorBlockers(unittest.TestCase):
         ):
             self.assertIn(phrase, section)
 
+    def test_an_unpaid_invoice_is_asked_paid_or_texted_never_left_as_a_bare_pay_line(self):
+        text = SKILL.read_text()
+        section = flat(text[text.index("## 0. Vendor blockers"):text.index("## 1. Gather")])
+        for phrase in (
+            'never left as a bare "pay" line',
+            '"Pay $<amount> <what> on <vendor> #<order> with the card on file?"',
+            "read back the receipt and tracking",
+            "Never type a card number",
+            "Claude texts Trevor at once with the vendor, amount and link",
+        ):
+            self.assertIn(phrase, section)
+
     def test_vendor_and_printer_contacts_are_no_longer_dropped_outright(self):
         text = SKILL.read_text()
         skip = flat(text[text.index("## 2. Skip"):text.index("## 3. One card")])
