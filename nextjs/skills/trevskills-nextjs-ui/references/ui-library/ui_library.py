@@ -10,16 +10,33 @@ from pathlib import Path
 LIBRARY = Path(__file__).resolve().parent
 
 
+def library_pieces():
+    return {path.stem: path for path in LIBRARY.glob("*.tsx")}
+
+
+def fail(message):
+    print(message, file=sys.stderr)
+    return 1
+
+
 def add(piece, repo_folder, force):
-    data = (LIBRARY / (piece + ".tsx")).read_bytes()
+    pieces = library_pieces()
+    if piece not in pieces:
+        return fail("the library has no piece {!r} (it has: {})".format(piece, ", ".join(sorted(pieces))))
     repo = Path(repo_folder)
+    # Path("") is the current folder, which an empty argument must not mean.
+    if not repo_folder.strip() or not repo.is_dir():
+        return fail("not a folder: {!r}".format(repo_folder))
+    data = pieces[piece].read_bytes()
     base = repo / "src" if (repo / "src").is_dir() else repo
     dest = base / "components" / "ui" / (piece + ".tsx")
-    if not force and dest.exists() and dest.read_bytes() != data:
-        print("{} differs from the library; pass --force to overwrite it".format(dest), file=sys.stderr)
-        return 1
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_bytes(data)
+    try:
+        if not force and dest.exists() and dest.read_bytes() != data:
+            return fail("{} differs from the library; pass --force to overwrite it".format(dest))
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(data)
+    except OSError as error:
+        return fail("cannot write {}: {}".format(dest, error.strerror))
     print("added: {}".format(dest))
     return 0
 

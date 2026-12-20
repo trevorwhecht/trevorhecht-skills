@@ -70,6 +70,28 @@ class AddTest(UiLibraryCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(dest.read_bytes(), PIECE)
 
+    def assert_refused(self, result, before):
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(len(result.stderr.strip().splitlines()), 1, result.stderr)
+        self.assertEqual(self.files(), before)
+
+    def test_add_unknown_piece(self):
+        self.write("site/secret.tsx", b"not a piece\n")
+        inside = str(LIBRARY / "phone-menu")
+        for name in ("no-such-piece", "../ui-library/phone-menu", inside, str(self.repo / "secret"), ""):
+            with self.subTest(name=name):
+                self.assert_refused(self.run_script("add", name, self.repo), ["site/secret.tsx"])
+
+    def test_add_missing_repo(self):
+        plain_file = self.write("plain.txt", b"x")
+        for folder in (self.root / "nowhere", plain_file, ""):
+            with self.subTest(folder=folder):
+                self.assert_refused(self.run_script("add", "phone-menu", folder), ["plain.txt"])
+
+    def test_add_blocked_destination(self):
+        self.write("site/components", b"a file where the folder goes\n")
+        self.assert_refused(self.run_script("add", "phone-menu", self.repo), ["site/components"])
+
 
 if __name__ == "__main__":
     unittest.main()
