@@ -47,7 +47,7 @@ Props of `PhoneMenuProps`:
 | `links` | yes | `PhoneMenuLink[]`: `href`, `label` and optional nested `links` |
 | `openLabel` | yes | Button label while the menu is closed, and the panel's accessible name |
 | `barSelector` | no | CSS selector for the bar around the button; the panel drops from its bottom edge. Default `header, nav` |
-| `bottom` | no | Content pinned to the bottom of the panel |
+| `bottom` | no | Content pinned to the bottom of the panel. Tab reaches only links (`a[href]`) in it, so a button, input or select here cannot be reached by keyboard |
 | `currentPath` | no | The current path; its link is underlined, and a change closes the menu |
 | `linkClassName` | no | Classes for each link |
 | `panelClassName` | no | Classes for the panel. It has no background of its own, so set one here |
