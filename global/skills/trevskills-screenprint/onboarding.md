@@ -76,6 +76,14 @@ Clean every squeegee at the end of the job. They're a pain to clean later once t
 - The shirt lifting off the board during print, flash, print, or stretching when the board is too sticky (see Light ink).
 - Dye migration on polyester when the dryer is too hot.
 
+## Fixing a ruined shirt
+
+Sometimes you can fix it, sometimes you can't.
+
+- Wet water-based ink where it shouldn't be (for example white on a black shirt that touched itself when pulled off): if it's in an easy spot away from the design, spray water on it and it comes right out. Inside an intricate design it's trickier: a wet napkin on the tip of a pencil or something pointy might work, but it gets sketchy.
+- Black ink on a white shirt where it shouldn't be: usually you're done. It can't really be fixed.
+- Spot cleaner gun: sprays ink out of a spot where it shouldn't be, which can be very useful. Use it on straight cotton shirts that aren't garment dyed. Never use it on garment-dyed shirts (it sprays the dye out of the shirt too), and be careful on polyester, where it can ruin the fibers.
+
 ## Hoodie boards
 
 Hoodie boards: we rarely change the pallet tape. Let it ride, but not forever. Old tape gets so linty that matting the glue down with the card just picks the glue back up with the lint, and hoodies start lifting even with fresh ink. When that happens, change the pallet tape. Until you can, lift the screen slowly after each print instead of popping it up fast.
@@ -97,7 +105,7 @@ We don't get multi-color jobs as often, but we do get them. There is a setup tha
 ### Day one
 
 - Number one: anything that can burn a shirt (first, and drill it in)
-- Ways to ruin a shirt
+- Ways to ruin a shirt and how to fix one
 - End of a run, ink off the screen, cleaning the screen and turning off the dryer
 
 ### Later
