@@ -1,12 +1,12 @@
 ---
 name: trevskills-owa-message-check
 argument-hint: "[urgent]"
-description: One follow-up check for One With Arts (OWA) work across texts (iMessage/SMS), the onewitharts Gmail and OWA Instagram DMs. Finds who still needs a reply, merges each person across channels, checks the call log, and prints numbered cards with a draft reply for each person. Never sends. Use for /trevskills-owa-message-check, "check my messages", "who needs a reply", "OWA inbox", "follow-up check". Add "urgent" for only the replies that can't wait.
+description: One follow-up check for One With Arts (OWA) work across texts (iMessage/SMS), the onewitharts Gmail and OWA Instagram DMs. Finds who still needs a reply, merges each person across channels, checks the call log, and prints numbered cards with a draft reply for each person. Sends nothing before Trevor's OK. Use for /trevskills-owa-message-check, "check my messages", "who needs a reply", "OWA inbox", "follow-up check". Add "urgent" for only the replies that can't wait.
 ---
 
 # OWA message check
 
-This skill reads messages and writes drafts; it never sends or marks read. Its writes are the new quotes of section 6
+This skill reads messages and writes drafts; it never sends or marks read before Trevor's OK (section 6). Its writes are the new quotes of section 6
 (dev first, then live), closing a 📬 hand-off Trevor resolved (section 5), and a vendor payment he ticked, or the text
 to him when it can't be paid (section 0).
 Run all four sources (texts, email, Instagram, WhatsApp) every run, even when one looks quiet.
@@ -216,8 +216,7 @@ Card shape, exactly:
   `Insta`, `WhatsApp`, or several joined with ` + `). A card whose newest work talk is in a group chat gets its draft for the group
   (the title names the other members), never a 1:1 text.
 - **Action needed** is left out when there is nothing for Trevor to do but say send. It holds the step before sending
-  (update a quote, place the order), the Instagram `Send in the Instagram app (past 24 h).` note, and any question he
-  must answer.
+  (update a quote, place the order) and any question he must answer.
 - No other field lines (no Waiting, Quiet for, Gist, Last message or What's open lines).
 - A `---` line between cards.
 - Number with bold text (`**3. Name**`), not markdown list syntax, so a `---` can't restart the count.
@@ -253,8 +252,13 @@ never says "let me check" and never asks Trevor to look; the blank, cost and sto
 line for his OK.
 
 The Draft line holds only the exact text to send, never italics or notes. A step Trevor must do before sending goes in
-**Action needed** (left out when there is none). An Instagram person whose last DM from them is over 24 h old gets
-`Send in the Instagram app (past 24 h).` in **Action needed** (the API rejects replies after 24 h).
+**Action needed** (left out when there is none).
+
+**Instagram past 24 h.** The API rejects replies to a person whose last DM from them is over 24 h old; OWA's Instagram
+web inbox has no such limit. Their card says nothing about it in **Action needed**. Once Trevor OKs that draft in chat,
+Claude sends it from the web inbox in the onewitharts Chrome profile: the chrome-here check first
+(`~/.claude/scripts/chrome-here.sh`), open `instagram.com/direct/inbox`, open the thread, type the draft, press Enter,
+read the thread back to see it sent, close the tab.
 
 **New quotes are built during the check**, without waiting for Trevor, for a listed person (section 4) whose thread Jev
 calls ready for a quote and holds no quote yet that covers that ask. No agent route lists a customer's orders or quotes:
@@ -286,8 +290,9 @@ and send"), Claude makes the change in that same chat with the agent quote API (
 on dev first) or the quote builder, opens every mockup, and puts the order link in the draft. **Action needed** then
 holds only what Trevor must decide (a colour, a price he hasn't OK'd).
 
-The skill never sends anything. Trevor sends each draft himself. The exceptions are the 1 piece name embroidery
-ask in section 4, which Claude handles itself, and section 0's text to Trevor about an invoice Claude could not pay.
+The skill sends nothing before Trevor's OK. Trevor sends each draft himself. The exceptions are an Instagram draft past
+24 h that he OKs (above), the 1 piece name embroidery ask in section 4, which Claude handles itself, and section 0's text
+to Trevor about an invoice Claude could not pay.
 
 ## Example
 
@@ -304,4 +309,4 @@ ask in section 4, which Claude handles itself, and section 0's text to Trevor ab
 
 ## Out of scope
 
-Sending, scheduled or automatic runs, and other businesses' inboxes.
+Sending without Trevor's OK, scheduled or automatic runs, and other businesses' inboxes.
