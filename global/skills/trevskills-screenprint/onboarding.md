@@ -21,9 +21,15 @@ Magna white is the main white. It does not clog, but it gets very sticky as it d
 
 Use it when walking away, so the ink does not dry. Do not spray it to save ink and keep printing. Too much water in the screen causes bleed-out and blowouts.
 
+## Keep ink off the shirts
+
+Ink left on the rims also dries crusty, and those crusty bits can get into the ink and clog your screen, which causes really not fun problems.
+
 ## End of a run
 
-Always turn off the dryer when you're done with your job. Leaving it on all day costs a lot of money.
+Don't forget a shirt at the bottom of the bin. This is a big one, and it's happened before. When you finish the job, check the bottom of the dryer bin and make sure every shirt is in the box. If the shirts were counted in at the start, you don't need to recount at the end, but always check the bin.
+
+Always turn off the dryer when you're done with your job, and never leave it on overnight. Leaving it on all day costs a lot of money. Don't turn it off while the last shirt is still going through: clean the ink off the screen while the last shirt runs through the dryer, then walk over and turn the dryer off right after it comes out. Turn the dryer heat off right after the last shirt comes out. Leave the conveyor belt running for about 5 more minutes, then turn it off. Never turn the belt off at the same moment as the heat, or the leftover heat can burn the belt.
 
 ## Cleaning the screen at the end of a job
 
