@@ -61,8 +61,24 @@ Clean every squeegee at the end of the job. They're a pain to clean later once t
 
 Hoodie boards: we rarely change the pallet tape. Let it ride, but not forever. Old tape gets so linty that matting the glue down with the card just picks the glue back up with the lint, and hoodies start lifting even with fresh ink. When that happens, change the pallet tape. Until you can, lift the screen slowly after each print instead of popping it up fast.
 
+## Light ink (water-based HSA, print-flash-print)
+
+Flash position: the flash gets moved around, so always make absolutely sure it sits right over the print, perfectly lined up. On a print-flash-print (like white ink), a weird area that keeps showing up in the same spot usually means the flash isn't covering that part of the shirt, for example it's too far to the left.
+
+## Off contact
+
+Lining up screens with the transparent line print: the green boards are hard to see through the screen, so use the transparent line print, which shows the center line and the line 4 inches off to the side. It makes lining up much easier, and it lets you check off contact without pressing the screen onto the board. Pressing a screen onto a very sticky gel board can ruin the gel; the first board we ever had was ruined just by checking off contact. That's also why we don't keep the boards super sticky, even when they're brand new.
+
+## Multi-color setup (later lesson)
+
+We don't get multi-color jobs as often, but we do get them. There is a setup that lines up a multi-color job quickly; full steps to come. One part of it: during multi-color setup, print from the ink station side, so there's less going back and forth to get everything situated.
+
 ## Teaching order
 
 ### Day one
 
 - End of a run, ink off the screen, cleaning the screen and turning off the dryer
+
+### Later
+
+- Multi-color setup
