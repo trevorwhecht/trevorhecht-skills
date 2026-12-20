@@ -51,6 +51,25 @@ class AddTest(UiLibraryCase):
         self.assertEqual((self.repo / "src" / "components" / "ui" / "phone-menu.tsx").read_bytes(), PIECE)
         self.assertEqual(self.files(), ["site/src/components/ui/phone-menu.tsx"])
 
+    def test_add_refuses_edited_copy(self):
+        dest = self.write("site/components/ui/phone-menu.tsx", EDITED)
+        result = self.run_script("add", "phone-menu", self.repo)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("--force", result.stderr)
+        self.assertEqual(dest.read_bytes(), EDITED)
+
+    def test_add_force_overwrites(self):
+        dest = self.write("site/components/ui/phone-menu.tsx", EDITED)
+        result = self.run_script("add", "phone-menu", self.repo, "--force")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(dest.read_bytes(), PIECE)
+
+    def test_add_identical_copy_is_ok(self):
+        dest = self.write("site/components/ui/phone-menu.tsx", PIECE)
+        result = self.run_script("add", "phone-menu", self.repo)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(dest.read_bytes(), PIECE)
+
 
 if __name__ == "__main__":
     unittest.main()
