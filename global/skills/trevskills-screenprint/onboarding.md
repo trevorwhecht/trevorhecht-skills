@@ -67,7 +67,14 @@ Clean every squeegee at the end of the job. They're a pain to clean later once t
 ## Ways to ruin a shirt
 
 - Web adhesive transferring onto a hoodie (see Hoodie boards). Bad web adhesive does it too: when the nozzle clogs (some brands clog a lot more often), it sprays out as concentrated glue instead of a web, and that glue sticks to the hoodie no matter what. If the spray doesn't come out as a web, stop and fix or swap the can.
-- Lint balls or craters on the board: a big enough lint ball stuck on a gel board shows through the print on a t-shirt. Thick hoodies are usually fine, since the inside fuzz makes its own flat spot, but on a thin hoodie a big crater in the hoodie board will ruin the print. Check the boards before loading.
+- Lint balls or craters on the board: a big enough lint ball stuck on a gel board shows through the print on a t-shirt. Thick hoodies are usually fine, since the inside fuzz makes its own flat spot, but on a thin hoodie a big crater in the hoodie board will ruin the print. To find a lint ball, rub your hand over the loaded shirt to feel for a bump, or sometimes you'll just see it. If you can see it, it will cause an issue.
+- Burning it in the dryer: overfilled bin, a shirt left in the tunnel, hoodies without the setting drop and gates lifted, kangaroo pockets under the flash (see Number one).
+- Ink from your hands (see Keep ink off the shirts).
+- Untaped registration marks or pinholes printing onto the shirt.
+- Pulling a shirt off with wet ink the wrong way: hold it by the collar and wide, so it doesn't fold in on itself. If it folds, ink lands where it shouldn't.
+- Pulling a print-flash-print shirt off too early: on white, it's easy to get excited and pull the shirt after only one layer, before the second print. Always finish both layers.
+- The shirt lifting off the board during print, flash, print, or stretching when the board is too sticky (see Light ink).
+- Dye migration on polyester when the dryer is too hot.
 
 ## Hoodie boards
 
@@ -90,6 +97,7 @@ We don't get multi-color jobs as often, but we do get them. There is a setup tha
 ### Day one
 
 - Number one: anything that can burn a shirt (first, and drill it in)
+- Ways to ruin a shirt
 - End of a run, ink off the screen, cleaning the screen and turning off the dryer
 
 ### Later
