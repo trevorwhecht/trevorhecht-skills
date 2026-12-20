@@ -164,6 +164,18 @@ class CheckTest(UiLibraryCase):
         self.assertIn(str(path), result.stderr)
         self.assertNotIn("dangling", result.stderr)
 
+class SkillTextTest(unittest.TestCase):
+    def test_skill_md_points_at_ui_library(self):
+        lines = (SKILL / "SKILL.md").read_text(encoding="utf-8").splitlines()
+        nav = [line for line in lines if line.startswith("- Content / marketing sites")]
+        self.assertEqual(len(nav), 1)
+        self.assertIn("the mobile hamburger is always the library's phone menu (UB-55)", nav[0])
+        rows = [line for line in lines if line.startswith("| `references/ui-library/catalog.md` |")]
+        self.assertEqual(len(rows), 1)
+        command = "python3 $HOME/.claude/skills/trevskills-nextjs-ui/references/ui-library/ui_library.py "
+        self.assertIn(command + "add <piece> <repo folder>", rows[0])
+        self.assertIn(command + "check [folder]", rows[0])
+
 
 if __name__ == "__main__":
     unittest.main()
