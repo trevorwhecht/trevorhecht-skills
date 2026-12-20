@@ -183,6 +183,26 @@ class Auto(unittest.TestCase):
             self.assertFalse((Path(self.tmp.name) / "handed").exists())
             self.assertEqual(list(self.dir.iterdir()), [])
 
+    def test_no_handover_to_current_interpreter(self):
+        env = self.old_python_env()
+        t = Path(self.tmp.name)
+        (t / "old_board.py").write_text('open(__file__ + ".loads", "a").write("x")\nraise TypeError("old")\n')
+        r = self.run_auto(dict(env, MAC_CLEANUP_AUTO_PYTHON=sys.executable), "check")
+        self.assertEqual((r.returncode, r.stdout),
+                         (0, "mac-cleanup auto: board.py not usable (TypeError: old); nothing run\n"), r.stderr)
+        self.assertEqual((t / "old_board.py.loads").read_text(), "x")  # a second load means it re-ran itself
+        self.assertEqual(list(self.dir.iterdir()), [])
+
+    def test_failed_reading_does_not_hand_over(self):
+        env = self.old_python_env()
+        t = Path(self.tmp.name)
+        (t / "old_board.py").write_text(STUB_BOARD + 'def free_disk_gb(path): raise OSError("no disk")\n')
+        r = self.run_auto(env, "check")
+        self.assertEqual((r.returncode, r.stdout),
+                         (0, "mac-cleanup auto: board.py not usable (OSError: no disk); nothing run\n"), r.stderr)
+        self.assertFalse((t / "handed").exists())
+        self.assertEqual(list(self.dir.iterdir()), [])
+
     def test_handover_mark_not_passed_to_claude(self):
         self.check(SCRUM_FREE_DISK_GB="14", MAC_CLEANUP_AUTO_REEXEC="1")
         self.assertNotIn("MAC_CLEANUP_AUTO_REEXEC", self.out())
@@ -191,7 +211,7 @@ class Auto(unittest.TestCase):
         t = Path(self.tmp.name)
         bin_dir = t / "bin"
         bin_dir.mkdir()
-        (bin_dir / "launchctl").write_text('#!/bin/sh\necho "$*" > "$HOME/asked"\nexit ${FAKE_RC:-0}\n')
+        (bin_dir / "launchctl").write_text('#!/bin/sh\necho "$*" > "$HOME/asked"\n[ -z "$FAKE_EXIT" ] || printf "\\tlast exit code = %s\\n" "$FAKE_EXIT"\nexit ${FAKE_RC:-0}\n')
         (bin_dir / "launchctl").chmod(0o755)
         (t / "bad.py").write_text('open(__file__ + ".loaded", "w")\n')
         env = dict(self.env, PATH=f"{bin_dir}:{self.env['PATH']}", MAC_CLEANUP_AUTO_BOARD=str(t / "bad.py"))
@@ -216,6 +236,10 @@ class Auto(unittest.TestCase):
             status(1, bad)
         log.write_text("mac-cleanup auto: board.py not usable (x); nothing run\nmac-cleanup auto: no run (disk=50.0 GB)\n")
         status(0, "no run (disk=50.0 GB)")
+        status(1, "last tick failed (last exit code 1)", FAKE_EXIT="1")  # a crash logs no "mac-cleanup auto:" line
+        status(1, "last tick failed (last exit code -9)", FAKE_EXIT="-9")
+        for fine in ("0", "(never exited)"):
+            status(0, "no run (disk=50.0 GB)", FAKE_EXIT=fine)
         self.assertFalse((t / "bad.py.loaded").exists())  # board.py never loaded
         self.assertEqual(list(self.dir.iterdir()), [])
 

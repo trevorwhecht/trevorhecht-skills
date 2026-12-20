@@ -2,7 +2,7 @@
 """Run the Mac cleanup skill by itself when disk, swap or RAM is short. `check [--dry]`, `status`, `install`.
 Test seams: MAC_CLEANUP_AUTO_CLAUDE (claude binary), MAC_CLEANUP_AUTO_DIR (state dir), MAC_CLEANUP_AUTO_BOARD (board.py path),
 MAC_CLEANUP_AUTO_NO_LAUNCHCTL (install writes the plist only), MAC_CLEANUP_AUTO_PYTHON (newer interpreter for check)."""
-import importlib.util, os, plistlib, shutil, subprocess, sys, time
+import importlib.util, os, plistlib, re, shutil, subprocess, sys, time
 
 LABEL = "com.trevskills.mac-cleanup-auto"
 VOLUME = "/System/Volumes/Data"
@@ -206,11 +206,15 @@ def check(dry):
 def status():
     """Read only: 0 the agent is loaded and its latest tick could act, 75 no tick yet, 1 not loaded or the tick failed."""
     try:
-        loaded = subprocess.run(["launchctl", "print", f"gui/{os.getuid()}/{LABEL}"], capture_output=True).returncode == 0
+        job = subprocess.run(["launchctl", "print", f"gui/{os.getuid()}/{LABEL}"], capture_output=True, text=True)
     except OSError:
-        loaded = False
-    if not loaded:
+        job = None
+    if job is None or job.returncode != 0:
         print(f"mac-cleanup auto status: {LABEL} is not loaded")
+        return 1
+    crash = re.search(r"last exit code = (-?\d+)", job.stdout)
+    if crash and int(crash.group(1)):  # an uncaught error writes no "mac-cleanup auto:" line
+        print(f"mac-cleanup auto status: last tick failed (last exit code {crash.group(1)})")
         return 1
     try:
         with open(os.path.join(home(), ".mac-cleanup", "auto", "launchd.log"), errors="replace") as f:
