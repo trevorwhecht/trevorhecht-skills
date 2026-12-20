@@ -40,3 +40,4 @@ any published figure.
 - Counting the second UB hit as free on an auto. It is a second screen or a second revolution.
 - Suggesting a flash for discharge. The shop never flashes discharge.
 - Asking the shop a §10 question that is already answered.
+- Training a new employee: walk them through `onboarding.md`, one lesson at a time.
