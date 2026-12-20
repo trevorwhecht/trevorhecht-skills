@@ -168,6 +168,21 @@ class VendorBlockers(unittest.TestCase):
         self.assertIn("only after checking the blanks are in hand", flat(drafts_section()))
 
 
+class InstagramPastWindow(unittest.TestCase):
+    def test_an_okd_draft_past_24h_is_sent_from_the_web_inbox(self):
+        text = SKILL.read_text()
+        drafts = flat(drafts_section())
+        for phrase in (
+            "Once Trevor OKs that draft in chat, Claude sends it from the web inbox in the onewitharts Chrome profile",
+            "`~/.claude/scripts/chrome-here.sh`",
+            "`instagram.com/direct/inbox`",
+            "read the thread back to see it sent, close the tab",
+            "The skill sends nothing before Trevor's OK",
+        ):
+            self.assertIn(phrase, drafts)
+        self.assertNotIn("Send in the Instagram app", text)
+
+
 class ProductAvailability(unittest.TestCase):
     def test_availability_asks_are_checked_before_drafting_with_a_cheapest_and_a_second_option(self):
         drafts = flat(drafts_section())
