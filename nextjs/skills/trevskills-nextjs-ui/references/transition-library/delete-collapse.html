@@ -42,7 +42,10 @@ empty.innerHTML='<p>Nothing left</p><button class="btn" type="button">Reset</but
 empty.querySelector('button').addEventListener('click',function(){empty.remove();empty=null;fill();});
 host.appendChild(empty);empty.querySelector('button').focus();}
 function remove(r){rows=rows.filter(function(x){return x!==r;});r.el.remove();}
-function del(r){if(r.gone){return;}r.gone=true;r.el.classList.add('gone');place();
+function keepFocus(r){if(!r.el.contains(document.activeElement)){return;}
+var i=rows.indexOf(r),s=rows.slice(i+1).concat(rows.slice(0,i).reverse()).filter(function(x){return !x.gone;})[0];
+if(s){s.el.querySelector('button').focus();}}
+function del(r){if(r.gone){return;}keepFocus(r);r.gone=true;r.el.classList.add('gone');place();
 if(RM){remove(r);}else{r.el.addEventListener('transitionend',function(e){if(e.propertyName==='opacity'){remove(r);}});setTimeout(function(){if(rows.indexOf(r)>-1){remove(r);}},700);}}
 function fill(){names.forEach(function(nm){var el=document.createElement('div');el.className='r';el.innerHTML='<span></span><button type="button"></button>';
 el.firstChild.textContent=nm;var b=el.lastChild;b.textContent='Delete';b.setAttribute('aria-label','Delete '+nm);
