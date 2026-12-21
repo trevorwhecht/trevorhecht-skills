@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Toggle squash</title>
+<style>
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+:root{--brand:#4f46e5;--ink:#111827;--bg:#f8fafc}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input{font:inherit;color:inherit;min-width:44px;min-height:44px;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.stage{position:relative;width:100%;height:100%;display:grid;place-items:center;padding:12px;overflow:hidden}
+.btn{border:0;border-radius:22px;padding:0 20px;background:var(--brand);color:var(--bg);font-weight:600}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.row{display:flex;align-items:center;gap:14px;font-weight:600}
+.sw{position:relative;width:72px;height:44px;border:0;border-radius:22px;background:color-mix(in srgb,var(--ink) 25%,var(--bg));padding:0;transition:background-color .3s}
+.sw[aria-checked=true]{background:var(--brand)}
+.k{position:absolute;left:4px;top:4px;width:36px;height:36px;transform:translateX(0);transition:transform .38s cubic-bezier(.3,.7,.3,1)}
+.sw[aria-checked=true] .k{transform:translateX(28px)}
+.k i{display:block;width:100%;height:100%;border-radius:50%;background:var(--bg);box-shadow:0 1px 3px rgba(0,0,0,.35);transform:scaleX(1);transform-origin:left;transition:transform .45s cubic-bezier(.3,1.6,.5,1)}
+.sw[aria-checked=true] .k i{transform-origin:right}
+.sw.moving .k i{transform:scaleX(1.5);transition-duration:.18s}
+@media (prefers-reduced-motion: reduce){.sw.moving .k i{transform:none}}
+
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="stage" id="stage">
+<div class="row"><span id="l">Wi-Fi</span><button class="sw" id="sw" type="button" role="switch" aria-checked="false" aria-labelledby="l"><span class="k"><i></i></span></button></div>
+</main>
+<script>
+var RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+(function(){var q=new URLSearchParams(location.search),r=document.documentElement;
+['brand','ink','bg'].forEach(function(k){var v=q.get(k);if(v&&/^#?[0-9a-f]{3,8}$/i.test(v)){r.style.setProperty('--'+k,(v.charAt(0)==='#'?'':'#')+v);}});})();
+
+var sw=document.getElementById('sw'),k=sw.querySelector('.k'),t;
+sw.addEventListener('click',function(){
+var on=sw.getAttribute('aria-checked')==='true';sw.setAttribute('aria-checked',on?'false':'true');
+if(RM){return;}
+sw.classList.add('moving');clearTimeout(t);t=setTimeout(function(){sw.classList.remove('moving');},200);});
+k.addEventListener('transitionend',function(e){if(e.propertyName==='transform'&&e.target===k){sw.classList.remove('moving');}});
+
+</script>
+</body>
+</html>

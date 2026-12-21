@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Skeleton handoff</title>
+<style>
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+:root{--brand:#4f46e5;--ink:#111827;--bg:#f8fafc}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input{font:inherit;color:inherit;min-width:44px;min-height:44px;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.stage{position:relative;width:100%;height:100%;display:grid;place-items:center;padding:12px;overflow:hidden}
+.btn{border:0;border-radius:22px;padding:0 20px;background:var(--brand);color:var(--bg);font-weight:600}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.col{display:grid;gap:12px;justify-items:center;width:100%}
+.card{position:relative;overflow:hidden;width:min(100%,300px);height:150px;border-radius:14px;border:1px solid color-mix(in srgb,var(--ink) 18%,var(--bg));background:var(--bg)}
+.lay{position:absolute;left:0;top:0;width:100%;height:100%;padding:16px;display:grid;grid-template-columns:48px 1fr;gap:10px 12px;align-content:start}
+.av{width:48px;height:48px;border-radius:50%;grid-row:span 2}
+.bar{height:14px;border-radius:7px;align-self:center}
+.wide{grid-column:1/-1}
+.skel .av,.skel .bar{background:color-mix(in srgb,var(--ink) 14%,var(--bg))}
+.skel{clip-path:inset(0 0 0 0)}
+.skel::after{content:"";position:absolute;left:0;top:0;width:60%;height:100%;background:linear-gradient(100deg,transparent,color-mix(in srgb,var(--bg) 70%,transparent),transparent);transform:translateX(-100%);animation:shim 1.3s linear infinite}
+.real{clip-path:inset(0 100% 0 0);font-size:.9rem}
+.real .av{background:var(--brand);color:var(--bg);display:grid;place-items:center;font-weight:700}
+.real b{align-self:end}.real span{opacity:.75}
+.real p{grid-column:1/-1}
+.edge{position:absolute;left:0;top:0;width:3px;height:100%;background:var(--brand);opacity:0;transform:translateX(0)}
+.loaded .real{animation:rev .9s cubic-bezier(.5,0,.2,1) forwards}
+.loaded .skel{animation:gone .9s cubic-bezier(.5,0,.2,1) forwards}
+.loaded .edge{animation:edge .9s cubic-bezier(.5,0,.2,1) forwards}
+@keyframes shim{to{transform:translateX(260%)}}
+@keyframes rev{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes gone{from{clip-path:inset(0 0 0 0)}to{clip-path:inset(0 0 0 100%)}}
+@keyframes edge{0%{opacity:1;transform:translateX(0)}95%{opacity:1}100%{opacity:0;transform:translateX(var(--w,300px))}}
+@media (prefers-reduced-motion: reduce){.loaded .real{clip-path:none}.loaded .skel,.loaded .edge{display:none}}
+
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="stage" id="stage">
+<div class="col"><div class="card" id="c"><div class="lay real" aria-live="polite"><span class="av">A</span><b>Ada Lovelace</b><span>Analyst</span><p>Notes on the engine are ready to read.</p></div><div class="lay skel" aria-hidden="true"><span class="av"></span><span class="bar"></span><span class="bar"></span><span class="bar wide"></span></div><span class="edge"></span></div><button class="btn" id="r" type="button">Reload data</button></div>
+</main>
+<script>
+var RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+(function(){var q=new URLSearchParams(location.search),r=document.documentElement;
+['brand','ink','bg'].forEach(function(k){var v=q.get(k);if(v&&/^#?[0-9a-f]{3,8}$/i.test(v)){r.style.setProperty('--'+k,(v.charAt(0)==='#'?'':'#')+v);}});})();
+
+var c=document.getElementById('c'),r=document.getElementById('r'),t;
+function load(){clearTimeout(t);c.classList.remove('loaded');c.style.setProperty('--w',c.offsetWidth+'px');t=setTimeout(function(){c.classList.add('loaded');},1600);}
+r.addEventListener('click',load);load();
+
+</script>
+</body>
+</html>
