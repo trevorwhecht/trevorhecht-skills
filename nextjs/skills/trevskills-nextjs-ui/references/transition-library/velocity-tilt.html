@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Velocity tilt</title>
+<style>
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+:root{--brand:#4f46e5;--ink:#111827;--bg:#f8fafc}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input{font:inherit;color:inherit;min-width:44px;min-height:44px;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.stage{position:relative;width:100%;height:100%;display:grid;place-items:center;padding:12px;overflow:hidden}
+.btn{border:0;border-radius:22px;padding:0 20px;background:var(--brand);color:var(--bg);font-weight:600}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.bub{position:absolute;left:24px;top:100px;width:150px;height:48px;border:0;border-radius:24px 24px 24px 6px;background:var(--brand);color:var(--bg);font-weight:700;padding:0;touch-action:none;cursor:pointer;-webkit-user-select:none;user-select:none;will-change:transform}
+.hint{position:absolute;left:0;bottom:10px;width:100%;text-align:center;font-size:.85rem;opacity:.7}
+
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="stage" id="stage">
+<button class="bub" id="b" type="button">Drag me</button><p class="hint">Drag fast, then slow (or use the arrow keys)</p>
+</main>
+<script>
+var RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+(function(){var q=new URLSearchParams(location.search),r=document.documentElement;
+['brand','ink','bg'].forEach(function(k){var v=q.get(k);if(v&&/^#?[0-9a-f]{3,8}$/i.test(v)){r.style.setProperty('--'+k,(v.charAt(0)==='#'?'':'#')+v);}});})();
+
+var b=document.getElementById('b'),st=document.getElementById('stage');
+var x=24,y=100,rot=0,vx=0,dragging=false,px=0,py=0,pt=0,raf=0,ox=0,oy=0;
+function paint(){b.style.transform='translate('+(x-24)+'px,'+(y-100)+'px) rotate('+rot+'deg)';}
+function clamp(v,a,c){return Math.max(a,Math.min(c,v));}
+function bounds(){var r=st.getBoundingClientRect();return [r.width-b.offsetWidth-4,r.height-b.offsetHeight-4];}
+function loop(){vx*=.8;var target=RM?0:clamp(vx*22,-40,40);rot+=(target-rot)*.2;paint();
+if(dragging||Math.abs(rot)>.1||Math.abs(vx)>.01){raf=requestAnimationFrame(loop);}else{rot=0;paint();}}
+function kick(){cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);}
+b.addEventListener('pointerdown',function(e){dragging=true;b.setPointerCapture(e.pointerId);px=e.clientX;py=e.clientY;pt=e.timeStamp;ox=x;oy=y;kick();});
+b.addEventListener('pointermove',function(e){if(!dragging){return;}
+var bd=bounds(),dt=Math.max(1,e.timeStamp-pt);
+x=clamp(x+(e.clientX-px),4,bd[0]);y=clamp(y+(e.clientY-py),4,bd[1]);
+vx=vx*.5+((e.clientX-px)/dt)*.5;px=e.clientX;py=e.clientY;pt=e.timeStamp;paint();});
+function up(){dragging=false;kick();}
+b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);
+b.addEventListener('keydown',function(e){var d={ArrowLeft:[-24,0],ArrowRight:[24,0],ArrowUp:[0,-24],ArrowDown:[0,24]}[e.key];
+if(!d){return;}e.preventDefault();var bd=bounds();x=clamp(x+d[0],4,bd[0]);y=clamp(y+d[1],4,bd[1]);vx=d[0]/10;kick();});
+
+</script>
+</body>
+</html>

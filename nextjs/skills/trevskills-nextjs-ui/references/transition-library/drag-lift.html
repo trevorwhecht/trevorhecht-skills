@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drag lift</title>
+<style>
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+:root{--brand:#4f46e5;--ink:#111827;--bg:#f8fafc}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input{font:inherit;color:inherit;min-width:44px;min-height:44px;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.stage{position:relative;width:100%;height:100%;display:grid;place-items:center;padding:12px;overflow:hidden}
+.btn{border:0;border-radius:22px;padding:0 20px;background:var(--brand);color:var(--bg);font-weight:600}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.list{position:relative;width:min(100%,300px);height:216px}
+.it{position:absolute;left:0;top:0;width:100%;height:48px;border:1px solid color-mix(in srgb,var(--ink) 20%,var(--bg));border-radius:12px;background:var(--bg);text-align:left;padding:0 16px;font-weight:600;touch-action:none;cursor:pointer;transform:translateY(calc(var(--s,0)*56px));transition:transform .25s cubic-bezier(.2,.8,.2,1);-webkit-user-select:none;user-select:none}
+.it::after{content:"";position:absolute;left:0;top:0;width:100%;height:100%;border-radius:12px;box-shadow:0 14px 28px rgba(0,0,0,.3);opacity:0;transition:opacity .2s;z-index:-1}
+.it.drag{transition:none;z-index:3;cursor:grabbing;background:color-mix(in srgb,var(--brand) 12%,var(--bg))}
+.it.drag::after{opacity:1}
+.it.drop{z-index:3}
+
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="stage" id="stage">
+<div class="list" id="l"><button class="it" type="button">Design review</button><button class="it" type="button">Ship the build</button><button class="it" type="button">Write release notes</button><button class="it" type="button">Plan next week</button></div>
+</main>
+<script>
+var RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+(function(){var q=new URLSearchParams(location.search),r=document.documentElement;
+['brand','ink','bg'].forEach(function(k){var v=q.get(k);if(v&&/^#?[0-9a-f]{3,8}$/i.test(v)){r.style.setProperty('--'+k,(v.charAt(0)==='#'?'':'#')+v);}});})();
+
+var items=[].slice.call(document.querySelectorAll('.it')),order=items.slice(),P=56,cur=null,sy=0,base=0;
+function lay(){order.forEach(function(el,i){if(el!==cur){el.style.setProperty('--s',i);}});}
+function clamp(v,a,c){return Math.max(a,Math.min(c,v));}
+items.forEach(function(el){
+el.addEventListener('pointerdown',function(e){cur=el;el.setPointerCapture(e.pointerId);sy=e.clientY;base=order.indexOf(el)*P;el.classList.add('drag');});
+el.addEventListener('pointermove',function(e){if(cur!==el){return;}
+var y=clamp(base+(e.clientY-sy),0,(order.length-1)*P);
+el.style.transform='translateY('+y+'px) scale(1.04)';
+var slot=Math.round(y/P);if(order.indexOf(el)!==slot){order.splice(order.indexOf(el),1);order.splice(slot,0,el);lay();}});
+function end(){if(cur!==el){return;}cur=null;el.classList.remove('drag');el.classList.add('drop');
+el.style.transform='';el.style.setProperty('--s',order.indexOf(el));lay();
+setTimeout(function(){el.classList.remove('drop');},260);}
+el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);});
+lay();
+
+</script>
+</body>
+</html>

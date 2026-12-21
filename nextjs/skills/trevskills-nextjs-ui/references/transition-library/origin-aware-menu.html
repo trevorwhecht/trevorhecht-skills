@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Origin-aware menu</title>
+<style>
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+:root{--brand:#4f46e5;--ink:#111827;--bg:#f8fafc}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input{font:inherit;color:inherit;min-width:44px;min-height:44px;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.stage{position:relative;width:100%;height:100%;display:grid;place-items:center;padding:12px;overflow:hidden}
+.btn{border:0;border-radius:22px;padding:0 20px;background:var(--brand);color:var(--bg);font-weight:600}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.wrap{position:relative;justify-self:end;align-self:start}
+.menu{position:absolute;right:0;top:52px;width:170px;padding:6px;border-radius:14px;background:var(--bg);border:1px solid color-mix(in srgb,var(--ink) 20%,var(--bg));box-shadow:0 8px 24px rgba(0,0,0,.18);transform-origin:top right;transform:scale(.4);opacity:0;visibility:hidden;transition:transform .22s cubic-bezier(.2,.8,.2,1),opacity .15s,visibility 0s .22s}
+.open .menu{transform:scale(1);opacity:1;visibility:visible;transition:transform .22s cubic-bezier(.2,.8,.2,1),opacity .15s,visibility 0s}
+.menu button{display:block;width:100%;height:44px;text-align:left;border:0;border-radius:8px;background:none;padding:0 12px}
+.menu button:hover{background:color-mix(in srgb,var(--brand) 14%,var(--bg))}
+
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="stage" id="stage">
+<div class="wrap" id="w"><button class="btn" id="t" type="button" aria-expanded="false" aria-controls="m" aria-haspopup="true">Menu</button><div class="menu" id="m"><button type="button">Profile</button><button type="button">Settings</button><button type="button">Sign out</button></div></div>
+</main>
+<script>
+var RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+(function(){var q=new URLSearchParams(location.search),r=document.documentElement;
+['brand','ink','bg'].forEach(function(k){var v=q.get(k);if(v&&/^#?[0-9a-f]{3,8}$/i.test(v)){r.style.setProperty('--'+k,(v.charAt(0)==='#'?'':'#')+v);}});})();
+
+var w=document.getElementById('w'),t=document.getElementById('t');
+function set(on){w.classList.toggle('open',on);t.setAttribute('aria-expanded',on?'true':'false');}
+t.addEventListener('click',function(){set(!w.classList.contains('open'));});
+document.addEventListener('click',function(e){if(!w.contains(e.target)){set(false);}});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&w.classList.contains('open')){set(false);t.focus();}});
+
+</script>
+</body>
+</html>

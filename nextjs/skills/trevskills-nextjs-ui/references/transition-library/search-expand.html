@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Search expand</title>
+<style>
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+:root{--brand:#4f46e5;--ink:#111827;--bg:#f8fafc}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input{font:inherit;color:inherit;min-width:44px;min-height:44px;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.stage{position:relative;width:100%;height:100%;display:grid;place-items:center;padding:12px;overflow:hidden}
+.btn{border:0;border-radius:22px;padding:0 20px;background:var(--brand);color:var(--bg);font-weight:600}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.bar{position:relative;width:100%;height:48px;display:flex;align-items:center;gap:8px}
+.links{display:flex;gap:4px;transition:transform .3s cubic-bezier(.3,.7,.3,1),opacity .2s}
+.links a{display:grid;place-items:center;min-height:44px;min-width:44px;padding:0 12px;font-weight:600;color:var(--ink);text-decoration:none}
+.open .links{transform:translateX(-40px);opacity:0}
+.field{position:absolute;right:0;top:0;width:100%;height:48px;border:2px solid var(--ink);border-radius:24px;background:var(--bg);clip-path:inset(0 0 0 calc(100% - 48px) round 24px);visibility:hidden;transition:clip-path .32s cubic-bezier(.3,.7,.3,1),visibility 0s .32s}
+.open .field{clip-path:inset(0 0 0 0 round 24px);visibility:visible;transition:clip-path .32s cubic-bezier(.3,.7,.3,1),visibility 0s}
+.field input{width:calc(100% - 56px);height:44px;margin:0 0 0 16px;border:0;background:none;outline:0;cursor:text;min-height:44px}
+.field input:focus-visible{outline:3px solid var(--brand);outline-offset:-2px;border-radius:20px}
+.go{position:absolute;right:0;top:0;z-index:2;width:48px;height:48px;border:0;border-radius:50%;background:none;padding:0;display:grid;place-items:center}
+.go svg{width:22px;height:22px;stroke:var(--ink);fill:none;stroke-width:2.2;stroke-linecap:round}
+
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="stage" id="stage">
+<div class="bar" id="b"><nav class="links"><a href="#">Home</a><a href="#">Shop</a></nav><div class="field"><input id="i" type="search" placeholder="Search" aria-label="Search" tabindex="-1"></div><button class="go" id="t" type="button" aria-expanded="false" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.5 4.5"></path></svg></button></div>
+</main>
+<script>
+var RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+(function(){var q=new URLSearchParams(location.search),r=document.documentElement;
+['brand','ink','bg'].forEach(function(k){var v=q.get(k);if(v&&/^#?[0-9a-f]{3,8}$/i.test(v)){r.style.setProperty('--'+k,(v.charAt(0)==='#'?'':'#')+v);}});})();
+
+var b=document.getElementById('b'),t=document.getElementById('t'),i=document.getElementById('i');
+function set(on){b.classList.toggle('open',on);t.setAttribute('aria-expanded',on?'true':'false');i.tabIndex=on?0:-1;if(on){i.focus();}}
+t.addEventListener('click',function(){set(!b.classList.contains('open'));});
+document.addEventListener('click',function(e){if(!b.contains(e.target)){set(false);}});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&b.classList.contains('open')){set(false);t.focus();}});
+
+</script>
+</body>
+</html>
