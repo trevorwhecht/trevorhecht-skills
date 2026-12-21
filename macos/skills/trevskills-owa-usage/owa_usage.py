@@ -5,6 +5,7 @@
                                                JSON token totals for [since, until), or {day: weighted}
   week [--now ISO]                             current OWA week per Mac
   report [--now ISO]                           upsert the week row in iCloud Drive
+  month-text ALIAS [--preview] [--now ISO]     monthly info text of one person's share
   install                                      write and load the hourly LaunchAgent
 """
 import argparse
@@ -13,6 +14,7 @@ import datetime as dt
 import json
 import os
 import plistlib
+import re
 import shlex
 import socket
 import subprocess
@@ -498,12 +500,17 @@ def cmd_report(now):
     recount_rows(False)
     print("wrote {}".format(out_dir / (cur_month + ".md")))
     try:
-        update_days(now, before)
+        down = update_days(now, before)
     except Exception as e:  # the cache never fails report
         print("days.json not updated: {}".format(e), file=sys.stderr)
+        down = [("cache", "days.json")]  # unknown: hold like a down host
     else:
         if held:
             recount_rows(True)
+    try:
+        queue_texts(now, down)
+    except Exception as e:  # the monthly text never fails report
+        print("monthly text not queued: {}".format(e), file=sys.stderr)
 
 
 DAYS_WINDOW = 35
@@ -579,6 +586,7 @@ def update_days(now, before):
                     raise ValueError("{} is not a JSON object".format(path))
             for account, host, days in gathered:
                 merge_days(store, account, host, days)
+            down = [(account, host) for account, host, days in gathered if days is None]
             if not store.get("seeded"):
                 seed_days(store, before)
             tmp = path.with_name("days.json.tmp{}".format(os.getpid()))
@@ -593,6 +601,169 @@ def update_days(now, before):
                 raise
         finally:
             fcntl.flock(lock, fcntl.LOCK_UN)
+    return down
+
+
+TEXT_WAIT_DAYS = 3
+
+
+def texts_path():
+    return home() / ".config/owa-usage/texts.json"
+
+
+def month_start(year, month, start_day):
+    """Date of `start_day` in a month; a start_day past the month's length means its last day."""
+    nxt = dt.date(year + month // 12, month % 12 + 1, 1)
+    return dt.date(year, month, min(start_day, (nxt - dt.timedelta(days=1)).day))
+
+
+def period_for(today, start_day, first_day):
+    """(start, end) dates of the last full period as of `today`, or None when it starts before first_day.
+
+    A period runs from start_day of one month to the day before start_day of the next."""
+    year, month = today.year, today.month
+    nxt = month_start(year, month, start_day)
+    if nxt > today:
+        year, month = (year - 1, 12) if month == 1 else (year, month - 1)
+        nxt = month_start(year, month, start_day)
+    year, month = (year - 1, 12) if month == 1 else (year, month - 1)
+    start = month_start(year, month, start_day)
+    if start < first_day:
+        return None
+    return start, nxt - dt.timedelta(days=1)
+
+
+def day_label(d):
+    return "{} {}".format(d.strftime("%b"), d.day)
+
+
+def month_text(person, period):
+    """The info text for one person over (start, end); shares come from days.json."""
+    start, end = period
+    try:
+        store = json.loads(days_path().read_text())
+    except (OSError, ValueError):
+        store = {}
+    if not isinstance(store, dict):
+        store = {}
+    lo, hi = start.isoformat(), end.isoformat()
+    parts = []
+    for account, label in (("owa", "OWA"), ("main", "Main")):
+        hosts = store.get(account)
+        hosts = hosts if isinstance(hosts, dict) else {}
+        sums = {h: sum(w for d, w in days.items() if lo <= d <= hi and isinstance(w, (int, float)))
+                for h, days in hosts.items() if isinstance(days, dict)}
+        total = sum(sums.values())
+        share = sums.get(person["alias"], 0) / total if total else 0.0
+        parts.append("{} account {}, about ${:.2f} of the ${} plan.".format(
+            label, fmt_pct(share * 100), share * PLAN_USD, PLAN_USD))
+    return ("Hey {}, here's your Claude use for {} to {}: {} Just so you can see it, nothing to pay."
+            .format(person["name"], day_label(start), day_label(end), " ".join(parts)))
+
+
+def send_epoch(now):
+    ten = now.replace(hour=10, minute=0, second=0, microsecond=0)
+    return int(now.timestamp() if now >= ten else ten.timestamp())
+
+
+def write_pair(person, text, now):
+    """Queue one iMessage: .txt first, .to last because the poller globs it."""
+    d = home() / ".claude/scheduled-texts"
+    d.mkdir(parents=True, exist_ok=True)
+    digits = re.sub(r"\D", "", person["to"])
+    base = "imsg-at.{}.{}".format(send_epoch(now), digits[-4:])
+    (d / (base + ".txt")).write_text(text)
+    (d / (base + ".to")).write_text(person["to"])
+
+
+def read_texts():
+    data = json.loads(texts_path().read_text())
+    if not isinstance(data, dict):
+        raise ValueError("{} is not a JSON object".format(texts_path()))
+    return data
+
+
+def person_of(alias, entry):
+    if not isinstance(entry, dict):
+        raise ValueError("no texts.json entry for {}".format(alias))
+    p = dict(entry)
+    p["alias"] = alias
+    for key in ("name", "to"):
+        if not isinstance(p.get(key), str) or not p[key]:
+            raise ValueError("texts.json entry {} has no {}".format(alias, key))
+    return p
+
+
+def period_of(person, today):
+    return period_for(today, int(person["start_day"]), dt.date.fromisoformat(person["first_day"]))
+
+
+def mark_sent(alias, start):
+    """Set last_sent_period for alias in texts.json, atomically under a lock."""
+    path = texts_path()
+    with open(str(path.parent / "texts.json.lock"), "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            data = read_texts()
+            data[alias]["last_sent_period"] = start.isoformat()
+            tmp = path.with_name("texts.json.tmp{}".format(os.getpid()))
+            try:
+                tmp.write_text(json.dumps(data, indent=1, sort_keys=True))
+                os.replace(str(tmp), str(path))
+            except BaseException:
+                try:
+                    tmp.unlink()
+                except OSError:
+                    pass
+                raise
+        finally:
+            fcntl.flock(lock, fcntl.LOCK_UN)
+
+
+def queue_texts(now, down):
+    """Queue each person's monthly text once per period. A missing texts.json queues nothing.
+
+    While any host is down and today is under TEXT_WAIT_DAYS past the next start day, retry next run."""
+    if not texts_path().exists():
+        return
+    local = now.astimezone()
+    today = local.date()
+    for alias, entry in sorted(read_texts().items()):
+        try:
+            person = person_of(alias, entry)
+            if person.get("auto_send") is not True:
+                continue
+            period = period_of(person, today)
+            if period is None:
+                continue
+            start, end = period
+            if person.get("last_sent_period") == start.isoformat():
+                continue
+            if down and (today - end).days - 1 < TEXT_WAIT_DAYS:
+                continue
+            write_pair(person, month_text(person, period), local)
+            mark_sent(alias, start)
+        except Exception as e:  # one person's error never stops the others
+            print("monthly text for {} not queued: {}".format(alias, e), file=sys.stderr)
+
+
+def cmd_month_text(alias, preview, now):
+    local = now.astimezone()
+    try:
+        person = person_of(alias, read_texts().get(alias))
+        period = period_of(person, local.date())
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        print("month-text {}: {}".format(alias, e), file=sys.stderr)
+        return 1
+    if period is None:
+        print("month-text {}: no full period yet".format(alias), file=sys.stderr)
+        return 1
+    text = month_text(person, period)
+    print(text)
+    if not preview:
+        write_pair(person, text, local)
+        mark_sent(alias, period[0])
+    return 0
 
 
 def cmd_install():
@@ -635,6 +806,10 @@ def main(argv=None):
     c.add_argument("--by-day", action="store_true")
     for name in ("week", "report"):
         sub.add_parser(name).add_argument("--now")
+    m = sub.add_parser("month-text")
+    m.add_argument("alias")
+    m.add_argument("--preview", action="store_true")
+    m.add_argument("--now")
     sub.add_parser("install")
     a = ap.parse_args(argv)
     if a.cmd == "count":
@@ -643,6 +818,8 @@ def main(argv=None):
     if a.cmd == "install":
         return cmd_install()
     now = parse_iso(a.now) if a.now else dt.datetime.now().astimezone()
+    if a.cmd == "month-text":
+        return cmd_month_text(a.alias, a.preview, now)
     if a.cmd == "week":
         cmd_week(now)
     else:

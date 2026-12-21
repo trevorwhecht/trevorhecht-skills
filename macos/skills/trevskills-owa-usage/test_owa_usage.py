@@ -737,6 +737,127 @@ class TestDays(Base):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("days.json not updated", r.stderr)
 
+class TestMonthText(Base):
+    TO = "+15550001234"
+
+    def cli(self, *args, other="", main=""):
+        env = dict(os.environ, HOME=str(self.home), TZ=TZ, OWA_USAGE_OTHER=other, OWA_USAGE_MAIN_HOSTS=main,
+                   PATH=str(self.bin) + os.pathsep + os.environ["PATH"])
+        return subprocess.run([PY, str(SCRIPT)] + list(args), env=env, capture_output=True, text=True)
+
+    def texts_file(self):
+        return self.home / ".config/owa-usage/texts.json"
+
+    def set_texts(self, auto_send=False, last=None):
+        p = self.texts_file()
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps({"chang": {
+            "name": "Pat", "to": self.TO, "start_day": 16, "first_day": "2026-11-16",
+            "auto_send": auto_send, "last_sent_period": last}}))
+
+    def set_days(self, owa, main):
+        p = self.home / "Library/Application Support/owa-usage/days.json"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps({"owa": owa, "main": main, "seeded": True}))
+
+    def queued(self, suffix):
+        return sorted((self.home / ".claude/scheduled-texts").glob("imsg-at.*." + suffix))
+
+    def fake_down_ssh(self):
+        (self.bin / "ssh").write_text("#!/bin/sh\nexit 255\n")
+        (self.bin / "ssh").chmod(0o755)
+
+    def test_period_math(self):
+        d = dt.date
+        self.assertEqual(owa_usage.period_for(d(2026, 12, 18), 16, d(2026, 11, 16)), (d(2026, 11, 16), d(2026, 12, 15)))
+        self.assertIsNone(owa_usage.period_for(d(2026, 12, 10), 16, d(2026, 11, 16)))
+        self.assertEqual(owa_usage.period_for(d(2027, 3, 31), 31, d(2026, 1, 1)), (d(2027, 2, 28), d(2027, 3, 30)))
+        self.assertEqual(owa_usage.period_for(d(2027, 2, 28), 31, d(2026, 1, 1)), (d(2027, 1, 31), d(2027, 2, 27)))
+        self.assertEqual(owa_usage.period_for(d(2027, 1, 16), 16, d(2026, 1, 1)), (d(2026, 12, 16), d(2027, 1, 15)))
+
+    def share_setup(self):
+        self.set_texts()
+        self.set_days(
+            {"chang": {"2026-11-15": 5000, "2026-11-16": 60, "2026-12-15": 40, "2026-12-16": 7000},
+             "this": {"2026-11-20": 900, "2026-12-20": 1}},
+            {"chang": {"2026-11-20": 25}, "shopmac": {"2026-12-01": 975}})
+
+    def test_share_and_dollars_text(self):
+        self.share_setup()
+        r = self.cli("month-text", "chang", "--preview", "--now", "2026-12-18T12:00")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout, (
+            "Hey Pat, here's your Claude use for Nov 16 to Dec 15: OWA account 10.0%, about $20.00 of the $200 plan. "
+            "Main account 2.5%, about $5.00 of the $200 plan. Just so you can see it, nothing to pay.\n"))
+        self.set_days({"chang": {"2026-12-16": 5}}, {})
+        r = self.cli("month-text", "chang", "--preview", "--now", "2026-12-18T12:00")
+        self.assertIn("OWA account 0.0%, about $0.00 of the $200 plan. Main account 0.0%, about $0.00 of", r.stdout)
+
+    def test_preview_writes_nothing(self):
+        self.share_setup()
+        before = self.texts_file().read_text()
+        r = self.cli("month-text", "chang", "--preview", "--now", "2026-12-18T12:00")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertFalse((self.home / ".claude/scheduled-texts").exists())
+        self.assertEqual(self.texts_file().read_text(), before)
+        for ch in "-\u2013\u2014":
+            self.assertNotIn(ch, r.stdout)
+        r = self.cli("month-text", "nobody", "--preview", "--now", "2026-12-18T12:00")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("nobody", r.stderr)
+
+    def test_one_pair_per_period(self):
+        self.share_setup()
+        self.set_texts(auto_send=True)
+        self.assertEqual(self.cli("report", "--now", "2026-12-18T12:00").returncode, 0)
+        (to,), (txt,) = self.queued("to"), self.queued("txt")
+        sent_to, sent_txt = to.read_text(), txt.read_text()
+        self.assertEqual(self.cli("report", "--now", "2026-12-18T13:00").returncode, 0)
+        self.assertEqual(len(self.queued("to")), 1)  # same period, no second pair
+        to.unlink()  # the poller took it
+        txt.unlink()
+        for now in ("2026-12-18T14:00", "2026-12-19T09:00"):
+            r = self.cli("report", "--now", now)
+            self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.queued("to"), [])
+        self.assertRegex(to.name, r"^imsg-at\.\d+\.1234\.to$")
+        self.assertEqual(sent_to, self.TO)
+        self.assertIn("OWA account", sent_txt)
+        self.assertEqual(json.loads(self.texts_file().read_text())["chang"]["last_sent_period"], "2026-11-16")
+
+    def test_auto_send_false_sends_nothing(self):
+        self.share_setup()
+        before = self.texts_file().read_text()
+        self.assertEqual(self.cli("report", "--now", "2026-12-18T12:00").returncode, 0)
+        self.assertEqual(self.queued("to"), [])
+        self.set_texts(auto_send=True)
+        before = self.texts_file().read_text()
+        self.assertEqual(self.cli("report", "--now", "2026-12-10T12:00").returncode, 0)  # no full period yet
+        self.assertEqual(self.cli("report", "--now", "2026-12-15T12:00").returncode, 0)
+        self.assertEqual(self.queued("to"), [])
+        self.assertEqual(self.texts_file().read_text(), before)
+
+    def test_down_host_waits_three_days(self):
+        self.share_setup()
+        self.set_texts(auto_send=True)
+        self.fake_down_ssh()
+        for now in ("2026-12-16T12:00", "2026-12-18T12:00"):
+            r = self.cli("report", "--now", now, other="x@down")
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertEqual(self.queued("to"), [])
+        r = self.cli("report", "--now", "2026-12-19T12:00", other="x@down")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(len(self.queued("to")), 1)
+        self.assertEqual(len(self.queued("txt")), 1)
+
+    def test_bad_texts_json_does_not_fail_report(self):
+        self.share_setup()
+        self.texts_file().write_text("not json")
+        r = self.cli("report", "--now", "2026-12-18T12:00")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("monthly text not queued", r.stderr)
+        self.assertEqual(self.queued("to"), [])
+
 
 if __name__ == "__main__":
     unittest.main()
