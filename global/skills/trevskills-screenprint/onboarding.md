@@ -53,12 +53,22 @@ Don't forget a shirt at the bottom of the bin. This is a big one, and it's happe
 
 Always turn off the dryer when you're done with your job, and never leave it on overnight. Leaving it on all day costs a lot of money. Don't turn it off while the last shirt is still going through: clean the ink off the screen while the last shirt runs through the dryer, then walk over and turn the dryer off right after it comes out. Turn the dryer heat off right after the last shirt comes out. Leave the conveyor belt running for about 5 more minutes, then turn it off. Never turn the belt off at the same moment as the heat, or the leftover heat can burn the belt.
 
+Try not to leave shirts in the dryer bin too long or overnight, because they get wrinkled. It's not the end of the world, the wrinkles come out. Folding right after you're done printing just makes it easier.
+
 ## Post exposing screens
 
 - Important on every screen. Once it's washed out and dry, put it back on the light box, both sides, usually 24 seconds each.
 - Discharge screens need more: about 1 minute in direct sunlight (30 seconds is probably enough, but harder is better; his rule of thumb). No sun: about 2 minutes each side on the light box.
 - For discharge you can also spray screen hardener. It takes a full day to dry and cure.
 - Why: otherwise the emulsion can come off with discharge and get into the ink, which ruins shirts (see Ways to ruin a shirt).
+
+## Clearing a screen
+
+Print on pellon, not on a shirt, when a screen is clogged, messed up or needs clearing. Put a piece of pellon on the board and print onto it until the print comes out clean. If the bottom of the screen gets really messy, wipe it all down first, then print onto a piece of pellon. Pellon is also how you check that a screen is good to go, so you don't ruin a shirt. (Permaset clogging and Magna white getting sticky have their own fixes above.)
+
+### Pellon
+
+Use the lintiest gel board you have. On a clean, sticky one the pellon cakes on and you can't get it off. Don't run pellon through the dryer: it won't really burn, but it starts smoking and smells bad. Let it air dry, and only flash it for a couple of seconds.
 
 ## Cleaning the screen at the end of a job
 
@@ -91,6 +101,7 @@ Sometimes you can fix it, sometimes you can't.
 
 - Wet water-based ink where it shouldn't be (for example white on a black shirt that touched itself when pulled off): if it's in an easy spot away from the design, spray water on it and it comes right out. Inside an intricate design it's trickier: a wet napkin on the tip of a pencil or something pointy might work, but it gets sketchy.
 - Black ink on a white shirt where it shouldn't be: usually you're done. It can't really be fixed.
+- Small gaps in a print: if a clogged screen leaves a spot that didn't print well, you can usually fix it by hand. Dip the star tool in a little of the same ink and dot it on the bad spot. It also covers a small spot of the wrong color, like a bit of white in the grey.
 - Spot cleaner gun: sprays ink out of a spot where it shouldn't be, which can be very useful. Use it on straight cotton shirts that aren't garment dyed. Never use it on garment-dyed shirts (it sprays the dye out of the shirt too), and be careful on polyester, where it can ruin the fibers.
 
 ## Hoodie boards
@@ -109,6 +120,7 @@ Lining up screens with the transparent line print: the green boards are hard to 
 
 We don't get multi-color jobs as often, but we do get them. There is a setup that lines up a multi-color job quickly; full steps to come. One part of it: during multi-color setup, print from the ink station side, so there's less going back and forth to get everything situated.
 
+- Almost always line up your screens on a real shirt. That's how you get it extremely accurate. If the colors don't touch, like a wet on wet job, you can get away with lining up on a sheet of pellon.
 - Which ink goes first varies. Compa: print the white, then line the grey up on top of it.
 - Wet on wet lesson: never print wet on wet with HSA; flash between colors. LSA is fine wet on wet. Compa 560 gets one flash between colors, not wet on wet.
 - Size order stacking: a note to fill in; Trevor's detail was not available when this was saved.
@@ -136,7 +148,7 @@ The steps, in the order we do them:
 6. **Add the pigments on the smaller scale**, because it's more accurate. Get each one as accurate as you possibly can, and don't go over. Aim to be within plus or minus 0.02 g of the target weight. That's about as far off as you should ever be. Why: the small scale isn't exact. Its reading drifts up and down on its own (seen going between 1.400 and 1.414 with nothing added). The small scale never fully settles, the reading keeps going up and down a little. Don't wait on it or chase it: within 0.02 g is good.
 7. **Switch to the bigger scale and add the base**, which is either white or clear. The small scale we use for pigment tops out at 1,000 grams, jar included. Tare again on the new scale.
 8. **Drill it.** Final step for Magna: use the drill to stir it all up. Mix ink in the sink. Ink can fly: never pull the drill out of the ink while it's spinning or you'll get sprayed. Stop it first, then lift it out. Magna takes a little longer to mix than LSA with the clear base.
-9. **Finish by wiping all the pigment off the sides of the jar.** If you don't, when you scoop the ink out later you'll get little splotches of raw pigment that aren't the ink color, and that can cause a misprint and ruin a shirt.
+9. **Finish by wiping all the pigment off the sides of the jar.** Double check that it's all mixed in and there's no leftover white or pigment, even up around the rim, and wipe the rim down too. A little white left in the grey can show up as a white spot in the print. If you don't, when you scoop the ink out later you'll get little splotches of raw pigment that aren't the ink color, and that can cause a misprint and ruin a shirt.
 10. **Rinse the drill's mixing spinner.**
 
 Tips:
