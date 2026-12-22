@@ -47,6 +47,18 @@ Keep the ink jars clean. When putting ink back, keep it all inside the jar, beca
 
 Ink left on the rims also dries crusty, and those crusty bits can get into the ink and clog your screen, which causes really not fun problems.
 
+## Start of a run
+
+Count the shirts in before you put any ink on the screen. If you ink the screen first and then stop to count, the ink can start drying in the screen while you count.
+
+Counting first also keeps your hands clean. If you already inked the screen, look at your hands and wash them before you touch the shirts to count (see Keep ink off the shirts and Ways to ruin a shirt).
+
+Use the collar to load each size at the right spot, on all boards. The collar is thick, so which edge you line up matters. Small: the top of the collar sits at the end of the board. Large and XL: the bottom of the collar sits at the end of the board. Trevor will show you what this looks like in person.
+
+Tape off the parts of the screen you aren't printing before the first shirt. It's easy to forget, and it ruins the shirt (see Ways to ruin a shirt).
+
+Pull the shirt table right up to your hip before you start, so you aren't walking back and forth to grab each shirt. It doesn't feel like it saves time, but it definitely does.
+
 ## End of a run
 
 Don't forget a shirt at the bottom of the bin. This is a big one, and it's happened before. When you finish the job, check the bottom of the dryer bin and make sure every shirt is in the box. If the shirts were counted in at the start, you don't need to recount at the end, but always check the bin.
@@ -169,6 +181,7 @@ Tips:
 
 - Number one: anything that can burn a shirt (first, and drill it in)
 - Ways to ruin a shirt and how to fix one
+- Start of a run: count shirts in first, collar loading, taping off, shirt table at your hip
 - End of a run, ink off the screen, cleaning the screen and turning off the dryer
 
 ### Later
