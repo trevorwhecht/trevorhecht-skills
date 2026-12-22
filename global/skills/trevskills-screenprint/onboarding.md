@@ -118,6 +118,14 @@ Sometimes you can fix it, sometimes you can't.
 - Small gaps in a print: if a clogged screen leaves a spot that didn't print well, you can usually fix it by hand. Dip the star tool in a little of the same ink and dot it on the bad spot. It also covers a small spot of the wrong color, like a bit of white in the grey.
 - Spot cleaner gun: sprays ink out of a spot where it shouldn't be, which can be very useful. Use it on straight cotton shirts that aren't garment dyed. Never use it on garment-dyed shirts (it sprays the dye out of the shirt too), and be careful on polyester, where it can ruin the fibers.
 
+## Fumes and your lungs
+
+Some shirts give off fumes when you flash them, likely from how they're dyed. The vintage black Cotton Collective tees do it. Our shop doesn't have good ventilation, so:
+
+- Wear a respirator with gas and vapor cartridges when you flash them. A dust mask or N95 only stops particles, not gases.
+- Open the doors and run a fan that pushes air out.
+- Keep an air monitor by the flash. If the numbers jump, or your eyes, nose or throat burn, stop flashing and get fresh air.
+
 ## Hoodie boards
 
 Hoodie boards: we rarely change the pallet tape. Let it ride, but not forever. Old tape gets so linty that matting the glue down with the card just picks the glue back up with the lint, and hoodies start lifting even with fresh ink. When that happens, change the pallet tape. Until you can, lift the screen slowly after each print instead of popping it up fast.
@@ -185,6 +193,7 @@ Tips:
 - Ways to ruin a shirt and how to fix one
 - Start of a run: count shirts in first, collar loading, taping off, shirt table at your hip
 - End of a run, ink off the screen, cleaning the screen and turning off the dryer
+- Fumes and your lungs (respirator, fan, air monitor when flashing)
 
 ### Later
 
