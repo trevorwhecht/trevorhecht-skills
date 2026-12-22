@@ -772,7 +772,7 @@ Ink mixing structure (Trevor, 2026-10-27):
 - Final rule (6), wins over the points above: never print wet on wet with HSA, flash between colors, LSA is fine wet on wet.
 
 ### Print time table (add a row every run)
-Every run is timed in three parts: lining up, printing, finishing, plus the full time. Start and stop are what Trevor says out loud, with breaks taken out. Finishing ends when shirts are stacked or folded, ink is off the screens and the screens are ready for the next print. Record his pace each run (fast as he can, normal, slow), and what slowed it down.
+One embellishment is printed at a time (a left chest, a back and a sleeve are three separate prints), so print times are per embellishment: one row per embellishment, never one for the whole order. Every run is timed in three parts: lining up, printing, finishing, plus the full time. Start and stop are what Trevor says out loud, with breaks taken out. Finishing ends when shirts are stacked or folded, ink is off the screens and the screens are ready for the next print. Record his pace each run (fast as he can, normal, slow), and what slowed it down.
 
 | Date | Order | Design and spot | Shirts | Colors | Press | Lining up | Printing | Finishing | Full | Pace | What slowed it down |
 |---|---|---|---|---|---|---|---|---|---|---|---|
