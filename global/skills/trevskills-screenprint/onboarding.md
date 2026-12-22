@@ -106,6 +106,18 @@ We don't get multi-color jobs as often, but we do get them. There is a setup tha
 - Pigment: get it as accurate as you possibly can. Aim to be within plus or minus 0.005 of the target weight. That's about as far off as you should ever be.
 - Quick Additive is forgiving. Being a couple of grams off is okay. Try to stay within 2 grams of the goal.
 - Why it differs: a tiny bit of pigment changes the color, the additive doesn't.
+- The name of the ink you're mixing is at the top of the label. Read it first, because it tells you which brand of pigment to use.
+- Magna ink takes only Magna pigments. Matsui ink takes only Matsui pigments. Never mix the two brands.
+- Which brand we use: Magna for white and HSA inks, Matsui for discharge and LSA. Trevor keeps this strict.
+- Picking the pigment: there are several blues and several reds, and the names look almost the same, so it's really easy to grab the wrong one. Always stay on top of it. Match the full name and the code on the jar to the label, letter by letter, before you pour.
+- One example: Magna's Blue HB (P902) and Blue HG (P904) are two different blues with nearly the same name. Check which one the label asks for.
+- Droppers: use the right dropper for each pigment. Trevor picks them by color: the dropper that matches the pigment's color.
+- Crusty bits: pigment and ink that haven't been opened in a while can have dried flakes, especially around the rim. Those flakes can clog a screen, so be really careful not to let any fall into the ink.
+- Counting drops: as you add pigment, watch the scale to see how much one drop weighs. When you get close to the target, count the drops left so you don't go over.
+- **It's really important that you don't go over on pigment.**
+- You drop pigment in until you hit the exact number, and it's really easy to go over.
+- If you do go over: sometimes you can get the extra back out, sometimes you can't.
+- Last resort: work out a new formula and add more of everything else to bring it back to the color you want. It works, but it wastes a bunch of time, so avoid it.
 
 ## Teaching order
 
