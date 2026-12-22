@@ -832,6 +832,14 @@ Press setup and separations (Trevor, 2026-10-25):
   - Underbase choke starts at 0.008 in and is adjusted per design: too much choke leaves the top colour
     with no underbase under it.
 
+### Fumes when flashing (safety; Trevor, 2026-12-21, by voice, on press; the short version is in onboarding.md "Fumes and your lungs")
+- Which shirts: some shirts give off fumes when flashed, which Trevor thinks comes from how they're dyed. The vintage black Cotton Collective tees do it. The shop has poor ventilation.
+- What the gas is has not been identified. Trevor's words: "some kind of CO2 or something. I don't know".
+- Respirator: wear one with gas and vapor cartridges when flashing them. A dust mask or N95 only stops particles, not gases. The 3M 6005 cartridge is made for formaldehyde and organic vapors (added by Claude, source: 3M's cartridge guide, https://multimedia.3m.com/mws/media/565214O).
+- Air: open the doors and run a fan that pushes air out (added by Claude).
+- Air monitor by the flash that reads CO2, TVOC and HCHO (formaldehyde). Any brand works. Example: https://www.newegg.com/p/295-00MF-00002
+- If the numbers jump, or eyes, nose or throat burn, stop flashing and get fresh air. A low number doesn't prove the air is safe, because cheap monitors aren't exact (added by Claude).
+
 ### Still open
 
 Sources disagree or the answer is shop-specific. Ask; store answers as config, not constants.
