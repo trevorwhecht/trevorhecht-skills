@@ -117,6 +117,10 @@ We don't get multi-color jobs as often, but we do get them. There is a setup tha
 - Better: ink ONE screen, print it, line up all the other screens to that print (up to six) before any more ink goes in. Then trust your line up.
 - Get it right the first time. A small adjustment sets you back a lot, because the registration marks are now covered and it's hard to recover.
 - If there's a black screen, use it first as the one you line up to: it doesn't dry as fast and it's easier to see.
+- Watch the board heat during setup. While you go back and forth between the screens lining up the first shirt, you flash that same board over and over, so it gets really hot. A board that's too hot can mess up the print and make it harder to get a good-looking test print. Aim for a board temperature of 130°F, never over 140°F. Let it cool down a little when it needs it. Get the test print perfect before going into production on a multi-color job.
+- Line up each color using the square registration marks on the films (a plus inside square brackets). They're in the same spot on every color's film, so each new screen's marks line up to the ones from the first color.
+- Aim the registration marks a little high. Every screen after the first gets lined up slightly high, by about the width of the line in the plus registration mark (about 1 millimeter). How high depends on the ink: the thicker the ink, the higher you aim. This is hard to remember, so check which ink you're using before you line up.
+- If the second color is just a little off, you can fix it with your stroke instead of moving the screen. Printing fast pushes the second color a little lower. So print the first color slow and the second color fast. Another way that works: pull the first color, then push the second one really fast. This only fixes a small miss. If it's off by more than that, line the screen up again.
 
 ## Ink mixing (its own day, Trevor teaches it)
 
