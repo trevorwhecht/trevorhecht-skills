@@ -761,14 +761,14 @@ Ink mixing structure (Trevor, 2026-10-27):
   a mix is colours mixed with colours.
 
 ### Compa 560 notes (Trevor, 2026-12-21; the final rule is the last point)
-- Grey flood print result (point 1): the Compa 560 grey was flood printed, flood, print. The measured figures were not in the job text, so the result numbers are unmeasured; re-ask Trevor. Ink mix: "Order 560" has an estimate, its figure is also unmeasured here.
+- Grey (Compa 560, vintage black): opaque in one stop with flood, hit, flood, hit. The 6003 C gold is Magna HSA, like the grey (see the ink-mix table), so the grey goes first and the gold on top.
 - Grey base: 6218 C HSA grey is the base, no white UB (the grey is the underbase). Magna wet on wet idea, beside it: an idea only, not a rule, and the HSA rule below limits it. Shirt color limit (Trevor's expectation, not tested): the one stop grey and the idea that the gold may not need the grey under it are for VINTAGE BLACK, a faded, lighter black. On a true black shirt he expects the gold would probably still need the underbase and the grey would need more hits. He may test print on a darker shirt; add the result here if he reports one.
-- Wet on wet lesson: wet on wet is limited to LSA (rule below). Mixed fronts note: the Compa 560 fronts mix inks; job 359's detail was not available when this was saved, so the specifics are not recorded; re-ask Trevor.
-- Gold loses some opacity when the next screen hits it wet on wet (observation, gold is discharge). Gold last is untried.
-- Backs plan: the backs plan is open; the wording of job 359's plan was not available, so no detail is saved; re-ask Trevor. Colors on the backs get a flash between them (rule below).
+- Wet on wet lesson: wet on wet is limited to LSA (rule below). Fronts and backs: wet on wet was tried on both and dropped. Both ended with a flash between colors, because HSA is never wet on wet.
+- Gold loses some opacity when the next screen hits it wet on wet (observation). Gold last is untried.
+- Backs: colors on the backs get a flash between them (rule below).
 - Vintage black needs less ink than true black.
 - One flash between colors, not wet on wet; the backs stay open.
-- Size order stacking: noted in onboarding.md "Multi-color setup" (detail not yet recorded). The Compa 560 backs are not HSA wet on wet.
+- Size order stacking: see onboarding.md "Multi-color setup". The Compa 560 backs are not HSA wet on wet.
 - HSA wet on wet stays a flat NO (Trevor, voice, 2026-12-21, on press). What he tried on the Compa #560 backs: gold one hit, flash, gold one hit, then grey flood, hit, flood, hit, wet on wet. It was super bright at first, but later in the run ink built up on the tape and visibly lifted off the print, and one shirt lifted when he paused between colors. A screen without tape might do better (untested). Flash between colors instead.
 - Strokes (Trevor, voice, 2026-12-21): the gold needs one hit when it gets hit again after a flash. Without the second gold: flood, hit, flood, hit, maybe a third.
 - Blank note (Trevor, voice, 2026-12-21): the Cotton Collective tee in vintage black prints really well with no underbase (Magna HSA+ grey and gold). He would normally have used one. It is hard to stick down, so use extra sticky boards.
@@ -781,7 +781,7 @@ One embellishment is printed at a time (a left chest, a back and a sleeve are th
 | Date | Order | Design and spot | Shirts | Colors | Press | Print recipe | Lining up | Printing | Finishing | Full | Pace | What slowed it down |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 2026-12-21 | 560 Compa | left chest FRONT, vintage black tees | 46 per the order (count not confirmed) | 2, HSA+ | manual | not recorded | not timed | 58 min (about 1:16 a shirt) | 13 min | 71 min (about 1:33 a shirt) | SLOW (his rating, don't use alone as his normal speed) | trying new things; printing included taping off the sun, setup changes (flash, wet on wet, one flash) and clearing the screen |
-| 2026-12-21 | 560 Compa | BACK 11.8 in, vintage black tees | 46 per the order | 2, HSA+ | manual | vintage black shirt, no underbase under the gold; gold one hit, flash, gold one hit, then grey flood, hit, flood, hit (the wet on wet try, see Compa 560 notes); flash between colors instead | 21 min (easy: the sun was taped off, so it did not need to be perfect) | 84 min (9:55 PM to 11:19 PM, by his word; whether cleanup is inside that is unconfirmed) | not timed | not confirmed | not rated | first 10 min slow (about 6 larges), then fast; slowed by working out the method, a lifted shirt, a tape swap at 10:25 |
+| 2026-12-21 | 560 Compa | BACK 11.8 in, vintage black tees | 46 | 2, HSA | manual | vintage black shirt, no underbase under the gold; gold one hit, flash, gold one hit, then grey flood, hit, flood, hit (the wet on wet try, see Compa 560 notes); flash between colors instead | 21 min (easy: the sun was taped off, so it did not need to be perfect) | 84 min for printing plus folding and cleaning (not split) | included in printing | 105 min (about 2:17 a shirt) | MID | first 10 min slow (about 6 larges), then fast; slowed by phone allow popups, working out the method, a lifted shirt, a tape swap at 10:25 |
 
 Every row also records the print recipe (Trevor, voice, 2026-12-21): color order, strokes per color and where it is flashed, plus the shirt color and whether there is an underbase. He wants it for setups and reruns.
 

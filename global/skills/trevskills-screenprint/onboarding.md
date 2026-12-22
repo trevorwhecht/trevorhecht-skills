@@ -73,6 +73,8 @@ Always turn off the dryer when you're done with your job, and never leave it on 
 
 Try not to leave shirts in the dryer bin too long or overnight, because they get wrinkled. It's not the end of the world, the wrinkles come out. Folding right after you're done printing just makes it easier.
 
+Folding: when the vendor packed the box tight, fold hot dog style first, then once the other way, so they fit back in. Shown in person.
+
 One embellishment is printed at a time, so print times are per embellishment: a left chest, a back and a sleeve are timed as separate prints.
 
 ## Post exposing screens
@@ -152,7 +154,8 @@ We don't get multi-color jobs as often, but we do get them. There is a setup tha
 - Almost always line up your screens on a real shirt. That's how you get it extremely accurate. If the colors don't touch, like a wet on wet job, you can get away with lining up on a sheet of pellon.
 - Which ink goes first varies. Compa: print the white, then line the grey up on top of it.
 - Wet on wet lesson: never print wet on wet with HSA; flash between colors. LSA is fine wet on wet. A sticky screen matters less only with LSA: HSA is always sticky, even wet on wet, and lifts a shirt that isn't stuck down well. Compa 560 gets one flash between colors, not wet on wet.
-- Size order stacking: a note to fill in; Trevor's detail was not available when this was saved.
+- Size order stacking: stack shirts in size order before you print. Either direction works, small to big or big to small.
+- Tape can build up ink along its edge during a run. If it does, swap the tape.
 - Several water based colours: move quickly or the ink dries in the screens.
 - Don't ink and line up one colour at a time. By the sixth, the earlier screens are drying and all have issues.
 - Better: ink ONE screen, print it, line up all the other screens to that print (up to six) before any more ink goes in. Then trust your line up.
