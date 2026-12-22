@@ -112,6 +112,7 @@ We don't get multi-color jobs as often, but we do get them. There is a setup tha
 - Which brand we use: Magna for white and HSA inks, Matsui for discharge and LSA. Trevor keeps this strict.
 - Picking the pigment: there are several blues and several reds, and the names look almost the same, so it's really easy to grab the wrong one. Always stay on top of it. Match the full name and the code on the jar to the label, letter by letter, before you pour.
 - One example: Magna's Blue HB (P902) and Blue HG (P904) are two different blues with nearly the same name. Check which one the label asks for.
+- Shake the pigment before you drop it in.
 - Droppers: use the right dropper for each pigment. Trevor picks them by color: the dropper that matches the pigment's color.
 - Crusty bits: pigment and ink that haven't been opened in a while can have dried flakes, especially around the rim. Those flakes can clog a screen, so be really careful not to let any fall into the ink.
 - Counting drops: as you add pigment, watch the scale to see how much one drop weighs. When you get close to the target, count the drops left so you don't go over.
