@@ -769,14 +769,21 @@ Ink mixing structure (Trevor, 2026-10-27):
 - Vintage black needs less ink than true black.
 - One flash between colors, not wet on wet; the backs stay open.
 - Size order stacking: noted in onboarding.md "Multi-color setup" (detail not yet recorded). The Compa 560 backs are not HSA wet on wet.
+- HSA wet on wet stays a flat NO (Trevor, voice, 2026-12-21, on press). What he tried on the Compa #560 backs: gold one hit, flash, gold one hit, then grey flood, hit, flood, hit, wet on wet. It was super bright at first, but later in the run ink built up on the tape and visibly lifted off the print, and one shirt lifted when he paused between colors. A screen without tape might do better (untested). Flash between colors instead.
+- Strokes (Trevor, voice, 2026-12-21): the gold needs one hit when it gets hit again after a flash. Without the second gold: flood, hit, flood, hit, maybe a third.
+- Blank note (Trevor, voice, 2026-12-21): the Cotton Collective tee in vintage black prints really well with no underbase (Magna HSA+ grey and gold). He would normally have used one. It is hard to stick down, so use extra sticky boards.
+- The fronts and backs of this order don't fully match: the gold method differs. He looked and kept it.
 - Final rule (6), wins over the points above: never print wet on wet with HSA, flash between colors, LSA is fine wet on wet.
 
 ### Print time table (add a row every run)
 One embellishment is printed at a time (a left chest, a back and a sleeve are three separate prints), so print times are per embellishment: one row per embellishment, never one for the whole order. Every run is timed in three parts: lining up, printing, finishing, plus the full time. Start and stop are what Trevor says out loud, with breaks taken out. Finishing ends when shirts are stacked or folded, ink is off the screens and the screens are ready for the next print. Record his pace each run (fast as he can, normal, slow), and what slowed it down.
 
-| Date | Order | Design and spot | Shirts | Colors | Press | Lining up | Printing | Finishing | Full | Pace | What slowed it down |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| 2026-12-21 | 560 Compa | left chest FRONT, vintage black tees | 46 per the order (count not confirmed) | 2, HSA+ | manual | not timed | 58 min (about 1:16 a shirt) | 13 min | 71 min (about 1:33 a shirt) | SLOW (his rating, don't use alone as his normal speed) | trying new things; printing included taping off the sun, setup changes (flash, wet on wet, one flash) and clearing the screen |
+| Date | Order | Design and spot | Shirts | Colors | Press | Print recipe | Lining up | Printing | Finishing | Full | Pace | What slowed it down |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-21 | 560 Compa | left chest FRONT, vintage black tees | 46 per the order (count not confirmed) | 2, HSA+ | manual | not recorded | not timed | 58 min (about 1:16 a shirt) | 13 min | 71 min (about 1:33 a shirt) | SLOW (his rating, don't use alone as his normal speed) | trying new things; printing included taping off the sun, setup changes (flash, wet on wet, one flash) and clearing the screen |
+| 2026-12-21 | 560 Compa | BACK 11.8 in, vintage black tees | 46 per the order | 2, HSA+ | manual | vintage black shirt, no underbase under the gold; gold one hit, flash, gold one hit, then grey flood, hit, flood, hit (the wet on wet try, see Compa 560 notes); flash between colors instead | 21 min (easy: the sun was taped off, so it did not need to be perfect) | 84 min (9:55 PM to 11:19 PM, by his word; whether cleanup is inside that is unconfirmed) | not timed | not confirmed | not rated | first 10 min slow (about 6 larges), then fast; slowed by working out the method, a lifted shirt, a tape swap at 10:25 |
+
+Every row also records the print recipe (Trevor, voice, 2026-12-21): color order, strokes per color and where it is flashed, plus the shirt color and whether there is an underbase. He wants it for setups and reruns.
 
 Press setup and separations (Trevor, 2026-10-25):
 - **Wet on wet**: on the auto, colours print wet on wet from the **smallest area first** up to the largest
