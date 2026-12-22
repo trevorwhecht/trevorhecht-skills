@@ -762,7 +762,7 @@ Ink mixing structure (Trevor, 2026-10-27):
 
 ### Compa 560 notes (Trevor, 2026-12-21; the final rule is the last point)
 - Grey flood print result (point 1): the Compa 560 grey was flood printed, flood, print. The measured figures were not in the job text, so the result numbers are unmeasured; re-ask Trevor. Ink mix: "Order 560" has an estimate, its figure is also unmeasured here.
-- Grey base: 6218 C HSA grey is the base, no white UB (the grey is the underbase). Magna wet on wet idea, beside it: an idea only, not a rule, and the HSA rule below limits it.
+- Grey base: 6218 C HSA grey is the base, no white UB (the grey is the underbase). Magna wet on wet idea, beside it: an idea only, not a rule, and the HSA rule below limits it. Shirt color limit (Trevor's expectation, not tested): the one stop grey and the idea that the gold may not need the grey under it are for VINTAGE BLACK, a faded, lighter black. On a true black shirt he expects the gold would probably still need the underbase and the grey would need more hits. He may test print on a darker shirt; add the result here if he reports one.
 - Wet on wet lesson: wet on wet is limited to LSA (rule below). Mixed fronts note: the Compa 560 fronts mix inks; job 359's detail was not available when this was saved, so the specifics are not recorded; re-ask Trevor.
 - Gold loses some opacity when the next screen hits it wet on wet (observation, gold is discharge). Gold last is untried.
 - Backs plan: the backs plan is open; the wording of job 359's plan was not available, so no detail is saved; re-ask Trevor. Colors on the backs get a flash between them (rule below).
@@ -770,6 +770,13 @@ Ink mixing structure (Trevor, 2026-10-27):
 - One flash between colors, not wet on wet; the backs stay open.
 - Size order stacking: noted in onboarding.md "Multi-color setup" (detail not yet recorded). The Compa 560 backs are not HSA wet on wet.
 - Final rule (6), wins over the points above: never print wet on wet with HSA, flash between colors, LSA is fine wet on wet.
+
+### Print time table (add a row every run)
+Every run is timed in three parts: lining up, printing, finishing, plus the full time. Start and stop are what Trevor says out loud, with breaks taken out. Finishing ends when shirts are stacked or folded, ink is off the screens and the screens are ready for the next print. Record his pace each run (fast as he can, normal, slow), and what slowed it down.
+
+| Date | Order | Design and spot | Shirts | Colors | Press | Lining up | Printing | Finishing | Full | Pace | What slowed it down |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-21 | 560 Compa | left chest FRONT, vintage black tees | 46 per the order (count not confirmed) | 2, HSA+ | manual | not timed | 58 min (about 1:16 a shirt) | 13 min | 71 min (about 1:33 a shirt) | SLOW (his rating, don't use alone as his normal speed) | trying new things; printing included taping off the sun, setup changes (flash, wet on wet, one flash) and clearing the screen |
 
 Press setup and separations (Trevor, 2026-10-25):
 - **Wet on wet**: on the auto, colours print wet on wet from the **smallest area first** up to the largest
