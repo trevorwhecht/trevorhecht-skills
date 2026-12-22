@@ -55,6 +55,8 @@ Always turn off the dryer when you're done with your job, and never leave it on 
 
 Try not to leave shirts in the dryer bin too long or overnight, because they get wrinkled. It's not the end of the world, the wrinkles come out. Folding right after you're done printing just makes it easier.
 
+One embellishment is printed at a time, so print times are per embellishment: a left chest, a back and a sleeve are timed as separate prints.
+
 ## Post exposing screens
 
 - Important on every screen. Once it's washed out and dry, put it back on the light box, both sides, usually 24 seconds each.
