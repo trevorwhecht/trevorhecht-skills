@@ -110,6 +110,8 @@ Lining up screens with the transparent line print: the green boards are hard to 
 We don't get multi-color jobs as often, but we do get them. There is a setup that lines up a multi-color job quickly; full steps to come. One part of it: during multi-color setup, print from the ink station side, so there's less going back and forth to get everything situated.
 
 - Which ink goes first varies. Compa: print the white, then line the grey up on top of it.
+- Wet on wet lesson: never print wet on wet with HSA; flash between colors. LSA is fine wet on wet. Compa 560 gets one flash between colors, not wet on wet.
+- Size order stacking: a note to fill in; Trevor's detail was not available when this was saved.
 - Several water based colours: move quickly or the ink dries in the screens.
 - Don't ink and line up one colour at a time. By the sixth, the earlier screens are drying and all have issues.
 - Better: ink ONE screen, print it, line up all the other screens to that print (up to six) before any more ink goes in. Then trust your line up.
