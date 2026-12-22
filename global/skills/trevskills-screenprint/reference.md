@@ -685,7 +685,7 @@ Evaluate each press for a job; reject on hard constraints, then rank by estimate
 
 ### Already answered by Trevor (onewitharts, 2026-10-24). Use these; do not re-ask.
 - Presses: an **M&R Kruzer 6C/4S** manual (6 colours / 4 stations) with **no built-in flash** (a manual job that needs one is flashed with a flash that takes no head; Trevor, 2026-11-18), and a
-  **Brown AP-67J** ("AP67jr") automatic, 6 heads / 7 pallets. The AP-67J's flash is built in. On the auto a flash takes a head: 6 colours only wet-on-wet (LSA only, never HSA), 5 with a flash.
+  **Brown AP-67J** ("AP67jr") automatic, 6 heads / 7 pallets. The AP-67J's flash is built in. On the auto a flash takes a head: 6 colours only wet-on-wet (water based: LSA only, never HSA; plastisol has no such limit), 5 with a flash.
   The AP-67J prints at most **14 in** tall (stroke 10–15 in, print up to 14 in; Brown AP-67J cut sheet
   https://www.brownmfg.net/downloads/cut%20sheet/AP67J_cutsheet.pdf; OWA's press record holds maxPrintHeightIn 14).
   A print taller than that goes to the Kruzer, max print area **16 x 18 in** (OWA press record; Trevor 2026-12-09).
