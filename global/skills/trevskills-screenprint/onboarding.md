@@ -53,6 +53,13 @@ Don't forget a shirt at the bottom of the bin. This is a big one, and it's happe
 
 Always turn off the dryer when you're done with your job, and never leave it on overnight. Leaving it on all day costs a lot of money. Don't turn it off while the last shirt is still going through: clean the ink off the screen while the last shirt runs through the dryer, then walk over and turn the dryer off right after it comes out. Turn the dryer heat off right after the last shirt comes out. Leave the conveyor belt running for about 5 more minutes, then turn it off. Never turn the belt off at the same moment as the heat, or the leftover heat can burn the belt.
 
+## Post exposing screens
+
+- Important on every screen. Once it's washed out and dry, put it back on the light box, both sides, usually 24 seconds each.
+- Discharge screens need more: about 1 minute in direct sunlight (30 seconds is probably enough, but harder is better; his rule of thumb). No sun: about 2 minutes each side on the light box.
+- For discharge you can also spray screen hardener. It takes a full day to dry and cure.
+- Why: otherwise the emulsion can come off with discharge and get into the ink, which ruins shirts (see Ways to ruin a shirt).
+
 ## Cleaning the screen at the end of a job
 
 1. Get all the tape off the screen.
@@ -75,6 +82,7 @@ Clean every squeegee at the end of the job. They're a pain to clean later once t
 - Pulling a print-flash-print shirt off too early: on white, it's easy to get excited and pull the shirt after only one layer, before the second print. Always finish both layers.
 - The shirt lifting off the board during print, flash, print, or stretching when the board is too sticky (see Light ink).
 - Dye migration on polyester when the dryer is too hot.
+- Emulsion coming off a discharge screen that was not post exposed, which gets into the ink (see Post exposing screens).
 
 ## Fixing a ruined shirt
 
@@ -99,6 +107,13 @@ Lining up screens with the transparent line print: the green boards are hard to 
 ## Multi-color setup (later lesson)
 
 We don't get multi-color jobs as often, but we do get them. There is a setup that lines up a multi-color job quickly; full steps to come. One part of it: during multi-color setup, print from the ink station side, so there's less going back and forth to get everything situated.
+
+- Which ink goes first varies. Compa: print the white, then line the grey up on top of it.
+- Several water based colours: move quickly or the ink dries in the screens.
+- Don't ink and line up one colour at a time. By the sixth, the earlier screens are drying and all have issues.
+- Better: ink ONE screen, print it, line up all the other screens to that print (up to six) before any more ink goes in. Then trust your line up.
+- Get it right the first time. A small adjustment sets you back a lot, because the registration marks are now covered and it's hard to recover.
+- If there's a black screen, use it first as the one you line up to: it doesn't dry as fast and it's easier to see.
 
 ## Ink mixing (its own day, Trevor teaches it)
 
@@ -131,5 +146,6 @@ We don't get multi-color jobs as often, but we do get them. There is a setup tha
 
 ### Later
 
+- Post exposing screens
 - Multi-color setup
 - Ink mixing day (Trevor teaches it, date to be picked)
