@@ -29,6 +29,8 @@ This is for water-based Permaset ink. Half the print is good and half has textur
 
 Magna white is the main white. It does not clog, but it gets very sticky as it dries and lifts the shirt off the press. That misprints on print-flash-print. The fix is the same: add fresh ink.
 
+Magna gets sticky right after you print it. Don't slow down or pause: if it dries in the screen it lifts the print off the shirt. Don't let a flooded screen sit: if you flood and then wait a while, flood again before you hit, or it sticks and ruins the shirt.
+
 Be extra careful with Magna on hoodies. Hoodies lift more easily, because we keep the web adhesive light so it doesn't get on the hoodie. When a job has both shirts and hoodies in white, print the hoodies first, while the ink is fresh and not as sticky. If the hoodies come last anyway, you're still good: add fresh ink, print through it once on a shirt, then do the hoodies.
 
 ## Retarder spray
@@ -46,6 +48,10 @@ Fixing placement mid run: if a print looks off and the screen is already set, do
 Keep the ink jars clean. When putting ink back, keep it all inside the jar, because ink on the rim gets everywhere once the lid goes on. Wipe the rims with a rag (sometimes spinning the jar as you wipe), especially the white jar, which gets the messiest since we use it most. The less ink on the jars, the less ends up on your hands and on the shirts.
 
 Ink left on the rims also dries crusty, and those crusty bits can get into the ink and clog your screen, which causes really not fun problems.
+
+## Ink management
+
+Keep ink where it belongs. Ink on the squeegee handle gets on your hands, then on the shirts, and it slows you down. Ink in the wrong spots on the screen ends up where it shouldn't. It starts with a screen that's spaced out well. (See Keep ink off the shirts for jars and hands.)
 
 ## Start of a run
 
@@ -116,6 +122,7 @@ Sometimes you can fix it, sometimes you can't.
 - Wet water-based ink where it shouldn't be (for example white on a black shirt that touched itself when pulled off): if it's in an easy spot away from the design, spray water on it and it comes right out. Inside an intricate design it's trickier: a wet napkin on the tip of a pencil or something pointy might work, but it gets sketchy.
 - Black ink on a white shirt where it shouldn't be: usually you're done. It can't really be fixed.
 - Small gaps in a print: if a clogged screen leaves a spot that didn't print well, you can usually fix it by hand. Dip the star tool in a little of the same ink and dot it on the bad spot. It also covers a small spot of the wrong color, like a bit of white in the grey.
+- The shirt lifts mid print: make a call. Leave the print a little light, or hit it again and risk a double print. Light is passable sometimes. A double print looks blurry and is pretty bad. If you're not sure it will land in the exact same spot, leave it light.
 - Spot cleaner gun: sprays ink out of a spot where it shouldn't be, which can be very useful. Use it on straight cotton shirts that aren't garment dyed. Never use it on garment-dyed shirts (it sprays the dye out of the shirt too), and be careful on polyester, where it can ruin the fibers.
 
 ## Fumes and your lungs
@@ -136,7 +143,7 @@ Flash position: the flash gets moved around, so always make absolutely sure it s
 
 ## Off contact
 
-Lining up screens with the transparent line print: the green boards are hard to see through the screen, so use the transparent line print, which shows the center line and the line 4 inches off to the side. It makes lining up much easier, and it lets you check off contact without pressing the screen onto the board. Pressing a screen onto a very sticky gel board can ruin the gel; the first board we ever had was ruined just by checking off contact. That's also why we don't keep the boards super sticky, even when they're brand new.
+Lining up screens with the transparent line print: the green boards are hard to see through the screen, so use the transparent line print, which shows the center line and the line 4 inches off to the side. It makes lining up much easier, and it lets you check off contact without pressing the screen onto the board. Pressing a screen onto a very sticky gel board can ruin the gel; the first board we ever had was ruined just by checking off contact. That's also why we don't keep the boards super sticky, even when they're brand new. Some shirts stick to the board a lot less than others, so adjust how sticky your boards are for the shirt. The normal rule (not super sticky) stays.
 
 ## Multi-color setup (later lesson)
 
@@ -144,7 +151,7 @@ We don't get multi-color jobs as often, but we do get them. There is a setup tha
 
 - Almost always line up your screens on a real shirt. That's how you get it extremely accurate. If the colors don't touch, like a wet on wet job, you can get away with lining up on a sheet of pellon.
 - Which ink goes first varies. Compa: print the white, then line the grey up on top of it.
-- Wet on wet lesson: never print wet on wet with HSA; flash between colors. LSA is fine wet on wet. Compa 560 gets one flash between colors, not wet on wet.
+- Wet on wet lesson: never print wet on wet with HSA; flash between colors. LSA is fine wet on wet. A sticky screen matters less only with LSA: HSA is always sticky, even wet on wet, and lifts a shirt that isn't stuck down well. Compa 560 gets one flash between colors, not wet on wet.
 - Size order stacking: a note to fill in; Trevor's detail was not available when this was saved.
 - Several water based colours: move quickly or the ink dries in the screens.
 - Don't ink and line up one colour at a time. By the sixth, the earlier screens are drying and all have issues.
@@ -191,6 +198,7 @@ Tips:
 
 - Number one: anything that can burn a shirt (first, and drill it in)
 - Ways to ruin a shirt and how to fix one
+- Ink management (keep ink where it belongs)
 - Start of a run: count shirts in first, collar loading, taping off, shirt table at your hip
 - End of a run, ink off the screen, cleaning the screen and turning off the dryer
 - Fumes and your lungs (respirator, fan, air monitor when flashing)
