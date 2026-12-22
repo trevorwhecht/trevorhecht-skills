@@ -723,13 +723,17 @@ Evaluate each press for a job; reject on hard constraints, then rank by estimate
 - The new-employee walkthrough is `onboarding.md` in this folder.
 
 Shop ink practice (Trevor, 2026-10-26):
-- Waterbased groups: **HSA** (Matsui's water-based high-solid line); **HSA+** (white base, 70%+ white components;
+- Waterbased groups: **HSA** (water-based high-solid line); **HSA+** (white base, 70%+ white components;
   acts as its own underbase, so print-flash-print straight onto black shirts with no separate underbase screen);
   **LSA** (e.g. Matsui 301 RC Neo); **discharge**.
 - Plastisol groups: **Normal** and **Softhand** (additive; feels more like LSA; light garments).
 - LSA and discharge avoid formulas with 50%+ white (thicker, less soft and breathable).
 - Discharge never needs an underbase. Some shops print clear discharge as an underbase, flash, then LSA on top.
   This shop never flashes discharge (formaldehyde, poor ventilation): never suggest flashing it.
+- Never suggest discharge unless Trevor says the order is discharge (Trevor, voice, 2026-12-21). It works best on 100% cotton. Garment dyed blanks come out more washed out, and hoodies (about 20% polyester) don't discharge well; on those, only when the customer wants a distressed look.
+- Magna HSA on dark shirts is a double hit, like printing white, so it uses about double the ink of a single hit (Trevor, voice, 2026-12-21).
+- Magna is denser than LSA: 800 g fills a 32 oz jar only about 3/5 to 3/4 (Trevor, voice, 2026-12-21).
+- Weigh each jar before and after a run and save it with the order (Trevor, voice, 2026-12-21).
 - White discharge skips the flash on 100% cotton: one hit, then the dryer (Trevor, 2026-12-09, Bulldog #559, 150 black Lane Seven LS15000: "to speed things up i might want to try white discharge tho (that way I wont have to hit flash hit, just hit then down the dryer"). Estimate `(derived)`: about 5 h print flash print at about 30 an hour vs about 2.5 h discharge, the dryer's 90 to 120 an hour at 1:30 to 2:00 the limit; a test shirt first. He will time his runs. On #559 he puts the discharge white on a 125 mesh so he won't have to press hard, and picked discharge for the softer hand too (Trevor, 2026-12-16: "I put it on a 125 mesh screen so I wont have to press so hard) and I chose dishcarge so I wouldnt have to hit flash hit AND these shirts are so thin that softer ink would feel much better").
 - Post expose every screen once it is washed out and dry: back on the light box, both sides, usually 24 s each (Trevor, voice, 2026-12-21). Discharge screens need more: about 1 min in direct sunlight (30 s is probably enough, but harder is better, his rule of thumb), or about 2 min each side on the light box with no sun. Screen hardener can go on discharge screens too; it takes a full day to dry and cure. Why: otherwise the emulsion can come off with discharge and get into the ink, which ruins shirts.
 - Multi-color line up (Trevor, voice, 2026-12-21): which ink goes first varies (Compa: white first, then the grey lined up on top). With several water based colours, move quickly or the ink dries in the screens. Never ink and line up one colour at a time (by the sixth the earlier screens are drying). Ink ONE screen, print it, line up all the other screens (up to six) to that print before any more ink goes in, then trust the line up. Get it right the first time: a small adjustment costs a lot, since the registration marks are now covered. With a black screen, line up to it first: it dries slower and is easier to see.
@@ -791,7 +795,7 @@ Press setup and separations (Trevor, 2026-10-25):
   the **inner 17 in**; registration marks may go past it.
 - **Light shirts never get an underbase.**
 - **Ink facts** (Trevor, 2026-11-03):
-  - HSA is Matsui's water-based high-solid line, not OW Stretch. LSA is Matsui 301 RC. LSA and HSA are
+  - HSA is a water-based high-solid line, not OW Stretch; the shop's HSA is Magna (Trevor 2026-12-21: Magna for white and HSA, Matsui for discharge and LSA, never mixed; the strict brand rule is taught in onboarding.md and kept in the ink-mix skill). LSA is Matsui 301 RC. LSA and HSA are
     water-based only.
   - Black in a design prints as **LSA black** (it soaks in and stays soft and breathable). Black order
     (Trevor, 2026-11-23, replaces "always goes first"): "i wouldnt print white ink on white shirts and black only goes before HSA ink, if it is only lsa then black last." and "hsa last". So an all-LSA design prints black last; when HSA is in the design the LSA black goes before the HSA and HSA prints last, on a light shirt too. The high-density black exception of 2026-11-03 stays. Still open: which shirts count as light (no white ink on white shirts).
@@ -799,6 +803,14 @@ Press setup and separations (Trevor, 2026-10-25):
   - The water-based white is always **Magna white** (Trevor prefers how it feels; other shops use Matsui
     OW Stretch white).
   - Whether a print needs an underbase depends on how dark the garment is and on the ink type.
+  - No separate white underbase: a design colour can be the underbase (Trevor, voice, 2026-12-21). He picks the one
+    closest to white, with the least pigment in it, because it shows up best on a dark shirt. He checks it the other
+    way round too: which colour would show through the other? Example, Compa #560 on Vintage Black: the 6218 C grey
+    is the base and the 6003 C gold prints on top. The gold hides the grey under it, but a grey on top would likely
+    let the yellow show through. His feel, not measured. To do: check it on the finished #560 print and write down
+    the result here.
+  - Many shops would add a third screen, a plain white underbase, and never use a design colour as the base. On our
+    manual press we use the colour as the base because it saves a screen and a lot of time (Trevor, voice, 2026-12-21).
   - Underbase choke starts at 0.008 in and is adjusted per design: too much choke leaves the top colour
     with no underbase under it.
 

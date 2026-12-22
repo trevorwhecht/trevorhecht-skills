@@ -11,6 +11,8 @@ any published figure.
 
 **Announce at start:** "Using trevskills-screenprint for the production rules."
 
+**When Trevor mentions a shop fact, a reason, a number or a result while asking for something else, save it here the same turn, without being asked.**
+
 ## Rules that estimators get wrong without this
 
 | Rule | Detail |

@@ -83,6 +83,7 @@ Clean every squeegee at the end of the job. They're a pain to clean later once t
 - The shirt lifting off the board during print, flash, print, or stretching when the board is too sticky (see Light ink).
 - Dye migration on polyester when the dryer is too hot.
 - Emulsion coming off a discharge screen that was not post exposed, which gets into the ink (see Post exposing screens).
+- Raw pigment left on the sides of an ink jar (see Ink mixing).
 
 ## Fixing a ruined shirt
 
@@ -117,22 +118,30 @@ We don't get multi-color jobs as often, but we do get them. There is a setup tha
 
 ## Ink mixing (its own day, Trevor teaches it)
 
-- This gets its own day, not an early one. Trevor will pick the date and teach it himself.
-- Always tare the scale (set it to zero with the jar on it) before putting the ink in.
-- Pigment: get it as accurate as you possibly can. Aim to be within plus or minus 0.005 of the target weight. That's about as far off as you should ever be.
-- Quick Additive is forgiving. Being a couple of grams off is okay. Try to stay within 2 grams of the goal.
-- Why it differs: a tiny bit of pigment changes the color, the additive doesn't.
-- The name of the ink you're mixing is at the top of the label. Read it first, because it tells you which brand of pigment to use.
-- Magna ink takes only Magna pigments. Matsui ink takes only Matsui pigments. Never mix the two brands.
-- Which brand we use: Magna for white and HSA inks, Matsui for discharge and LSA. Trevor keeps this strict.
-- Picking the pigment: there are several blues and several reds, and the names look almost the same, so it's really easy to grab the wrong one. Always stay on top of it. Match the full name and the code on the jar to the label, letter by letter, before you pour.
-- One example: Magna's Blue HB (P902) and Blue HG (P904) are two different blues with nearly the same name. Check which one the label asks for.
-- Shake the pigment before you drop it in.
+This gets its own day, not an early one. Trevor will pick the date and teach it himself.
+
+The steps, in the order we do them:
+
+1. **Read the label.** The name of the ink you're mixing is at the top of the label. Read it first, because it tells you which brand of pigment to use. Magna ink takes only Magna pigments. Matsui ink takes only Matsui pigments. Never mix the two brands. Which brand we use: Magna for white and HSA inks, Matsui for discharge and LSA. Trevor keeps this strict.
+2. **Pick the pigments.** There are several blues and several reds, and the names look almost the same, so it's really easy to grab the wrong one. Always stay on top of it. Match the full name and the code on the jar to the label, letter by letter, before you pour. One example: Magna's Blue HB (P902) and Blue HG (P904) are two different blues with nearly the same name. Check which one the label asks for.
+3. **Shake the pigment** before you drop it in.
+4. **Tare the scale** (set it to zero with the jar on it) before putting the ink in.
+5. **Add some Quick Additive first.** Never put pigment in first. It sticks to the bottom of the jar and is hard to mix in. Quick Additive is forgiving: being a couple of grams off is okay. Try to stay within 2 grams of the goal. Why it differs from pigment: a tiny bit of pigment changes the color, the additive doesn't.
+6. **Add the pigments on the smaller scale**, because it's more accurate. Get each one as accurate as you possibly can, and don't go over. Aim to be within plus or minus 0.02 g of the target weight. That's about as far off as you should ever be. Why: the small scale isn't exact. Its reading drifts up and down on its own (seen going between 1.400 and 1.414 with nothing added). The small scale never fully settles, the reading keeps going up and down a little. Don't wait on it or chase it: within 0.02 g is good.
+7. **Switch to the bigger scale and add the base**, which is either white or clear. The small scale we use for pigment tops out at 1,000 grams, jar included. Tare again on the new scale.
+8. **Drill it.** Final step for Magna: use the drill to stir it all up. Mix ink in the sink. Ink can fly: never pull the drill out of the ink while it's spinning or you'll get sprayed. Stop it first, then lift it out. Magna takes a little longer to mix than LSA with the clear base.
+9. **Finish by wiping all the pigment off the sides of the jar.** If you don't, when you scoop the ink out later you'll get little splotches of raw pigment that aren't the ink color, and that can cause a misprint and ruin a shirt.
+10. **Rinse the drill's mixing spinner.**
+
+Tips:
+
+- Mixing several inks at once: do the same step on every jar before moving on. With 4 jars, put the quick additive in all 4 first, then do the rest from there. Why: the spatula goes in the quick additive once. If you finish one jar at a time, you keep wiping the spatula off and going back and forth between buckets, which is slower.
 - Droppers: use the right dropper for each pigment. Trevor picks them by color: the dropper that matches the pigment's color.
 - Crusty bits: pigment and ink that haven't been opened in a while can have dried flakes, especially around the rim. Those flakes can clog a screen, so be really careful not to let any fall into the ink.
 - Counting drops: as you add pigment, watch the scale to see how much one drop weighs. When you get close to the target, count the drops left so you don't go over.
-- **It's really important that you don't go over on pigment.**
-- You drop pigment in until you hit the exact number, and it's really easy to go over.
+- We time some jobs so we can tell customers when their order will be ready. You'll be slower at first and that's fine, it's not a race.
+- Inks with more pigments take longer. Each one is a new dropper and has to be brought up to its exact weight.
+- **It's really important that you don't go over on pigment.** You drop pigment in until you hit the exact number, and it's really easy to go over.
 - If you do go over: sometimes you can get the extra back out, sometimes you can't.
 - Last resort: work out a new formula and add more of everything else to bring it back to the color you want. It works, but it wastes a bunch of time, so avoid it.
 
@@ -147,5 +156,5 @@ We don't get multi-color jobs as often, but we do get them. There is a setup tha
 ### Later
 
 - Post exposing screens
-- Multi-color setup
+- Multi-color setup (no white underbase: the design colour closest to white, with the least pigment, is the base, if the others can't show through it)
 - Ink mixing day (Trevor teaches it, date to be picked)
