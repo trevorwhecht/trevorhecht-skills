@@ -100,6 +100,13 @@ Lining up screens with the transparent line print: the green boards are hard to 
 
 We don't get multi-color jobs as often, but we do get them. There is a setup that lines up a multi-color job quickly; full steps to come. One part of it: during multi-color setup, print from the ink station side, so there's less going back and forth to get everything situated.
 
+## Ink mixing (its own day, Trevor teaches it)
+
+- This gets its own day, not an early one. Trevor will pick the date and teach it himself.
+- Pigment: get it as accurate as you possibly can. Aim to be within plus or minus 0.005 of the target weight. That's about as far off as you should ever be.
+- Quick Additive is forgiving. Being a couple of grams off is okay. Try to stay within 2 grams of the goal.
+- Why it differs: a tiny bit of pigment changes the color, the additive doesn't.
+
 ## Teaching order
 
 ### Day one
@@ -111,3 +118,4 @@ We don't get multi-color jobs as often, but we do get them. There is a setup tha
 ### Later
 
 - Multi-color setup
+- Ink mixing day (Trevor teaches it, date to be picked)
