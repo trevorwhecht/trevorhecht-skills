@@ -42,7 +42,7 @@ Conventions used throughout:
 - **Print-flash-print (PFP)** = print a layer, flash, print again (same image). On a manual = same screen
   twice. On an auto = two screens on two heads, or a second revolution (see §2).
 - **Wet-on-wet** = printing colors one after another without flashing between them. Order: lightest to
-  darkest, smallest ink footprint first. A flashed underbase must be done before the wet-on-wet colors [6].
+  darkest, smallest ink footprint first. Never wet-on-wet with HSA (flash between colors); LSA is fine wet-on-wet. A flashed underbase must be done before the wet-on-wet colors [6].
 - **Off-contact** = gap between screen mesh and garment at rest. 1/16"–1/8" for tees; double for hoodies and
   fleece [7]. Higher off-contact = cleaner snap-off [6]. Practitioner: 1–3 cm reported on an auto (likely
   meant mm) [8] `(unverified units)`.
@@ -118,7 +118,7 @@ fits(job)            = required_heads(job) <= C            (single revolution)
 - 6/7 = 6 heads, 7 stations → 1 load/unload station, 0 spare heads.
 - A dark-garment job needs a flashed underbase → one head becomes the flash → 5 heads remain for screens.
 - Those 5 screens = underbase + 4 top colors (no cool-down), or UB + 3 colors + cool-down.
-- Only wet-on-wet (no flash, e.g. light garment or no underbase) uses all 6 heads as colors [1][6].
+- Only wet-on-wet (no flash, e.g. light garment or no underbase) uses all 6 heads as colors [1][6]. On the shop's water-based ink that means LSA only: never wet-on-wet with HSA, flash between colors.
 - Some top colors (yellow, gold) are thin and cover poorly over a single UB hit; shops re-flash or print
   them last [6] → costs another head.
 
@@ -653,7 +653,7 @@ Evaluate each press for a job; reject on hard constraints, then rank by estimate
 - **Thin thread** — 35–45 µm thread mesh; more open area.
 - **Underbase (UB)** — white (or grey) first layer on dark garments.
 - **Water-based (WB)** — ink that cures by evaporating water + crosslinking; needs forced air.
-- **Wet-on-wet** — printing colors without flashing between.
+- **Wet-on-wet** — printing colors without flashing between. Never with HSA (flash between colors); LSA is fine.
 - **ZFS** — zinc formaldehyde sulfoxylate, discharge agent.
 
 ### Manufacturers by category (non-exhaustive)
@@ -685,7 +685,7 @@ Evaluate each press for a job; reject on hard constraints, then rank by estimate
 
 ### Already answered by Trevor (onewitharts, 2026-10-24). Use these; do not re-ask.
 - Presses: an **M&R Kruzer 6C/4S** manual (6 colours / 4 stations) with **no built-in flash** (a manual job that needs one is flashed with a flash that takes no head; Trevor, 2026-11-18), and a
-  **Brown AP-67J** ("AP67jr") automatic, 6 heads / 7 pallets. The AP-67J's flash is built in. On the auto a flash takes a head: 6 colours only wet-on-wet, 5 with a flash.
+  **Brown AP-67J** ("AP67jr") automatic, 6 heads / 7 pallets. The AP-67J's flash is built in. On the auto a flash takes a head: 6 colours only wet-on-wet (LSA only, never HSA), 5 with a flash.
   The AP-67J prints at most **14 in** tall (stroke 10–15 in, print up to 14 in; Brown AP-67J cut sheet
   https://www.brownmfg.net/downloads/cut%20sheet/AP67J_cutsheet.pdf; OWA's press record holds maxPrintHeightIn 14).
   A print taller than that goes to the Kruzer, max print area **16 x 18 in** (OWA press record; Trevor 2026-12-09).
@@ -760,9 +760,20 @@ Ink mixing structure (Trevor, 2026-10-27):
 - **Plastisol** (built for Screen Print Direct Rapid Cure): no pigment mixing. Each colour is ready to print (pigment + base already in it);
   a mix is colours mixed with colours.
 
+### Compa 560 notes (Trevor, 2026-12-21; the final rule is the last point)
+- Grey flood print result (point 1): the Compa 560 grey was flood printed, flood, print. The measured figures were not in the job text, so the result numbers are unmeasured; re-ask Trevor. Ink mix: "Order 560" has an estimate, its figure is also unmeasured here.
+- Grey base: 6218 C HSA grey is the base, no white UB (the grey is the underbase). Magna wet on wet idea, beside it: an idea only, not a rule, and the HSA rule below limits it.
+- Wet on wet lesson: wet on wet is limited to LSA (rule below). Mixed fronts note: the Compa 560 fronts mix inks; job 359's detail was not available when this was saved, so the specifics are not recorded; re-ask Trevor.
+- Gold loses some opacity when the next screen hits it wet on wet (observation, gold is discharge). Gold last is untried.
+- Backs plan: the backs plan is open; the wording of job 359's plan was not available, so no detail is saved; re-ask Trevor. Colors on the backs get a flash between them (rule below).
+- Vintage black needs less ink than true black.
+- One flash between colors, not wet on wet; the backs stay open.
+- Size order stacking: noted in onboarding.md "Multi-color setup" (detail not yet recorded). The Compa 560 backs are not HSA wet on wet.
+- Final rule (6), wins over the points above: never print wet on wet with HSA, flash between colors, LSA is fine wet on wet.
+
 Press setup and separations (Trevor, 2026-10-25):
 - **Wet on wet**: on the auto, colours print wet on wet from the **smallest area first** up to the largest
-  (tiny black detail first, but see the black order in the ink facts below, 2026-11-23). Any ink can do it; thin ink (LSA) is easiest. Add **at least one choke** so wet
+  (tiny black detail first, but see the black order in the ink facts below, 2026-11-23). Never wet on wet with HSA: flash between colors. LSA is fine wet on wet (thin ink is easiest). Add **at least one choke** so wet
   colours never meet, and ideally the other colours don't touch.
 - **Inner-only offset** for LSA black: about 0.006–0.01 in (by line thinness), offset inward only, then
   pathfinder; never outward. A choke is a negative offset.
