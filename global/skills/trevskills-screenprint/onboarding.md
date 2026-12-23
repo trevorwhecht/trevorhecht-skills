@@ -60,13 +60,15 @@ Fixing placement mid run: if a print looks off and the screen is already set, do
 
 ## Keep ink off the shirts
 
-Keep the ink jars clean. When putting ink back, keep it all inside the jar, because ink on the rim gets everywhere once the lid goes on. Wipe the rims with a rag (sometimes spinning the jar as you wipe), especially the white jar, which gets the messiest since we use it most. The less ink on the jars, the less ends up on your hands and on the shirts.
+Keep the ink jars clean. When putting ink back, keep it all inside the jar, because ink on the rim gets everywhere once the lid goes on. Wipe the rims with a rag (sometimes spinning the jar as you wipe), especially the white jar, which gets the messiest since we use it most. The less ink on the jars, the less ends up on your hands and on the shirts. Before you fold, leaving the ink station or the dark room, check your hands and clothes for ink and wash up before you touch printed shirts.
 
 Ink left on the rims also dries crusty, and those crusty bits can get into the ink and clog your screen, which causes really not fun problems.
 
 ## Ink management
 
 Keep ink where it belongs. Ink on the squeegee handle gets on your hands, then on the shirts, and it slows you down. Ink in the wrong spots on the screen ends up where it shouldn't. It starts with a screen that's spaced out well. (See Keep ink off the shirts for jars and hands.)
+
+Put the perfect amount of ink on the screen, not too much: "the ink itself will start to get dry, and then like I'll put it back in the jar, and it's like not as good as it used to be."
 
 ## Floods and passes
 
@@ -80,9 +82,16 @@ Keep ink where it belongs. Ink on the squeegee handle gets on your hands, then o
 
 A lower mesh lays down more ink, so it can take one print where a higher mesh needs two. For a one color LSA print, use a 125 when there is one; on a 160, plan on two prints and more time. Example, Compa 560: a 160 needed flood print, flood print. A 125 could have done it in one, which saves time, but there weren't enough 125s.
 
+Look at the art as well as the garment. Thick, bold lettering in a light ink on a dark garment is big solid area to cover, so it's a reason to go lower, such as 86 instead of 125 (not tested yet).
+
 ## Picking a squeegee
 
 Pick a squeegee that's just slightly wider than the print, not the exact width. With the exact width it's hard to get all of the print.
+
+- With water based ink, "Harder Duro is easier": a harder squeegee doesn't grab or stop, so you can go slower. The softer 70 durometer gets stuck really easily. Big open areas in a design probably make it easier to get hung up, so the right squeegee depends on the print.
+- On hoodies Trevor would probably choose the 70 anyway, "just because it combats that cotton buildup issue": it bends over the lint on the boards. Use a lighter hit with it than with a harder squeegee.
+- The usual squeegee is a 70/90/70 (70 on the outsides, 90 inside), and it can be too stiff to ride over lint. Pocket prints build lint on one side of the boards, so before a full front after them, clean the lint or change the pallet tape, or use the plain 70.
+- If you have to print harder on a hoodie, don't do it on the first hit. Do hit, flood, hit, and go a little harder only on the second hit, and only if the first didn't clear the screen all the way.
 
 ## Start of a run
 
@@ -97,6 +106,8 @@ Tape off the parts of the screen you aren't printing before the first shirt. It'
 When an order has a front pocket print and a back print, start with the front pocket. The small front screen is easier to clean, so it's quick to clean it and switch to the back. The back screen is harder to clean up and takes longer to dry after, so doing it first slows the switch. "I kind of want to always start on the front pocket prints instead of the backs."
 
 One color is quick to line up.
+
+Going from shirts to hoodies can mean swapping the gel boards for the other boards, so allow a little more setup time: "It doesn't take a whole lot more time, but a little bit more."
 
 Stack the shirts in size order before you print. Either direction works, small to big or big to small (hoodie-only runs with big sizes still print the biggest first). Every time you reach a new size, check the tag: each size loads at a different spot on the board (the collar note above), so if you mix up a large and an XL, the print lands a little off. To mark a size when it's done, put the flag down the dryer behind its last shirt. When the flag comes out the other end, that size (say the larges or XLs) is all done and you can fold it.
 
@@ -199,9 +210,28 @@ Some shirts give off fumes when you flash them, likely from how they're dyed. Th
 
 Hoodie boards: we rarely change the pallet tape. Let it ride, but not forever. Old tape gets so linty that matting the glue down with the card just picks the glue back up with the lint, and hoodies start lifting even with fresh ink. When that happens, change the pallet tape. Until you can, lift the screen slowly after each print instead of popping it up fast.
 
+- Check the hoodie boards for lint every few hoodies.
+- Before a run of thin or cheaper crewnecks, swap out the pallet tape during setup so the boards are free of lint, instead of patching mid run. Gildans don't print well with a lot of lint on the boards.
+- Off-white or white not covering in one spot, right off the press, even after print, flash, print, flash, print? Check the board first: lint can leave a crater, and the ink doesn't press in over a low spot. If you're already printing: scrape off the lint, level the dip with short strips of masking tape, lay one bigger strip over it, then a little spray tack. It's a patch: swap the hoodie board when there's time. (Black that only comes through after the dryer is dye bleeding, a different problem.)
+- Lane Seven hoodies need extra tack on the boards, or they lift off.
+
 ## Light ink (water-based HSA, print-flash-print)
 
 Flash position: the flash gets moved around, so always make absolutely sure it sits right over the print, perfectly lined up. On a print-flash-print (like white ink), a weird area that keeps showing up in the same spot usually means the flash isn't covering that part of the shirt, for example it's too far to the left.
+
+Flash time depends on how thick the garment is. A thick hoodie (or anything with a higher GSM) sits closer to the flash or dries faster, so it needs less time. A thin one needs more. Check the flash time whenever the thickness changes, and touch the ink after the first flash. Thin ones also burn easily, so go up a second at a time.
+
+The garment matters for opacity too: ink lays down a lot nicer on some fabrics than others. The black Gildan crewnecks are not good or fun to print light ink on. Dark ink on a light one is fine.
+
+### What fixed one hard job: the Necessity crews
+
+Off-white Magna on black Gildan crewnecks, 125 mesh, black showing through. "Not in every situation, just this one": try it if this same problem shows up, never as the default.
+
+1. The squeegee mattered most: the plain 70 durometer "started making these prints way better".
+2. Longer flash: 9 seconds left the ink not fully dry (the flash was still set from thicker hoodies).
+3. Pressure mattered more than angle: lighter with the 70.
+
+What got it nice and opaque: 3 rounds of hit, flood, hit, with a flash between rounds (2 flashes). An 86 mesh probably wouldn't need 3 rounds (not tested).
 
 ## Off contact
 
