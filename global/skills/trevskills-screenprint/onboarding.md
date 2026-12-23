@@ -14,9 +14,17 @@ Go over this first and drill it in. A burned shirt costs us money, and a shirt l
 - After pulling shirts out, put the bin back in exactly the right spot at the end of the dryer. It often ends up slightly off.
 - Hoodie-only runs with big sizes (like 3XL): print the biggest sizes first, not last. They're the most likely to back up the dryer, so get them through early and keep an eye on the bin.
 
+## Dryer settings
+
+- On a warmer day, check the dryer's reading, because the same setting runs hotter, and turn the setting down a little. Example, 2026-12-22: with the dryer set at 760 it read 388, so the setting was brought down to 750.
+
 ## Washing out screens
 
 A pressure washer is fine and faster. Keep the gun back, almost outside the sink. Closer than about 1 foot blows out the design, and the screen must be remade.
+
+## Choosing the ink
+
+**Choosing the right ink can make your life a million times easier or a million times harder. Ink selection is a really, really important step.**
 
 ## Permaset clogging
 
@@ -39,7 +47,14 @@ Use it when walking away, so the ink does not dry. Do not spray it to save ink a
 
 ## Lining up the print height
 
-Round designs sit higher. A circle can be placed a little higher than a square logo, because less of the design fills the top of the print area. Example: an octopus design looked low at 3.5 inches and perfect at 3 inches.
+Round designs sit higher. A circle can be placed a little higher than a square logo, because less of the design fills the top of the print area. Example: an octopus design looked low at 3.5 inches and perfect at 3 inches. An arched top on a tee back sits up a little more: put it 3 in down, not 3.5 in.
+
+The placement guide's numbers are for an XL: each size down is 0.25 in less (L = guide minus 0.25), each size up is 0.25 in more. Until the fix is live, films and the order page still say "down L": read those as XL numbers.
+
+Where the art sits on our films is made for a press with side clamps, like the Kruzer in the shop.
+
+- Side clamps: the screen slides out much further, so the art's height on the film is forgiving. It can't slide far left and right.
+- Base clamp (like the Riley the shop used to have): it slides left and right a lot more easily, but not far in and out, so the art's height on the film has to be placed more carefully.
 
 Fixing placement mid run: if a print looks off and the screen is already set, don't re-register the screen. Move the laser (for example half an inch) and line the shirts up to the new laser spot. Be careful with any shirt already loaded at the old height: fix that one too.
 
@@ -53,6 +68,22 @@ Ink left on the rims also dries crusty, and those crusty bits can get into the i
 
 Keep ink where it belongs. Ink on the squeegee handle gets on your hands, then on the shirts, and it slows you down. Ink in the wrong spots on the screen ends up where it shouldn't. It starts with a screen that's spaced out well. (See Keep ink off the shirts for jars and hands.)
 
+## Floods and passes
+
+- Single flood: flood once, then two passes. The second pass makes sure no little bit of ink is left in the screen; sometimes one pass doesn't get it all out.
+- Flood print, flood print: flood, one pass, flood again, then two passes on the final one.
+- One flood and hit can leave some cotton showing through the ink; flood print, flood print mats it down.
+- Firm pressure (just more than average) has been coming out better.
+- In run notes, write the passes as well as the floods, since each one adds time.
+
+## Mesh
+
+A lower mesh lays down more ink, so it can take one print where a higher mesh needs two. For a one color LSA print, use a 125 when there is one; on a 160, plan on two prints and more time. Example, Compa 560: a 160 needed flood print, flood print. A 125 could have done it in one, which saves time, but there weren't enough 125s.
+
+## Picking a squeegee
+
+Pick a squeegee that's just slightly wider than the print, not the exact width. With the exact width it's hard to get all of the print.
+
 ## Start of a run
 
 Count the shirts in before you put any ink on the screen. If you ink the screen first and then stop to count, the ink can start drying in the screen while you count.
@@ -61,9 +92,27 @@ Counting first also keeps your hands clean. If you already inked the screen, loo
 
 Use the collar to load each size at the right spot, on all boards. The collar is thick, so which edge you line up matters. Small: the top of the collar sits at the end of the board. Large and XL: the bottom of the collar sits at the end of the board. Trevor will show you what this looks like in person.
 
-Tape off the parts of the screen you aren't printing before the first shirt. It's easy to forget, and it ruins the shirt (see Ways to ruin a shirt).
+Tape off the parts of the screen you aren't printing before the first shirt. It's easy to forget, and it ruins the shirt (see Ways to ruin a shirt). When the screen only has a front pocket print on it, don't tape across the entire width: tape just slightly wider than the print, so you don't waste tape. But never worry about using too much: "I'd rather use tape than ruined shirt." If you're not sure, use more.
+
+When an order has a front pocket print and a back print, start with the front pocket. The small front screen is easier to clean, so it's quick to clean it and switch to the back. The back screen is harder to clean up and takes longer to dry after, so doing it first slows the switch. "I kind of want to always start on the front pocket prints instead of the backs."
+
+One color is quick to line up.
+
+Stack the shirts in size order before you print. Either direction works, small to big or big to small (hoodie-only runs with big sizes still print the biggest first). Every time you reach a new size, check the tag: each size loads at a different spot on the board (the collar note above), so if you mix up a large and an XL, the print lands a little off. To mark a size when it's done, put the flag down the dryer behind its last shirt. When the flag comes out the other end, that size (say the larges or XLs) is all done and you can fold it.
 
 Pull the shirt table right up to your hip before you start, so you aren't walking back and forth to grab each shirt. It doesn't feel like it saves time, but it definitely does.
+
+## Stopper screen (for going really fast)
+
+A trick for going "crazy fast", not needed on a normal run: keep a second screen on the press right next to the main one, on the immediate left or right. The main screen has to spin out of the way to load each shirt; the second screen rests against your shoulder as a stopper, so the main screen never gets too far away and is close when the shirt is ready to print.
+
+## What to write down for every run
+
+- Floods and hits for each screen, and the passes.
+- Mesh, pressure, flashes, and how many boards are in use.
+- The times. One full timer runs from the start of setup until the screen is clean, split into setup, printing and cleanup. "Printing is done" ends the printing part only. The full time is the number that counts: never the printing part alone. If only the whole job was timed, save just the full time.
+- Anything that made it come out better.
+- How hard the job was, so we can pick which jobs an employee is ready for.
 
 ## End of a run
 
@@ -117,6 +166,10 @@ Clean every squeegee at the end of the job. They're a pain to clean later once t
 - Emulsion coming off a discharge screen that was not post exposed, which gets into the ink (see Post exposing screens).
 - Raw pigment left on the sides of an ink jar (see Ink mixing).
 
+## A misprint or a factory defect
+
+If a shirt has a mistake, like a misprint or a factory defect (a hole, for example), put a piece of blue masking tape on it to flag it before it goes down the dryer. Skip that and you waste time hunting for it in the pile later. Then set it aside so we can let the customer know. For a factory defect, take a photo and let the supplier know every time too.
+
 ## Fixing a ruined shirt
 
 Sometimes you can fix it, sometimes you can't.
@@ -127,13 +180,20 @@ Sometimes you can fix it, sometimes you can't.
 - The shirt lifts mid print: make a call. Leave the print a little light, or hit it again and risk a double print. Light is passable sometimes. A double print looks blurry and is pretty bad. If you're not sure it will land in the exact same spot, leave it light.
 - Spot cleaner gun: sprays ink out of a spot where it shouldn't be, which can be very useful. Use it on straight cotton shirts that aren't garment dyed. Never use it on garment-dyed shirts (it sprays the dye out of the shirt too), and be careful on polyester, where it can ruin the fibers.
 
+## What can go wrong, by job
+
+A list of what can go wrong on one kind of job versus another. Add to it as things come up.
+
+- LSA: the ink is way more likely to slip through the cracks, like under the tape. Taping the screen well is honestly the most important thing to check.
+- Darker ink on a light shirt: it's way harder to get the ink out if it lands in the wrong spot.
+
 ## Fumes and your lungs
 
 Some shirts give off fumes when you flash them, likely from how they're dyed. The vintage black Cotton Collective tees do it. Our shop doesn't have good ventilation, so:
 
-- Wear a respirator with gas and vapor cartridges when you flash them. A dust mask or N95 only stops particles, not gases.
+- Wear a respirator with the olive formaldehyde cartridges when you flash them. A dust mask or N95 only stops particles, not gases.
 - Open the doors and run a fan that pushes air out.
-- Keep an air monitor by the flash. If the numbers jump, or your eyes, nose or throat burn, stop flashing and get fresh air.
+- If your eyes, nose or throat burn, stop flashing and get fresh air.
 
 ## Hoodie boards
 
@@ -147,14 +207,26 @@ Flash position: the flash gets moved around, so always make absolutely sure it s
 
 Lining up screens with the transparent line print: the green boards are hard to see through the screen, so use the transparent line print, which shows the center line and the line 4 inches off to the side. It makes lining up much easier, and it lets you check off contact without pressing the screen onto the board. Pressing a screen onto a very sticky gel board can ruin the gel; the first board we ever had was ruined just by checking off contact. That's also why we don't keep the boards super sticky, even when they're brand new. Some shirts stick to the board a lot less than others, so adjust how sticky your boards are for the shirt. The normal rule (not super sticky) stays.
 
+## When to flash, when to spin
+
+Every flash means spinning the board to the flash and back, and the more spins, the more time each shirt takes. Before a run, work out how many flashes it really needs. No flash and one color means no spinning, just one board. Another plus of one board: it's a lot easier to mark when you switch sizes.
+
+- One color LSA: no flash. One board.
+- LSA, several colors that don't touch: wet on wet, no flash. It's faster and more forgiving: a sticky screen matters less (only with LSA), and since the colors don't touch there's more wiggle room, so it isn't the end of the world if the shirt moves a little.
+- Any wet inks that touch or overlap: flash the under layer first.
+- HSA, several colors: always flash between colors, never wet on wet. It's sticky, pulls off too much opacity and lifts a shirt that isn't stuck down well. The one exception: the customer wants a washed out look, asked and agreed before the job is on press. (Compa 560 gets one flash between colors.)
+- White HSA on a dark shirt: print, flash, print. One flash.
+- White under another color on a dark shirt, manual press: print, flash, print, flash, then the color. Two flashes.
+- Discharge: never flash it. It gives off ammonia when heated and the flash has no exhaust.
+- Don't skip a needed flash to save time.
+
 ## Multi-color setup (later lesson)
 
 We don't get multi-color jobs as often, but we do get them. There is a setup that lines up a multi-color job quickly; full steps to come. One part of it: during multi-color setup, print from the ink station side, so there's less going back and forth to get everything situated.
 
 - Almost always line up your screens on a real shirt. That's how you get it extremely accurate. If the colors don't touch, like a wet on wet job, you can get away with lining up on a sheet of pellon.
 - Which ink goes first varies. Compa: print the white, then line the grey up on top of it.
-- Wet on wet lesson: never print wet on wet with HSA; flash between colors. LSA is fine wet on wet. A sticky screen matters less only with LSA: HSA is always sticky, even wet on wet, and lifts a shirt that isn't stuck down well. Compa 560 gets one flash between colors, not wet on wet.
-- Size order stacking: stack shirts in size order before you print. Either direction works, small to big or big to small.
+- Flashing and wet on wet: see When to flash, when to spin.
 - Tape can build up ink along its edge during a run. If it does, swap the tape.
 - Several water based colours: move quickly or the ink dries in the screens.
 - Don't ink and line up one colour at a time. By the sixth, the earlier screens are drying and all have issues.
@@ -177,14 +249,15 @@ The steps, in the order we do them:
 3. **Shake the pigment** before you drop it in.
 4. **Tare the scale** (set it to zero with the jar on it) before putting the ink in.
 5. **Add some Quick Additive first.** Never put pigment in first. It sticks to the bottom of the jar and is hard to mix in. Quick Additive is forgiving: being a couple of grams off is okay. Try to stay within 2 grams of the goal. Why it differs from pigment: a tiny bit of pigment changes the color, the additive doesn't. Once the additive is in, shake the bucket so it covers the whole bottom. If pigment touches bare plastic it sticks as pigment bombs.
-6. **Add the pigments on the smaller scale**, because it's more accurate. Turn off the fan and the dehumidifier first: moving air changes the reading. Get each one as accurate as you possibly can, and don't go over. Aim to be within plus or minus 0.02 g of the target weight. That's about as far off as you should ever be. Why: the small scale isn't exact. Its reading drifts up and down on its own (seen going between 1.400 and 1.414 with nothing added). The small scale never fully settles, the reading keeps going up and down a little. Don't wait on it or chase it: within 0.02 g is good.
+6. **Add the pigments on the smaller scale**, because it's more accurate. Turn off the fan and the dehumidifier first: moving air changes the reading. Get each one as accurate as you possibly can, and don't go over. Aim to be within plus or minus 0.02 g of the target weight. That's about as far off as you should ever be. Why: the small scale isn't exact. Its reading drifts up and down on its own (seen going between 1.400 and 1.414 with nothing added). The small scale never fully settles, the reading keeps going up and down a little. Don't wait on it or chase it: within 0.02 g is good. Watch the zeros: 0.14 is ten times 0.014. A full big jar won't fit on the small scale, so weigh the pigment into a small cup of the same ink and dump it all in.
 7. **Switch to the bigger scale and add the base**, which is either white or clear. The small scale we use for pigment tops out at 1,000 grams, jar included. Tare again on the new scale.
-8. **Drill it.** Final step for Magna: use the drill to stir it all up. Mix ink in the sink. Ink can fly: never pull the drill out of the ink while it's spinning or you'll get sprayed. Stop it first, then lift it out. Magna takes a little longer to mix than LSA with the clear base.
-9. **Finish by wiping all the pigment off the sides of the jar.** Double check that it's all mixed in and there's no leftover white or pigment, even up around the rim, and wipe the rim down too. A little white left in the grey can show up as a white spot in the print. If you don't, when you scoop the ink out later you'll get little splotches of raw pigment that aren't the ink color, and that can cause a misprint and ruin a shirt.
-10. **Rinse the drill's mixing spinner.** Take the spinner off the drill and the extender before washing it, and keep the drill itself dry so it doesn't rust.
+8. **Drill it.** Final step for Magna: use the drill to stir it all up. Mix ink in the sink. Ink can fly: never pull the drill out of the ink while it's spinning or you'll get sprayed. Stop it first, then lift it out. Magna takes a little longer to mix than LSA with the clear base. The ink is done when hard stirring pulls up no more pigment streaks.
+9. **Finish by wiping all the pigment off the sides of the jar.** Double check that it's all mixed in and there's no leftover white or pigment, even up around the rim, and wipe the rim down too. A little white left in the grey can show up as a white spot in the print. If you don't, when you scoop the ink out later you'll get little splotches of raw pigment that aren't the ink color, and that can cause a misprint and ruin a shirt. Use the blue rubber spatulas for water-based ink, they're perfect for getting pigment off the sides of the jar. Use the black plastic ones for plastisol, it's too thick for the rubber ones.
+10. **Rinse the ink mixing bit, which goes on the drill like a drill bit.** Take the bit off the drill and the extender before washing it, and keep the drill itself dry so it doesn't rust.
 
 Tips:
 
+- Any LSA mix with matte white gets RV additive, 3% of the batch. Why: left as is, the ink would get so thick, dry on the screen way quicker and not have a soft hand feel. That's why a mix with a 100% white base doesn't even count as LSA (the white makes it thick), and it isn't our HSA either.
 - Mixing several inks at once: do the same step on every jar before moving on. With 4 jars, put the quick additive in all 4 first, then do the rest from there. Why: the spatula goes in the quick additive once. If you finish one jar at a time, you keep wiping the spatula off and going back and forth between buckets, which is slower.
 - Droppers: use the right dropper for each pigment. Trevor picks them by color: the dropper that matches the pigment's color. Wipe each dropper with a paper towel after dropping pigment, or it can clog.
 - Be absolutely certain which bucket you pull from. Quick Additive and clear look almost the same once open. Mixing them up has ruined a lot, and Quick Additive is expensive.
@@ -203,13 +276,20 @@ Tips:
 
 - Number one: anything that can burn a shirt (first, and drill it in)
 - Ways to ruin a shirt and how to fix one
+- Choosing the ink
 - Ink management (keep ink where it belongs)
+- Floods and passes, mesh, picking a squeegee
+- A misprint or a factory defect (blue tape)
+- What to write down for every run
 - Start of a run: count shirts in first, collar loading, taping off, shirt table at your hip
 - End of a run, ink off the screen, cleaning the screen and turning off the dryer
-- Fumes and your lungs (respirator, fan, air monitor when flashing)
+- Fumes and your lungs (respirator and fan when flashing)
 
 ### Later
 
 - Post exposing screens
+- When to flash, when to spin
+- What can go wrong, by job
+- Stopper screen
 - Multi-color setup (no white underbase: the design colour closest to white, with the least pigment, is the base, if the others can't show through it)
 - Ink mixing day (Trevor teaches it, date to be picked)
