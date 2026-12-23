@@ -23,6 +23,13 @@ class PageReferenceTest(unittest.TestCase):
             "left rail", "pushes to its own screen", "control labels", "its own URL", "1 to fix",
             "saved tick", "Advanced", "guided setup", "2026-12-22"])
 
+    def test_pricing(self):
+        self.check("pricing.md", "## Plan Pricing Pages", [
+            "3 plans side by side at most", "biggest text on each card", "who the plan is for",
+            "outline or position", "Most popular", "yearly toggle", "said once", "only what it adds",
+            "card fees", "sticky header", "one row per feature", "`<details>`", "One primary button per card",
+            "suggested plan first", "tables.md", "2026-12-22"])
+
 
 if __name__ == "__main__":
     unittest.main()
