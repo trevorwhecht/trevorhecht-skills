@@ -89,7 +89,7 @@ Look at the art as well as the garment. Thick, bold lettering in a light ink on 
 Pick a squeegee that's just slightly wider than the print, not the exact width. With the exact width it's hard to get all of the print.
 
 - With water based ink, "Harder Duro is easier": a harder squeegee doesn't grab or stop, so you can go slower. The softer 70 durometer gets stuck really easily. Big open areas in a design probably make it easier to get hung up, so the right squeegee depends on the print.
-- On hoodies he'd probably choose the 70 anyway, "just because it combats that cotton buildup issue": it bends over the lint on the boards. Use a lighter hit with it than with a harder squeegee.
+- On hoodies Trevor would probably choose the 70 anyway, "just because it combats that cotton buildup issue": it bends over the lint on the boards. Use a lighter hit with it than with a harder squeegee.
 - The usual squeegee is a 70/90/70 (70 on the outsides, 90 inside), and it can be too stiff to ride over lint. Pocket prints build lint on one side of the boards, so before a full front after them, clean the lint or change the pallet tape, or use the plain 70.
 - If you have to print harder on a hoodie, don't do it on the first hit. Do hit, flood, hit, and go a little harder only on the second hit, and only if the first didn't clear the screen all the way.
 
