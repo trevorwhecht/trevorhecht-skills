@@ -35,6 +35,8 @@ If the script lacks any of these, add them first (small edits only), and re-run 
 
 ## Step 2 — Dev run
 
+When the dev copy of a row is older than prod, never ask to skip the dev run: on dev only, snapshot the row with the same id, set it to the before values the task names, and rehearse on it with the same command and args. An after value that differs from the one the task names fails this step. When dev has no row with that id, create one on dev with those values and made-up personal data, and leave it there.
+
 Against dev only, in this order. Show the output of each:
 
 1. **Before counts** (read-only): total rows in the table(s) and rows matching the fix.
