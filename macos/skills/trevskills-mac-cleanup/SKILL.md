@@ -48,7 +48,7 @@ The report persists free-space + timestamp to `~/.mac-cleanup/last-run`, so each
 
 `auto.py check` (LaunchAgent `com.trevskills.mac-cleanup-auto`, every 30 min, installed with `auto.py install`) starts this skill as `/trevskills-mac-cleanup auto <disk|ram|swap>` with the readings and `baseline_kb` in the prompt. Nobody is there: pick what to clear and apply it, with no approval step (the dry-run-first and approval gates above are for a person at the keyboard). Run only the skill script's `scan`, `clean`, `assets`, `transcripts`, `worktrees`, `processes` and `report`, `kill`, `osascript` and files under `~/.mac-cleanup/auto/`.
 
-- **disk** trigger may run `clean --apply`, `assets trash --apply`, `transcripts --apply` (the digest floor stays) and `worktrees --apply`.
+- **disk** trigger is run by `auto.py` itself with no Claude (it works when the Claude account is at its limit, and cool down does not block it): it runs, each step on its own so one failing never stops the next, `clean --apply`, `clean build-caches --apply`, `assets trash --apply`, `transcripts --apply` (the digest floor stays) and `worktrees --apply`, then the report and notification below. While free disk is under the scrum launch floor it may repeat after 1 h, otherwise after 6 h.
 - **ram** or **swap** trigger may run `processes reset --apply`, and may `kill` a swap holder only when `processes` marks it `ORPHAN` and `STOP FIRST` and it is not live work and not `USED BY`.
 - **Never**: `clean system-caches`, app or app data removal, iCloud offload, tabs, Messages, emptying Trash, any `rm` outside the safe cache set.
 

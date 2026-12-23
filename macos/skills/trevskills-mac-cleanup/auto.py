@@ -7,8 +7,11 @@ import importlib.util, os, plistlib, re, shutil, subprocess, sys, time
 LABEL = "com.trevskills.mac-cleanup-auto"
 VOLUME = "/System/Volumes/Data"
 MIN_GAP_S = 6 * 3600
+DISK_HELD_GAP_S = 3600  # disk run repeat gap while scrum launches are held
 DISK_MARGIN_GB = 5
 SKILL = "~/.claude/skills/trevskills-mac-cleanup"
+DISK_STEPS = (["clean", "--apply"], ["clean", "build-caches", "--apply"], ["assets", "trash", "--apply"],
+              ["transcripts", "--apply"], ["worktrees", "--apply"])
 SUBCOMMANDS = ("scan", "clean", "assets", "transcripts", "worktrees", "processes", "report")  # never tabs or audit
 
 
@@ -48,12 +51,17 @@ def readings(board):
     return {"disk": board.free_disk_gb(VOLUME), "swap": board.swap_used_pct(), "ram": board.free_ram_pct()}
 
 
-def decide(r, board, last_run, now):
-    """None, or the first trigger that holds in the order disk, ram, swap. An unknown (None) reading never triggers."""
-    if last_run is not None and now - last_run < MIN_GAP_S:
-        return None
+def decide(r, board, last_run, now, cooling=False):
+    """None, or the first trigger that holds in the order disk, ram, swap. An unknown (None) reading never triggers.
+    Disk may repeat after 1 h while launches are held (under MIN_FREE_DISK_GB), else after 6 h; a disk run starts no
+    Claude session, so cool down does not block it. ram and swap wait 6 h and cool down."""
+    since = None if last_run is None else now - last_run
     if r["disk"] is not None and r["disk"] < board.MIN_FREE_DISK_GB + DISK_MARGIN_GB:
-        return "disk"
+        gap = DISK_HELD_GAP_S if r["disk"] < board.MIN_FREE_DISK_GB else MIN_GAP_S
+        if since is None or since >= gap:
+            return "disk"
+    if cooling or (since is not None and since < MIN_GAP_S):
+        return None
     if r["ram"] is not None and r["ram"] < board.MIN_FREE_RAM_PCT:
         return "ram"
     if r["swap"] is not None and r["swap"] > board.MAX_SWAP_PCT:
@@ -144,6 +152,47 @@ def run_claude(trigger, r, claude, d):
                             start_new_session=True)
 
 
+def run_disk(r, board, d):
+    """Run the skill script's disk steps one by one (a failing step never stops the next), save the report, notify.
+    No Claude: it works when the Claude account is at its limit."""
+    script = os.environ.get("MAC_CLEANUP_AUTO_SCRIPT") or os.path.join(home(), SKILL[2:], "trevskills-mac-cleanup.sh")
+    env = {k: v for k, v in os.environ.items() if k != "MAC_CLEANUP_AUTO_REEXEC"}
+    env["PATH"] = search_path()
+    baseline = int(r["disk"] * 1e9 / 1024)
+    log = open(os.path.join(d, "run.log"), "a")
+
+    def step(args, out):
+        log.write(f"\n== {' '.join(args)} ==\n")
+        log.flush()
+        try:
+            subprocess.run([script, *args], env=env, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
+        except OSError as e:
+            log.write(f"could not run: {e}\n")
+
+    for args in DISK_STEPS:
+        step(args, log)
+    path = os.path.join(d, time.strftime("%Y-%m-%d") + ".md")
+    with open(path, "w") as out:
+        step(["report", str(baseline)], out)
+    after = None
+    try:
+        after = board.free_disk_gb(VOLUME)
+    except Exception:
+        pass
+    after = r["disk"] if after is None else after
+    freed = max(0.0, after - r["disk"])
+    flag = " Under 10 GB free: scrum launches wait." if after < board.MIN_FREE_DISK_GB else ""
+    msg = f"Freed {freed:.1f} GB, {after:.1f} GB free.{flag}"
+    note = os.environ.get("MAC_CLEANUP_AUTO_OSASCRIPT") or "osascript"
+    try:
+        subprocess.run([note, "-e", f'display notification "{msg}" with title "Mac cleanup"'], env=env,
+                       stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
+    except OSError as e:
+        log.write(f"could not notify: {e}\n")
+    log.close()
+    return msg
+
+
 def check(dry):
     board = None
     try:
@@ -157,19 +206,13 @@ def check(dry):
         print(f"mac-cleanup auto: board.py not usable ({type(e).__name__}: {e}); nothing run")
         return 0
     line = f"disk={fmt(r['disk'])} GB swap={fmt(r['swap'])}% ram={fmt(r['ram'])}%"
-    if cooling:
-        print(f"mac-cleanup auto: cooling down; nothing run ({line})")
-        return 0
     d = state_dir()
     stamp = os.path.join(d, "last-run")
     if dry:
-        trig = decide(r, board, read_stamp(stamp), time.time())
+        trig = decide(r, board, read_stamp(stamp), time.time(), cooling)
         print(f"mac-cleanup auto: {'would run: ' + trig if trig else 'no run'} ({line})")
         return 0
     claude = os.environ.get("MAC_CLEANUP_AUTO_CLAUDE") or shutil.which("claude", path=search_path())
-    if not claude or not os.access(claude, os.X_OK):
-        print("mac-cleanup auto: claude binary not found; nothing run")
-        return 0
     os.makedirs(d, exist_ok=True)
     lock = os.path.join(d, "lock")
     if not take_lock(lock):
@@ -179,12 +222,19 @@ def check(dry):
     try:
         prev = read_stamp(stamp)
         now = time.time()
-        trig = decide(r, board, prev, now)
+        trig = decide(r, board, prev, now, cooling)
         if not trig:
-            print(f"mac-cleanup auto: no run ({line})")
+            print(f"mac-cleanup auto: {'cooling down; nothing run' if cooling else 'no run'} ({line})")
+            return 0
+        if trig != "disk" and (not claude or not os.access(claude, os.X_OK)):
+            print("mac-cleanup auto: claude binary not found; nothing run")
             return 0
         with open(stamp, "w") as f:
             f.write(str(int(now)))
+        if trig == "disk":
+            msg = run_disk(r, board, d)
+            print(f"mac-cleanup auto: ran the disk cleanup ({msg}) ({line})")
+            return 0
         try:
             child = run_claude(trig, r, claude, d)
         except OSError as e:
