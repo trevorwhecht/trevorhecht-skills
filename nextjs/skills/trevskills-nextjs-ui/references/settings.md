@@ -29,4 +29,4 @@ For a settings area that has grown past about 12 groups (billmeez reached 39 gro
 
 No captions under the controls (UB-22), and no control nobody asked for (UB-24).
 
-Source: Billmeez UI options canvas, 2026-12-22 (Trevor: "if you find ways to update our ui skill go for it").
+Source: Billmeez UI options canvas, 2026-12-22.

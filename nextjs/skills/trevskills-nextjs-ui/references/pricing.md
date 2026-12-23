@@ -25,4 +25,4 @@ For the page that sells an app's plans.
 - Cards stack, the suggested plan first.
 - The comparison table scrolls sideways in its own box (tables.md).
 
-Source: Billmeez UI options canvas, 2026-12-22 (Trevor: "if you find ways to update our ui skill go for it").
+Source: Billmeez UI options canvas, 2026-12-22.
