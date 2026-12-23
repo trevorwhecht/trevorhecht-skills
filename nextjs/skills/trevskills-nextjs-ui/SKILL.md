@@ -9,7 +9,9 @@ description: Use when building any frontend UI component, page, or feature in a 
 
 Kit-first, modal-first, mobile-first UI for Next.js + Tailwind apps. The apps use either HeroUI or shadcn/ui (check `package.json` for `@heroui/react`, or `components.json` for shadcn) and either Tailwind 3 or 4; where a rule differs by kit or version, the rule names both. Use the kit's primitives before building custom.
 
-`ui-behaviour.md` (the UB rules) decides whether a screen works and wins over anything here. Where this skill only repeats a UB rule it points at the UB id instead.
+`ui-behaviour.md` (the UB rules) decides whether a screen works and wins over anything here.
+
+With no DOM library (Jest `testEnvironment: 'node'`), test page wiring by mocking the child components, rendering the page with `renderToStaticMarkup` and asserting on the props each mock received, never on the page's source text.
 
 Load only the reference file the change touches (see Index).
 
