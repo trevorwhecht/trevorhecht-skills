@@ -17,7 +17,7 @@ For the page that sells an app's plans.
 **Below the cards**
 
 - Every other cost (card fees, add ons) goes in one plain block on the same page.
-- The comparison is a real `<table>`: sticky header, plan names as the column headers, one row per feature.
+- The comparison is a real `<table>` with plan names as the column headers and one row per feature. No sticky header: inside the sideways-scrolling box it would stick to the box, not the page.
 - The FAQ holds real questions, each in a `<details>` element.
 
 **Phones**
