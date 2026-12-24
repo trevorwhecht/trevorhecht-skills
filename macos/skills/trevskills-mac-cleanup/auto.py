@@ -12,6 +12,7 @@ DISK_MARGIN_GB = 5
 SKILL = "~/.claude/skills/trevskills-mac-cleanup"
 DISK_STEPS = (["clean", "--apply"], ["clean", "build-caches", "--apply"], ["assets", "trash", "--apply"],
               ["transcripts", "--apply"], ["worktrees", "--apply"])
+MEDIA_STEP = ["messages-media", "--apply"]  # last resort: only while free disk is still under board.MIN_FREE_DISK_GB
 SUBCOMMANDS = ("scan", "clean", "assets", "transcripts", "worktrees", "processes", "report")  # never tabs or audit
 
 
@@ -171,6 +172,12 @@ def run_disk(r, board, d):
 
     for args in DISK_STEPS:
         step(args, log)
+    try:
+        still = board.free_disk_gb(VOLUME)
+    except Exception:
+        still = None
+    if still is not None and still < board.MIN_FREE_DISK_GB:
+        step(MEDIA_STEP, log)
     path = os.path.join(d, time.strftime("%Y-%m-%d") + ".md")
     with open(path, "w") as out:
         step(["report", str(baseline)], out)

@@ -5,7 +5,7 @@
 # Design rules:
 #   * DRY-RUN BY DEFAULT. Nothing is deleted unless --apply is passed.
 #   * Only regenerable caches/logs are ever removed. Never user documents,
-#     never message CONTENT, never keys/credentials.
+#     never message CONTENT (sole exception: the messages-media sweep), never keys/credentials.
 #   * PROTECTED_ROOTS are refused even if a category path resolves into them.
 #   * Destructive user-file operations (ASSET files) go to the Trash, never rm.
 #
@@ -22,6 +22,7 @@
 #   trevskills-mac-cleanup.sh processes reset [--apply] # reset stuck Apple helpers (auto-relaunch)
 #   trevskills-mac-cleanup.sh report [baseline_free_kb] # GB freed + memory + maintenance plan
 #   trevskills-mac-cleanup.sh worktrees [--apply]  # remove scrum worktrees of done/aborted jobs
+#   trevskills-mac-cleanup.sh messages-media [--apply] # delete photos/videos in ~/Library/Messages/Attachments older than MESSAGES_MEDIA_DAYS (default 30); real delete, no Trash
 #   trevskills-mac-cleanup.sh transcripts [--apply] # gzip-archive Claude transcripts older than 10 days and every digest's window; transcripts restore <session id> puts one back
 #   trevskills-mac-cleanup.sh transcripts ship     # send archived transcripts to the shop Mac (encrypted) and index them; --apply runs it after archiving
 #   trevskills-mac-cleanup.sh transcripts fetch <YYYY-MM> # bring that month's shipped sessions back into the archive
@@ -794,6 +795,30 @@ do_report() {
   echo "(Baseline saved. Re-run 'report' anytime for an updated picture.)"
 }
 
+# --- messages-media: old Messages photo/video sweep -------------------------
+# Trevor's call (2026-12-23): old Messages attachments of these media types may be deleted
+# when disk is short. Only regular files under ~/Library/Messages/Attachments with a media
+# extension and an mtime older than MESSAGES_MEDIA_DAYS (default 30). find -P never follows
+# symlinks out of the folder; chat.db* and other extensions are never matched. Real delete.
+messages_media() {
+  local apply=0; [[ "${1:-}" == "--apply" ]] && apply=1
+  local days="${MESSAGES_MEDIA_DAYS:-30}"
+  [[ "$days" =~ ^[0-9]+$ ]] || { echo "MESSAGES_MEDIA_DAYS must be a whole number, got '$days'"; return 1; }
+  local dir="${HOME_DIR}/Library/Messages/Attachments"
+  if (( apply )); then echo ">>> APPLY — deleting Messages photos/videos older than ${days} days"
+  else echo ">>> DRY RUN — nothing will be removed (add --apply)"; fi
+  if [[ -L "$dir" || ! -d "$dir" ]]; then echo "   note: $dir not found; skipped"; echo "0 Messages media file(s), 0.00 GB"; return 0; fi
+  local n=0 bytes=0 f sz
+  while IFS= read -r -d '' f; do
+    sz=$(stat -f%z "$f" 2>/dev/null || echo 0)
+    n=$((n+1)); bytes=$((bytes+sz))
+    if (( apply )); then rm -f -- "$f" && echo "   removed $f"; else echo "   would remove $f"; fi
+  done < <(find -P "$dir" -type f -mtime +"$days" \( -iname '*.heic' -o -iname '*.heif' -o -iname '*.jpg' -o -iname '*.jpeg' \
+    -o -iname '*.png' -o -iname '*.gif' -o -iname '*.webp' -o -iname '*.tif' -o -iname '*.tiff' -o -iname '*.bmp' \
+    -o -iname '*.mov' -o -iname '*.mp4' -o -iname '*.m4v' -o -iname '*.3gp' -o -iname '*.avi' \) -print0 2>/dev/null)
+  echo "$n Messages media file(s), $(awk -v b="$bytes" 'BEGIN{printf "%.2f", b/1073741824}') GB"
+}
+
 # --- worktrees: stale scrum worktree sweep ----------------------------------
 # Reads the scrum registry (same file board.projects() reads) and lists
 # <repo>/.claude/worktrees/scrum-<id> and scrum-<id>-base for jobs whose
@@ -1087,6 +1112,7 @@ case "$cmd" in
   audit) exec "$(dirname "$0")/deep-audit.sh" "$@" ;;
   report) do_report "$@" ;;
   worktrees)   stale_worktrees "$@" ;;
+  messages-media) messages_media "$@" ;;
   transcripts) archive_transcripts "$@" ;;
   tabs)        /usr/bin/python3 "$(dirname "$0")/tabs.py" "$@" ;;
   processes|proc)
@@ -1098,5 +1124,5 @@ case "$cmd" in
       ollama) ollama_unload "$@" ;;
       *) echo "processes: use 'report' (read-only), 'quit [--apply]', 'reset [--apply|--self-check]', or 'ollama [--apply]'"; exit 1 ;;
     esac ;;
-  *) echo "Unknown command: $cmd"; echo "Use: scan | clean | assets | junk | offload | archive | snapshots | audit | processes | report | worktrees | transcripts | tabs"; exit 1 ;;
+  *) echo "Unknown command: $cmd"; echo "Use: scan | clean | assets | junk | offload | archive | snapshots | audit | messages-media | processes | report | worktrees | transcripts | tabs"; exit 1 ;;
 esac
