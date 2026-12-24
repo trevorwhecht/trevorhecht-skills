@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Magnetic button</title>
+<style>
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+:root{--brand:#4f46e5;--ink:#111827;--bg:#f8fafc}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input{font:inherit;color:inherit;min-width:44px;min-height:44px;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.stage{position:relative;width:100%;height:100%;display:grid;place-items:center;padding:12px;overflow:hidden}
+.btn{border:0;border-radius:22px;padding:0 20px;background:var(--brand);color:var(--bg);font-weight:600}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.mag{position:relative;width:180px;height:60px;border:0;border-radius:30px;background:var(--brand);color:var(--bg);font-weight:700;padding:0;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.mag span{display:block;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.mag.lean{transition-duration:.08s}
+.mag.lean span{transition-duration:.08s}
+.mag:focus-visible{transform:scale(1.06)}
+.mag:focus-visible span{transform:translate(4px,-3px)}
+.msg{margin-top:12px;font-size:.9rem;min-height:1.4em;text-align:center}
+
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="stage" id="stage">
+<div><button class="mag" id="m" type="button"><span>Add to cart</span></button><p class="msg" id="g" role="status"></p></div>
+</main>
+<script>
+var RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+(function(){var q=new URLSearchParams(location.search),r=document.documentElement;
+['brand','ink','bg'].forEach(function(k){var v=q.get(k);if(v&&/^#?[0-9a-f]{3,8}$/i.test(v)){r.style.setProperty('--'+k,(v.charAt(0)==='#'?'':'#')+v);}});})();
+
+var st=document.getElementById('stage'),m=document.getElementById('m'),lab=m.firstElementChild,g=document.getElementById('g');
+function lean(e){if(RM||e.pointerType==='touch'){return;}
+var r=m.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=Math.hypot(dx,dy);
+if(d>140){reset();return;}
+m.classList.add('lean');
+m.style.transform='translate('+(dx*.3)+'px,'+(dy*.3)+'px)';
+lab.style.transform='translate('+(dx*.2)+'px,'+(dy*.2)+'px)';}
+function reset(){m.classList.remove('lean');m.style.transform='';lab.style.transform='';}
+st.addEventListener('pointermove',lean);st.addEventListener('pointerleave',reset);
+m.addEventListener('click',function(){g.textContent='Added to cart';});
+
+</script>
+</body>
+</html>

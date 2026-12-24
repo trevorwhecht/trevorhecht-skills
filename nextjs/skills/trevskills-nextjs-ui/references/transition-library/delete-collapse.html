@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Delete collapse</title>
+<style>
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+:root{--brand:#4f46e5;--ink:#111827;--bg:#f8fafc}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input{font:inherit;color:inherit;min-width:44px;min-height:44px;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.stage{position:relative;width:100%;height:100%;display:grid;place-items:center;padding:12px;overflow:hidden}
+.btn{border:0;border-radius:22px;padding:0 20px;background:var(--brand);color:var(--bg);font-weight:600}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.list{position:relative;width:min(100%,300px);height:212px}
+.r{position:absolute;left:0;top:0;width:100%;height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 4px 0 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--ink) 20%,var(--bg));background:var(--bg);font-weight:600;transform-origin:center top;transform:translateY(calc(var(--y)*52px)) scaleY(1);opacity:1;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .25s}
+.r.gone{transform:translateY(calc(var(--y)*52px)) scaleY(0);opacity:0}
+.r button{border:0;background:none;color:#dc2626;font-weight:700;padding:0 12px}
+.empty{position:absolute;left:0;top:60px;width:100%;display:grid;gap:10px;justify-items:center;text-align:center}
+
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="stage" id="stage">
+<div class="list" id="l"></div>
+</main>
+<script>
+var RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+(function(){var q=new URLSearchParams(location.search),r=document.documentElement;
+['brand','ink','bg'].forEach(function(k){var v=q.get(k);if(v&&/^#?[0-9a-f]{3,8}$/i.test(v)){r.style.setProperty('--'+k,(v.charAt(0)==='#'?'':'#')+v);}});})();
+
+var host=document.getElementById('l'),rows=[],names=['Invoice 1042','Invoice 1043','Invoice 1044','Invoice 1045'],empty=null;
+function place(){var n=0;rows.forEach(function(r){if(!r.gone){r.el.style.setProperty('--y',n);n++;}});
+if(n===0&&!empty){showEmpty();}}
+function showEmpty(){empty=document.createElement('div');empty.className='empty';
+empty.innerHTML='<p>Nothing left</p><button class="btn" type="button">Reset</button>';
+empty.querySelector('button').addEventListener('click',function(){empty.remove();empty=null;fill();});
+host.appendChild(empty);empty.querySelector('button').focus();}
+function remove(r){rows=rows.filter(function(x){return x!==r;});r.el.remove();}
+function keepFocus(r){if(!r.el.contains(document.activeElement)){return;}
+var i=rows.indexOf(r),s=rows.slice(i+1).concat(rows.slice(0,i).reverse()).filter(function(x){return !x.gone;})[0];
+if(s){s.el.querySelector('button').focus();}}
+function del(r){if(r.gone){return;}keepFocus(r);r.gone=true;r.el.classList.add('gone');place();
+if(RM){remove(r);}else{r.el.addEventListener('transitionend',function(e){if(e.propertyName==='opacity'){remove(r);}});setTimeout(function(){if(rows.indexOf(r)>-1){remove(r);}},700);}}
+function fill(){names.forEach(function(nm){var el=document.createElement('div');el.className='r';el.innerHTML='<span></span><button type="button"></button>';
+el.firstChild.textContent=nm;var b=el.lastChild;b.textContent='Delete';b.setAttribute('aria-label','Delete '+nm);
+var r={el:el,gone:false};b.addEventListener('click',function(){del(r);});host.appendChild(el);rows.push(r);});place();}
+fill();
+
+</script>
+</body>
+</html>

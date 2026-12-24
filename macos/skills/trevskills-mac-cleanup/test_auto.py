@@ -30,9 +30,17 @@ class Auto(unittest.TestCase):
         self.fake = t / "claude"
         self.fake.write_text(FAKE)
         self.fake.chmod(0o755)
+        self.script = t / "cleanup.sh"
+        self.script.write_text('#!/bin/sh\necho "$*" >> "$MAC_CLEANUP_AUTO_DIR/script.log"\n'
+                               '[ "$1" != report ] || echo REPORT-BODY\n[ -z "$FAKE_FAIL" ] || exit 3\n')
+        self.script.chmod(0o755)
+        self.osa = t / "osa"
+        self.osa.write_text('#!/bin/sh\necho "$*" >> "$MAC_CLEANUP_AUTO_DIR/osa.log"\n')
+        self.osa.chmod(0o755)
         self.env = {k: v for k, v in os.environ.items() if not k.startswith(("SCRUM_", "MAC_CLEANUP_AUTO_"))}
         self.env.update(HOME=str(t), MAC_CLEANUP_AUTO_DIR=str(self.dir), MAC_CLEANUP_AUTO_BOARD=str(t / "board.py"),
-                        MAC_CLEANUP_AUTO_CLAUDE=str(self.fake), SCRUM_FREE_DISK_GB="50", SCRUM_SWAP_PCT="0",
+                        MAC_CLEANUP_AUTO_CLAUDE=str(self.fake), MAC_CLEANUP_AUTO_SCRIPT=str(self.script),
+                        MAC_CLEANUP_AUTO_OSASCRIPT=str(self.osa), SCRUM_FREE_DISK_GB="50", SCRUM_SWAP_PCT="0",
                         SCRUM_FREE_RAM="80", CLAUDE_CONFIG_DIR="/should/go",
                         MAC_CLEANUP_AUTO_PYTHON=str(t / "no-python"))  # never hand over to this Mac's own Python
 
@@ -57,11 +65,65 @@ class Auto(unittest.TestCase):
     def test_14gb_runs_16gb_does_not(self):
         r = self.check(SCRUM_FREE_DISK_GB="16")
         self.assertEqual(r.returncode, 0)
+        self.assertFalse((self.dir / "script.log").exists())
+        self.check(SCRUM_FREE_DISK_GB="14")
+        self.assertIn("clean --apply", self.script_log())
+        self.assertFalse(self.launched())  # no claude for a disk run
+
+    def script_log(self):
+        p = self.dir / "script.log"
+        return p.read_text() if p.exists() else ""
+
+    def test_disk_runs_script_steps_without_claude(self):
+        r = self.check(SCRUM_FREE_DISK_GB="14", MAC_CLEANUP_AUTO_CLAUDE=str(Path(self.tmp.name) / "nope"),
+                       PATH="/usr/bin:/bin")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.script_log().splitlines(),
+                         ["clean --apply", "clean build-caches --apply", "assets trash --apply", "transcripts --apply",
+                          "worktrees --apply", "report 13671875"])
+        self.assertNotIn("claude binary not found", r.stdout)
+        report = list(self.dir.glob("20*.md"))
+        self.assertEqual(len(report), 1)
+        self.assertIn("REPORT-BODY", report[0].read_text())
+        self.assertEqual(len((self.dir / "osa.log").read_text().splitlines()), 1)
+        self.assertNotIn("Under 10 GB", (self.dir / "osa.log").read_text())  # 14 GB is not under 10
+        self.assertFalse((self.dir / "lock").exists())
+
+    def test_disk_under_min_flags_notification(self):
+        self.check(SCRUM_FREE_DISK_GB="5")
+        self.assertIn("Under 10 GB free", (self.dir / "osa.log").read_text())
+
+    def test_messages_media_only_while_still_under_min(self):
+        self.check(SCRUM_FREE_DISK_GB="5")
+        self.assertEqual(self.script_log().splitlines()[-3:],
+                         ["worktrees --apply", "messages-media --apply", "report 4882812"])
+        (self.dir / "script.log").unlink()
+        self.check(SCRUM_FREE_DISK_GB="14")
+        self.assertNotIn("messages-media", self.script_log())
+
+    def test_held_disk_repeats_after_1h(self):
+        (self.dir / "last-run").write_text(str(int(time.time()) - 2 * 3600))
+        self.check(SCRUM_FREE_DISK_GB="5")
+        self.assertIn("clean --apply", self.script_log())
+
+    def test_not_held_disk_waits_6h(self):
+        (self.dir / "last-run").write_text(str(int(time.time()) - 2 * 3600))
+        self.check(SCRUM_FREE_DISK_GB="12")  # MIN + 2
+        self.assertEqual(self.script_log(), "")
+
+    def test_failing_step_does_not_stop_later_steps(self):
+        self.check(SCRUM_FREE_DISK_GB="14", FAKE_FAIL="1")
+        self.assertEqual(len(self.script_log().splitlines()), 6)
+
+    def test_cooling_down_blocks_ram_not_disk(self):
+        flag = Path(self.tmp.name) / "cooldown"
+        flag.write_text("")
+        self.check(SCRUM_FREE_RAM="19", SCRUM_COOLDOWN=str(flag))
         time.sleep(0.5)
         self.assertFalse(self.launched())
-        self.check(SCRUM_FREE_DISK_GB="14")
-        out = self.out()
-        self.assertIn("auto disk", out)
+        self.assertFalse((self.dir / "last-run").exists())
+        self.check(SCRUM_FREE_DISK_GB="14", SCRUM_COOLDOWN=str(flag))
+        self.assertIn("clean --apply", self.script_log())
 
     def test_swap_over_runs(self):
         self.check(SCRUM_SWAP_PCT="25.1")
@@ -78,18 +140,18 @@ class Auto(unittest.TestCase):
         self.assertFalse(self.launched())
 
     def test_second_trigger_within_6h_not(self):
-        self.check(SCRUM_FREE_DISK_GB="14")
+        self.check(SCRUM_FREE_RAM="19")
         self.out()
         (self.dir / "fake.out").unlink()
         self.wait_unlocked()
-        self.check(SCRUM_FREE_DISK_GB="14")
+        self.check(SCRUM_FREE_RAM="19")
         time.sleep(0.5)
         self.assertFalse(self.launched())
 
     def test_after_6h_runs_again(self):
         (self.dir / "last-run").write_text(str(int(time.time()) - 6 * 3600 - 60))
-        self.check(SCRUM_FREE_DISK_GB="14")
-        self.assertIn("auto disk", self.out())
+        self.check(SCRUM_FREE_RAM="19")
+        self.assertIn("auto ram", self.out())
 
     def wait_unlocked(self):
         end = time.time() + 30
@@ -101,19 +163,11 @@ class Auto(unittest.TestCase):
                 return
             time.sleep(0.05)
 
-    def test_cooldown_not(self):
-        flag = Path(self.tmp.name) / "cooldown"
-        flag.write_text("")
-        self.check(SCRUM_FREE_DISK_GB="14", SCRUM_COOLDOWN=str(flag))
-        time.sleep(0.5)
-        self.assertFalse(self.launched())
-        self.assertFalse((self.dir / "last-run").exists())
-
     def test_locked_not(self):
         holder = subprocess.Popen(["sleep", "60"])
         self.addCleanup(holder.kill)
         (self.dir / "lock").write_text(str(holder.pid))
-        r = self.check(SCRUM_FREE_DISK_GB="14")
+        r = self.check(SCRUM_FREE_RAM="19")
         self.assertIn("lock", r.stdout)
         time.sleep(0.5)
         self.assertFalse(self.launched())
@@ -123,8 +177,8 @@ class Auto(unittest.TestCase):
         dead = subprocess.Popen(["true"])
         dead.wait()
         (self.dir / "lock").write_text(str(dead.pid))
-        self.check(SCRUM_FREE_DISK_GB="14")
-        self.assertIn("auto disk", self.out())
+        self.check(SCRUM_FREE_RAM="19")
+        self.assertIn("auto ram", self.out())
 
     def test_lock_created_whole(self):
         """take_lock links a finished file into place: the lock holds the pid the moment it exists, and no temp file is left."""
@@ -139,7 +193,7 @@ class Auto(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in self.dir.glob("lock*")), ["lock"])
 
     def test_missing_board_degrades(self):
-        r = self.check(SCRUM_FREE_DISK_GB="14", MAC_CLEANUP_AUTO_BOARD=str(Path(self.tmp.name) / "none.py"))
+        r = self.check(SCRUM_FREE_RAM="19", MAC_CLEANUP_AUTO_BOARD=str(Path(self.tmp.name) / "none.py"))
         self.assertEqual(r.returncode, 0)
         self.assertEqual(len(r.stdout.strip().splitlines()), 1)
         time.sleep(0.5)
@@ -154,7 +208,7 @@ class Auto(unittest.TestCase):
         py.write_text('#!/bin/sh\necho "$* MARK=$MAC_CLEANUP_AUTO_REEXEC" >> "$HOME/handed"\n')
         py.chmod(0o755)
         return dict(self.env, MAC_CLEANUP_AUTO_BOARD=str(t / "old_board.py"), MAC_CLEANUP_AUTO_PYTHON=str(py),
-                    SCRUM_FREE_DISK_GB="14")
+                    SCRUM_FREE_RAM="19")
 
     def run_auto(self, env, *args):
         return subprocess.run([sys.executable, str(AUTO), *args], env=env, capture_output=True, text=True, timeout=60)
@@ -204,7 +258,7 @@ class Auto(unittest.TestCase):
         self.assertEqual(list(self.dir.iterdir()), [])
 
     def test_handover_mark_not_passed_to_claude(self):
-        self.check(SCRUM_FREE_DISK_GB="14", MAC_CLEANUP_AUTO_REEXEC="1")
+        self.check(SCRUM_FREE_RAM="19", MAC_CLEANUP_AUTO_REEXEC="1")
         self.assertNotIn("MAC_CLEANUP_AUTO_REEXEC", self.out())
 
     def test_status_exit_codes(self):
@@ -245,7 +299,7 @@ class Auto(unittest.TestCase):
         self.assertEqual(list(self.dir.iterdir()), [])
 
     def test_missing_claude_no_stamp(self):
-        r = self.check(SCRUM_FREE_DISK_GB="14", MAC_CLEANUP_AUTO_CLAUDE=str(Path(self.tmp.name) / "nope"))
+        r = self.check(SCRUM_FREE_RAM="19", MAC_CLEANUP_AUTO_CLAUDE=str(Path(self.tmp.name) / "nope"))
         self.assertEqual(r.returncode, 0)
         self.assertEqual(len(r.stdout.strip().splitlines()), 1)
         self.assertFalse((self.dir / "last-run").exists())
@@ -256,16 +310,16 @@ class Auto(unittest.TestCase):
         local.mkdir(parents=True)
         (local / "claude").symlink_to(self.fake)
         env = {k: v for k, v in self.env.items() if k != "MAC_CLEANUP_AUTO_CLAUDE"}
-        env.update(PATH="/usr/bin:/bin:/usr/sbin:/sbin", SCRUM_FREE_DISK_GB="14")
+        env.update(PATH="/usr/bin:/bin:/usr/sbin:/sbin", SCRUM_FREE_RAM="19")
         r = subprocess.run([sys.executable, str(AUTO), "check"], env=env, capture_output=True, text=True)
         self.assertNotIn("not found", r.stdout)
         out = self.out()
-        self.assertIn("auto disk", out)
+        self.assertIn("auto ram", out)
         path = [l for l in out.splitlines() if l.startswith("PATH=")][0][5:].split(":")
         self.assertEqual(path[0], str(local))
 
     def test_run_args_and_env(self):
-        self.check(SCRUM_FREE_DISK_GB="14")
+        self.check(SCRUM_FREE_RAM="19")
         out = self.out()
         args = out.splitlines()[0]
         self.assertIn("-p --model sonnet --allowedTools", args)
@@ -294,7 +348,7 @@ class Auto(unittest.TestCase):
     def test_skill_auto_mode_section(self):
         text = (HERE / "SKILL.md").read_text()
         sec = text.split("## Auto mode")[1].split("\n## ")[0]
-        for need in ("`clean --apply`", "`assets trash --apply`", "`transcripts --apply`", "`worktrees --apply`",
+        for need in ("`clean --apply`", "`clean build-caches --apply`", "no Claude", "`assets trash --apply`", "`transcripts --apply`", "`worktrees --apply`",
                      "`processes reset --apply`", "`ORPHAN`", "`STOP FIRST`", "`USED BY`", "`clean system-caches`",
                      "app or app data removal", "iCloud offload", "tabs", "Messages", "emptying Trash", "`rm`",
                      "`report <baseline_kb>`", "For Trevor"):

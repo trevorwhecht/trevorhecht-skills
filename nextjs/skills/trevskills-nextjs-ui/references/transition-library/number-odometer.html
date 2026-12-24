@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Number odometer</title>
+<style>
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+:root{--brand:#4f46e5;--ink:#111827;--bg:#f8fafc}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input{font:inherit;color:inherit;min-width:44px;min-height:44px;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.stage{position:relative;width:100%;height:100%;display:grid;place-items:center;padding:12px;overflow:hidden}
+.btn{border:0;border-radius:22px;padding:0 20px;background:var(--brand);color:var(--bg);font-weight:600}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.col{display:grid;gap:14px;justify-items:center}
+.odo{display:flex;justify-content:center;align-items:center;width:7.4ch;height:1.2em;font-size:48px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums;overflow:hidden}
+.d{display:block;width:1ch;height:1.2em;overflow:hidden}
+.strip{display:block;transform:translateY(0);transition:transform .8s cubic-bezier(.2,.8,.2,1)}
+.strip span{display:block;height:1.2em;text-align:center}
+.sep{display:block;width:.5ch;text-align:center}
+.ctl{display:flex;gap:10px}
+
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="stage" id="stage">
+<div class="col"><div class="odo" id="o" aria-hidden="true"></div><span class="sr" id="s" role="status"></span><div class="ctl"><button class="btn" id="p" type="button">Previous</button><button class="btn" id="n" type="button">Next</button></div></div>
+</main>
+<script>
+var RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+(function(){var q=new URLSearchParams(location.search),r=document.documentElement;
+['brand','ink','bg'].forEach(function(k){var v=q.get(k);if(v&&/^#?[0-9a-f]{3,8}$/i.test(v)){r.style.setProperty('--'+k,(v.charAt(0)==='#'?'':'#')+v);}});})();
+
+var vals=[948,1049,1280,9876,12480,640],at=0,o=document.getElementById('o'),s=document.getElementById('s'),len=0;
+function build(txt){o.textContent='';
+txt.split('').forEach(function(ch,i){
+if(ch===','){var c=document.createElement('span');c.className='sep';c.textContent=',';o.appendChild(c);return;}
+var d=document.createElement('span');d.className='d';var st=document.createElement('span');st.className='strip';
+for(var n=0;n<10;n++){var e=document.createElement('span');e.textContent=n;st.appendChild(e);}
+st.style.transitionDelay=(txt.length-i)*30+'ms';d.appendChild(st);o.appendChild(d);});}
+function show(first){var txt=vals[at].toLocaleString('en-US');
+if(txt.length!==len){build(txt);len=txt.length;if(!first){void o.offsetWidth;}}
+var strips=o.querySelectorAll('.strip'),digits=txt.replace(/,/g,'').split('');
+[].forEach.call(strips,function(st,i){st.style.transform='translateY('+(-10*digits[i])+'%)';});
+s.textContent=txt;}
+document.getElementById('n').addEventListener('click',function(){at=(at+1)%vals.length;show();});
+document.getElementById('p').addEventListener('click',function(){at=(at+vals.length-1)%vals.length;show();});
+show(true);
+
+</script>
+</body>
+</html>

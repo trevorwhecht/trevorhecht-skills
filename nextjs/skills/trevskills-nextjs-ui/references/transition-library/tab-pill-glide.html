@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tab pill glide</title>
+<style>
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+:root{--brand:#4f46e5;--ink:#111827;--bg:#f8fafc}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input{font:inherit;color:inherit;min-width:44px;min-height:44px;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.stage{position:relative;width:100%;height:100%;display:grid;place-items:center;padding:12px;overflow:hidden}
+.btn{border:0;border-radius:22px;padding:0 20px;background:var(--brand);color:var(--bg);font-weight:600}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.tabs{position:relative;display:flex;padding:4px;border-radius:26px;background:color-mix(in srgb,var(--ink) 10%,var(--bg))}
+.tabs button{position:relative;z-index:1;width:76px;height:44px;border:0;border-radius:22px;background:none;font-weight:600;padding:0;transition:color .2s}
+.tabs button[aria-selected=true]{color:var(--bg)}
+.pill{position:absolute;left:0;top:4px;width:76px;height:44px;border-radius:22px;background:var(--brand);transform-origin:left center;will-change:transform}
+
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="stage" id="stage">
+<div class="tabs" id="tabs" role="tablist" aria-label="Sections"><span class="pill" id="pill"></span><button type="button" role="tab" aria-selected="true">Home</button><button type="button" role="tab" aria-selected="false">Work</button><button type="button" role="tab" aria-selected="false">About</button><button type="button" role="tab" aria-selected="false">Blog</button></div>
+</main>
+<script>
+var RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+(function(){var q=new URLSearchParams(location.search),r=document.documentElement;
+['brand','ink','bg'].forEach(function(k){var v=q.get(k);if(v&&/^#?[0-9a-f]{3,8}$/i.test(v)){r.style.setProperty('--'+k,(v.charAt(0)==='#'?'':'#')+v);}});})();
+
+var tabs=[].slice.call(document.querySelectorAll('[role=tab]')),pill=document.getElementById('pill'),W=76,anim=null,cur=0;
+function box(){var r=pill.getBoundingClientRect(),p=pill.parentNode.getBoundingClientRect();return [r.left-p.left,r.width];}
+function tf(x,w){return 'translateX('+x+'px) scaleX('+(w/W)+')';}
+function go(i){
+var from=box();if(anim){anim.cancel();anim=null;}
+var x1=tabs[i].offsetLeft,l=Math.min(from[0],x1),r=Math.max(from[0]+from[1],x1+W);
+tabs.forEach(function(b,n){b.setAttribute('aria-selected',n===i?'true':'false');});
+pill.style.transform=tf(x1,W);cur=i;
+if(RM){return;}
+anim=pill.animate([{transform:tf(from[0],from[1])},{transform:tf(l,r-l),offset:.5},{transform:tf(x1,W)}],{duration:440,easing:'cubic-bezier(.4,0,.2,1)'});}
+tabs.forEach(function(b,n){b.addEventListener('click',function(){if(n!==cur){go(n);}});});
+pill.style.transform=tf(tabs[0].offsetLeft,W);
+
+</script>
+</body>
+</html>

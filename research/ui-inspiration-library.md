@@ -26,3 +26,19 @@ Add a `###` entry under **Entries** with these lines:
 - **Gaps:** The video says to copy the prompt from "uberdesigner" and build the site in Claude, but it does not show the
   prompt, the code or the tools. The audio is background song lyrics with no technical detail, so how the orbit is built
   (CSS 3D transforms, WebGL or a library) is not known. To reuse the idea, find the prompt at the source first.
+
+### Ten component transitions to ask AI for (reel 1)
+
+- **Link:** https://www.instagram.com/reel/Dg_YniKNg2k/ (Instagram reel)
+- **Saved:** 2026-12-19
+- **Shows:** A list of ten high-craft transitions on small UI demos: toggle squash, hold to confirm, magnetic button, tab pill glide, skeleton handoff, button to progress, origin-aware menu, search expand, velocity tilt and liquid heart.
+- **Borrow:** Name the motion when asking for a control, since an unnamed request gets a plain fade. Each of the ten became a demo in `nextjs/skills/trevskills-nextjs-ui/references/transition-library/`.
+- **Gaps:** The reel gives captions and a voice-over only: no code, easing values or durations. The demos are our own builds from the captions.
+
+### Ten more component transitions (reel 2)
+
+- **Link:** https://www.instagram.com/reel/DhB18uut7Kn/ (Instagram reel)
+- **Saved:** 2026-12-19
+- **Shows:** Ten more transitions on small UI demos: dark mode wipe, number odometer, text decode, drag lift, avatar fan-out, toast stack, swipe actions, checkmark draw, carousel depth and delete collapse.
+- **Borrow:** The same idea as reel 1: a named, runnable transition per control. Each of the ten became a demo in `nextjs/skills/trevskills-nextjs-ui/references/transition-library/`.
+- **Gaps:** The reel gives captions and a voice-over only: no code, easing values or durations. The demos are our own builds from the captions.

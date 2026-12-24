@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Toast stack</title>
+<style>
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+:root{--brand:#4f46e5;--ink:#111827;--bg:#f8fafc}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input{font:inherit;color:inherit;min-width:44px;min-height:44px;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.stage{position:relative;width:100%;height:100%;display:grid;place-items:center;padding:12px;overflow:hidden}
+.btn{border:0;border-radius:22px;padding:0 20px;background:var(--brand);color:var(--bg);font-weight:600}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.col{display:grid;gap:10px;justify-items:center;width:100%}
+.pile{position:relative;width:min(100%,290px);height:156px}
+.pile{--dy:8px;--sc:.05}
+.toast{position:absolute;left:0;bottom:0;width:100%;height:48px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 4px 0 14px;border-radius:12px;background:var(--ink);color:var(--bg);font-size:.9rem;font-weight:600;transform-origin:center bottom;transform:translateY(calc(var(--i)*var(--dy)*-1)) scale(calc(1 - var(--i)*var(--sc)));opacity:1;z-index:calc(10 - var(--i));transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .3s}
+.toast.in{transform:translateY(40px) scale(.9);opacity:0}
+.toast.out{opacity:0}
+.toast button{border:0;background:none;font-size:1.3rem;padding:0}
+.pile:hover,.pile:focus-within{--dy:56px;--sc:0}
+
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="stage" id="stage">
+<div class="col"><button class="btn" id="a" type="button">Show toast</button><div class="pile" id="p"></div></div>
+</main>
+<script>
+var RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+(function(){var q=new URLSearchParams(location.search),r=document.documentElement;
+['brand','ink','bg'].forEach(function(k){var v=q.get(k);if(v&&/^#?[0-9a-f]{3,8}$/i.test(v)){r.style.setProperty('--'+k,(v.charAt(0)==='#'?'':'#')+v);}});})();
+
+var p=document.getElementById('p'),a=document.getElementById('a'),n=0,list=[];
+function drop(t){if(t.gone){return;}t.gone=true;clearTimeout(t.timer);list=list.filter(function(x){return x!==t;});
+t.el.style.setProperty('--i',3);t.el.classList.add('out');lay2();
+var kill=function(){t.el.remove();};
+if(RM){kill();}else{t.el.addEventListener('transitionend',function(e){if(e.propertyName==='opacity'){kill();}});setTimeout(kill,600);}}
+function lay2(){list.forEach(function(t,k){t.el.style.setProperty('--i',list.length-1-k);});}
+a.addEventListener('click',function(){n++;
+var el=document.createElement('div');el.className='toast in';el.setAttribute('role','status');
+var sp=document.createElement('span');sp.textContent='Saved draft #'+n;
+var x=document.createElement('button');x.type='button';x.setAttribute('aria-label','Dismiss');x.textContent='\u00d7';
+el.appendChild(sp);el.appendChild(x);p.appendChild(el);
+var t={el:el,gone:false,timer:0};list.push(t);
+x.addEventListener('click',function(){drop(t);});
+while(list.length>3){drop(list[0]);}
+lay2();void el.getBoundingClientRect();el.classList.remove('in');
+t.timer=setTimeout(function(){drop(t);},6000);});
+
+</script>
+</body>
+</html>

@@ -83,4 +83,12 @@ import DashboardSkeleton from "./Dashboard-Skeleton"
 export default function Loading() { return <DashboardSkeleton /> }
 ```
 
+**Waits on AI work** (a site build, a generated page, any wait over about 3 seconds):
+- The page never goes blank: the coming layout shows at once as skeletons shaped like it and fills in section by section.
+- One status line names the step in plain words with a count ("Laying out your work, 3 of 4"), never a guessed percent. It has `role="status"` and `aria-live="polite"`.
+- A Stop button stays in reach for the whole wait.
+- When it ends, one line says what changed and what was guessed, each guess is marked on the page, and Undo is one click.
+- A failure keeps everything built so far and offers Try again (error state: UB-33).
+- All motion is off under `prefers-reduced-motion`.
+
 **Keep skeletons in sync:** a layout change updates its colocated skeleton in the same diff (UB-35), and a `<Suspense>` fallback holds the height its streamed content resolves to at every review width (links that wrap to 2 rows at 390px get a 2-row `min-h`).

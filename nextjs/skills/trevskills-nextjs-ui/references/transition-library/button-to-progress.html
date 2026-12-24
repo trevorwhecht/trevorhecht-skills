@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Button to progress</title>
+<style>
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+:root{--brand:#4f46e5;--ink:#111827;--bg:#f8fafc}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input{font:inherit;color:inherit;min-width:44px;min-height:44px;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.stage{position:relative;width:100%;height:100%;display:grid;place-items:center;padding:12px;overflow:hidden}
+.btn{border:0;border-radius:22px;padding:0 20px;background:var(--brand);color:var(--bg);font-weight:600}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.col{display:grid;gap:10px;justify-items:center}
+.pg{position:relative;width:220px;height:48px;border:0;background:none;padding:0}
+.pg .bgl,.pg .fill{position:absolute;left:0;top:0;width:100%;height:100%;border-radius:24px;transform-origin:center;transition:transform .2s cubic-bezier(.3,.7,.3,1)}
+.pg .bgl{background:var(--brand)}
+.pg .fill{background:var(--ink);transform:scale(var(--p,0),.16);opacity:0;transform-origin:left center}
+.pg .lab{position:relative;color:var(--bg);font-weight:700;transition:opacity .15s}
+.pg .fill{transition:opacity .15s}
+.pg.run .bgl{transform:scaleY(.16);opacity:.25}
+.pg.run .fill{opacity:1}
+.pg.run .lab{opacity:0}
+.pct{font-variant-numeric:tabular-nums;min-height:1.5em;font-size:.9rem}
+
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="stage" id="stage">
+<div class="col"><button class="pg" id="b" type="button"><span class="bgl"></span><span class="fill"></span><span class="lab" id="l">Upload</span></button><output class="pct" id="o" aria-live="polite"></output></div>
+</main>
+<script>
+var RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+(function(){var q=new URLSearchParams(location.search),r=document.documentElement;
+['brand','ink','bg'].forEach(function(k){var v=q.get(k);if(v&&/^#?[0-9a-f]{3,8}$/i.test(v)){r.style.setProperty('--'+k,(v.charAt(0)==='#'?'':'#')+v);}});})();
+
+var b=document.getElementById('b'),l=document.getElementById('l'),o=document.getElementById('o'),busy=false,DUR=2600;
+function setP(v){b.style.setProperty('--p',v);o.textContent=Math.round(v*100)+'%';}
+function end(){b.classList.remove('run');b.removeAttribute('aria-busy');setP(0);o.textContent='';l.textContent='Done';busy=false;setTimeout(function(){if(!busy){l.textContent='Upload';}},1200);}
+b.addEventListener('click',function(){
+if(busy){return;}busy=true;b.setAttribute('aria-busy','true');b.classList.add('run');
+if(RM){setP(1);setTimeout(end,900);return;}
+var t0=performance.now();
+(function step(now){var v=Math.min(1,(now-t0)/DUR);setP(v);if(v<1){requestAnimationFrame(step);}else{setTimeout(end,250);}})(t0);});
+
+</script>
+</body>
+</html>

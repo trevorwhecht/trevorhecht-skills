@@ -9,7 +9,9 @@ description: Use when building any frontend UI component, page, or feature in a 
 
 Kit-first, modal-first, mobile-first UI for Next.js + Tailwind apps. The apps use either HeroUI or shadcn/ui (check `package.json` for `@heroui/react`, or `components.json` for shadcn) and either Tailwind 3 or 4; where a rule differs by kit or version, the rule names both. Use the kit's primitives before building custom.
 
-`ui-behaviour.md` (the UB rules) decides whether a screen works and wins over anything here. Where this skill only repeats a UB rule it points at the UB id instead.
+`ui-behaviour.md` (the UB rules) decides whether a screen works and wins over anything here.
+
+With no DOM library (Jest `testEnvironment: 'node'`), test page wiring by mocking the child components, rendering the page with `renderToStaticMarkup` and asserting on the props each mock received, never on the page's source text.
 
 Load only the reference file the change touches (see Index).
 
@@ -62,11 +64,14 @@ A HeroUI project has no sub-skill; read `references/heroui.md`, then the compone
 | `references/mobile.md` | Phones and iPads: layout findings, viewport hook, review widths, touch, keyboard, zoom | `## Mobile UI`, `### Mobile layout findings`, `#### One viewport hook`, `#### Review widths`, `### Touch Targets`, `### Keyboard Behavior`, `### Scroll Behavior`, `### Input Font Size`, `### Hover-Only Interactions`, `### Edge Spacing` |
 | `references/modals.md` | Placement under the nav, shared class strings, safe areas, background scroll | `### Modal Placement — centred when short, pinned under the nav when tall`, `### Modals and Safe Areas` |
 | `references/forms.md` | Errors, validation timing, keyboards, autofill, submit and confirm | `## Forms` (incl. units on money and percent inputs) |
+| `references/settings.md` | A settings area past about 12 groups: grouping by the owner's job, rail and phone list, search, a URL per control, self-saving controls, Advanced row, first-run setup | `## Settings Areas` |
+| `references/pricing.md` | A plan pricing page: the plan cards, the suggested plan, other costs, comparison table, FAQ, phone order | `## Plan Pricing Pages` |
 | `references/styling.md` | Theme variables, Tailwind 3 vs 4, shadcn classes, layout, scrollbars, backgrounds | `## No Scrollbars Until the Full Page Is Utilized`, `## Never Transparent Backgrounds`, `## Slop ban list`, `## Tailwind 4 + shadcn Compatibility`, `## Styling` |
 | `references/accessibility.md` | Contrast, focus, icons, motion, origin-aware animation, stagger, shared-element transition, skeleton loaders | `## Accessibility`, `## Animation`, `## Skeleton Loaders` |
 | `references/apple-hig.md` | Apple HIG look rules for the web: hierarchy, type scale, spacing grid, grouping, concentric corners, line length, widows and orphans, optical centring, tinted neutrals, OKLCH, tabular numbers, tracking and leading, empty states | `## Apple HIG Look Rules`, `## Type and Colour Polish` |
 | `references/ux-laws.md` | UX laws as design checks: Fitts, Hick, Miller, Doherty, Postel, Jakob, frequency of use, optimistic update, progressive disclosure, layout shift | `## UX Laws` |
 | `references/hero-library/catalog.md` | Hero, landing or loading animation: read the catalog first, pick up to 3 that fit the brand, show them in `gallery.html` with the customer's logo and text before building one, then port the pick into the app as a component with CSS variables mapped to the app's theme tokens | `## How to add one`, `## Patterns` |
+| `references/transition-library/catalog.md` | Component transitions and micro-interactions (switch, hold to delete, magnetic button, tabs, skeleton reveal, progress button, menu, search, drag, like, theme toggle, counter, headline decode, avatar stack, toasts, swipe rows, success tick, carousel, row delete): read the catalog when building one of those controls, try the pick in `gallery.html`, then port it onto the kit's own component with CSS variables mapped to the app's theme tokens | `## How to add one`, `## Patterns` |
 | `references/ui-library/catalog.md` | Plug and play UI pieces, the phone menu first: read before building one. Drop a piece into a site with `python3 $HOME/.claude/skills/trevskills-nextjs-ui/references/ui-library/ui_library.py add <piece> <repo folder>`; list copies that have drifted with `python3 $HOME/.claude/skills/trevskills-nextjs-ui/references/ui-library/ui_library.py check [folder]` | `## What a piece must be`, `## How to add a piece`, `## How to drop one in`, `## Pieces` |
 | `references/inspiration.md` | Saved UI inspiration videos (links and notes only): read it when looking for design ideas or starting a hero, landing or marketing page | `## How to add one`, `## Videos` |
 | `references/links.md` | Descriptive share URLs and Open Graph images | `## Shareable Links — Descriptive URLs`, `## Shareable Links — Open Graph Metadata` |

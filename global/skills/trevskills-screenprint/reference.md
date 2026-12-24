@@ -42,7 +42,7 @@ Conventions used throughout:
 - **Print-flash-print (PFP)** = print a layer, flash, print again (same image). On a manual = same screen
   twice. On an auto = two screens on two heads, or a second revolution (see §2).
 - **Wet-on-wet** = printing colors one after another without flashing between them. Order: lightest to
-  darkest, smallest ink footprint first. A flashed underbase must be done before the wet-on-wet colors [6].
+  darkest, smallest ink footprint first. Never wet-on-wet with HSA (flash between colors); LSA is fine wet-on-wet. A flashed underbase must be done before the wet-on-wet colors [6].
 - **Off-contact** = gap between screen mesh and garment at rest. 1/16"–1/8" for tees; double for hoodies and
   fleece [7]. Higher off-contact = cleaner snap-off [6]. Practitioner: 1–3 cm reported on an auto (likely
   meant mm) [8] `(unverified units)`.
@@ -118,7 +118,7 @@ fits(job)            = required_heads(job) <= C            (single revolution)
 - 6/7 = 6 heads, 7 stations → 1 load/unload station, 0 spare heads.
 - A dark-garment job needs a flashed underbase → one head becomes the flash → 5 heads remain for screens.
 - Those 5 screens = underbase + 4 top colors (no cool-down), or UB + 3 colors + cool-down.
-- Only wet-on-wet (no flash, e.g. light garment or no underbase) uses all 6 heads as colors [1][6].
+- Only wet-on-wet (no flash, e.g. light garment or no underbase) uses all 6 heads as colors [1][6]. On the shop's water-based ink that means LSA only: never wet-on-wet with HSA, flash between colors.
 - Some top colors (yellow, gold) are thin and cover poorly over a single UB hit; shops re-flash or print
   them last [6] → costs another head.
 
@@ -273,6 +273,7 @@ HD = heavy) `(unverified)`.
 | Poly blocker grey | 86–155 | [12] |
 
 - 160 is the play-it-safe middle mesh when unsure whether a print needs low or high (Trevor, 2026-11-17). A beginner who can buy only two or three screens should get all 160s (Trevor, 2026-11-17).
+- A lower mesh lays down more ink, so it can take one print where a higher mesh needs two (Trevor, 2026-12-22). Compa 560, one color LSA: a 160 needed flood print, flood print; he'd have used a 125, but there weren't enough (the shop ran short of 125 screens).
 - White UB (Trevor, 2026-11-17): low-mesh UB lays down much white, so the print is thick (felt on the back) and needs a long flash. A higher-mesh UB lays less white, a thinner layer and a shorter flash, the shop's reason for 200–230 UB on the auto (§10).
 
 ### Tension
@@ -653,7 +654,7 @@ Evaluate each press for a job; reject on hard constraints, then rank by estimate
 - **Thin thread** — 35–45 µm thread mesh; more open area.
 - **Underbase (UB)** — white (or grey) first layer on dark garments.
 - **Water-based (WB)** — ink that cures by evaporating water + crosslinking; needs forced air.
-- **Wet-on-wet** — printing colors without flashing between.
+- **Wet-on-wet** — printing colors without flashing between. Never with HSA (flash between colors); LSA is fine.
 - **ZFS** — zinc formaldehyde sulfoxylate, discharge agent.
 
 ### Manufacturers by category (non-exhaustive)
@@ -685,7 +686,7 @@ Evaluate each press for a job; reject on hard constraints, then rank by estimate
 
 ### Already answered by Trevor (onewitharts, 2026-10-24). Use these; do not re-ask.
 - Presses: an **M&R Kruzer 6C/4S** manual (6 colours / 4 stations) with **no built-in flash** (a manual job that needs one is flashed with a flash that takes no head; Trevor, 2026-11-18), and a
-  **Brown AP-67J** ("AP67jr") automatic, 6 heads / 7 pallets. The AP-67J's flash is built in. On the auto a flash takes a head: 6 colours only wet-on-wet, 5 with a flash.
+  **Brown AP-67J** ("AP67jr") automatic, 6 heads / 7 pallets. The AP-67J's flash is built in. On the auto a flash takes a head: 6 colours only wet-on-wet (water based: LSA only, never HSA; plastisol has no such limit), 5 with a flash.
   The AP-67J prints at most **14 in** tall (stroke 10–15 in, print up to 14 in; Brown AP-67J cut sheet
   https://www.brownmfg.net/downloads/cut%20sheet/AP67J_cutsheet.pdf; OWA's press record holds maxPrintHeightIn 14).
   A print taller than that goes to the Kruzer, max print area **16 x 18 in** (OWA press record; Trevor 2026-12-09).
@@ -723,14 +724,20 @@ Evaluate each press for a job; reject on hard constraints, then rank by estimate
 - The new-employee walkthrough is `onboarding.md` in this folder.
 
 Shop ink practice (Trevor, 2026-10-26):
-- Waterbased groups: **HSA** (Matsui's water-based high-solid line); **HSA+** (white base, 70%+ white components;
+- Waterbased groups: **HSA** (water-based high-solid line); **HSA+** (white base, 70%+ white components;
   acts as its own underbase, so print-flash-print straight onto black shirts with no separate underbase screen);
   **LSA** (e.g. Matsui 301 RC Neo); **discharge**.
 - Plastisol groups: **Normal** and **Softhand** (additive; feels more like LSA; light garments).
 - LSA and discharge avoid formulas with 50%+ white (thicker, less soft and breathable).
 - Discharge never needs an underbase. Some shops print clear discharge as an underbase, flash, then LSA on top.
   This shop never flashes discharge (formaldehyde, poor ventilation): never suggest flashing it.
+- Never suggest discharge unless Trevor says the order is discharge (Trevor, voice, 2026-12-21). It works best on 100% cotton. Garment dyed blanks come out more washed out, and hoodies (about 20% polyester) don't discharge well; on those, only when the customer wants a distressed look.
+- Magna HSA on dark shirts is a double hit, like printing white, so it uses about double the ink of a single hit (Trevor, voice, 2026-12-21).
+- Magna is denser than LSA: 800 g fills a 32 oz jar only about 3/5 to 3/4 (Trevor, voice, 2026-12-21).
+- Weigh each jar before and after a run and save it with the order (Trevor, voice, 2026-12-21).
 - White discharge skips the flash on 100% cotton: one hit, then the dryer (Trevor, 2026-12-09, Bulldog #559, 150 black Lane Seven LS15000: "to speed things up i might want to try white discharge tho (that way I wont have to hit flash hit, just hit then down the dryer"). Estimate `(derived)`: about 5 h print flash print at about 30 an hour vs about 2.5 h discharge, the dryer's 90 to 120 an hour at 1:30 to 2:00 the limit; a test shirt first. He will time his runs. On #559 he puts the discharge white on a 125 mesh so he won't have to press hard, and picked discharge for the softer hand too (Trevor, 2026-12-16: "I put it on a 125 mesh screen so I wont have to press so hard) and I chose dishcarge so I wouldnt have to hit flash hit AND these shirts are so thin that softer ink would feel much better").
+- Post expose every screen once it is washed out and dry: back on the light box, both sides, usually 24 s each (Trevor, voice, 2026-12-21). Discharge screens need more: about 1 min in direct sunlight (30 s is probably enough, but harder is better, his rule of thumb), or about 2 min each side on the light box with no sun. Screen hardener can go on discharge screens too; it takes a full day to dry and cure. Why: otherwise the emulsion can come off with discharge and get into the ink, which ruins shirts.
+- Multi-color line up (Trevor, voice, 2026-12-21): which ink goes first varies (Compa: white first, then the grey lined up on top). With several water based colours, move quickly or the ink dries in the screens. Never ink and line up one colour at a time (by the sixth the earlier screens are drying). Ink ONE screen, print it, line up all the other screens (up to six) to that print before any more ink goes in, then trust the line up. Get it right the first time: a small adjustment costs a lot, since the registration marks are now covered. With a black screen, line up to it first: it dries slower and is easier to see.
 - Ink usage per run depends on mesh, stroke count (flood-print vs flood-print-flood-print uses more ink,
   possibly near double, unmeasured) and above all each screen's open area. Trevor will weigh containers
   before and after runs to measure. Mixed discharge left in the screen after a run is thrown out, so a discharge mix is the run's use plus enough to keep the screen covered (Trevor, 2026-12-16: "For discharge i need at least neough to cover the screen so some extra will need to get thrown out"). First measured figure, discharge white on Bulldog #559 (Trevor, 2026-12-16): 8.38 x 17 in back, 46.2 sq in open, 125 mesh, one stroke, 150 prints; 637 g mixed (517 ran out with 25 left, then ~120 g top up), ~30 g tossed (eyeballed, not weighed) = ~607 g used, 4.05 g a print, 0.088 g per sq in a print, 1.7x the app starter rate at 125 (0.05); the screen held only ~30 g at the end. Full log: home repo claude/skills/trevskills-ink-mix/SKILL.md "Discharge white". The app does use an estimate, INK_GRAMS_PER_SQ_IN_PER_STROKE by mesh (110: 0.06, 156: 0.045, 160: 0.044, 200: 0.036, 230: 0.03, 305: 0.02), from inkUsage.ts. The shop calls its 156 mesh "160" (Trevor, 2026-12-09: "i call the 156 meshes 160 (guess that might very ship to shop for billmeez)"), so a 160 in shop talk is the 156 screen.
@@ -754,9 +761,41 @@ Ink mixing structure (Trevor, 2026-10-27):
 - **Plastisol** (built for Screen Print Direct Rapid Cure): no pigment mixing. Each colour is ready to print (pigment + base already in it);
   a mix is colours mixed with colours.
 
+### Compa 560 notes (Trevor, 2026-12-21)
+- Setup he settled on for the fronts (the backs were planned the same): the colors don't overlap (sun taped off on the grey screen, the 6003 C gold straight on the shirt), with ONE flash between the two colors. The grey goes first, the gold second. He likes how it comes out a little better and wants the gold to shine. He thinks the tape on the screen lifts more ink than usual, and the grey is a lot juicier (both his read, not measured). Fronts and backs both ended with a flash between colors; the gold method differs (below).
+- Grey (6218 C, Magna HSA+, 230 mesh film): opaque and the right color in one stop on vintage black, without sending the shirt around again. One hit already looks good; flood, hit, flood, hit looks better. Seen on press with this ink, shirt and mesh: not a rule for all HSA+ or for white, and not checked after the dryer. The gold is Magna HSA, like the grey (see the ink-mix table).
+- The first vintage black fronts have the grey under the gold (no white UB, the grey is the underbase) and the later ones don't. On press the gold popped way better with the grey under it; he switched to save a lot of time and not have to line up so exactly. How many of each, and how they look side by side, is not known.
+- Magna idea, not tested and not a rule: the gold may not need the grey under it. The one stop grey and that idea are for VINTAGE BLACK, a faded, lighter black. On a true black shirt he expects the gold would probably still need the underbase and the grey would need more hits. He may test print on a darker shirt; add the result here if he reports one.
+- Wet on wet was tried on the fronts and backs and dropped. Wet on wet in the usual order (smallest area first: gold sun, then the big grey), the gold lost some opacity to the next hit. Smallest first stays the rule, at that cost. He then reported losing a little of the grey instead and said it still looked good (probably from printing the gold last; he didn't say the order outright).
+- Printing the gold last to keep it brighter: add the result if he reports one.
+- Vintage black needs less ink than true black (any shirt lighter than true black does), so it is a plus for printing.
+- HSA wet on wet stays a flat NO (Trevor, voice, 2026-12-21, on press). What he tried on the Compa #560 backs: gold one hit, flash, gold one hit, then grey flood, hit, flood, hit, wet on wet. It was super bright at first, but later in the run ink built up on the tape and visibly lifted off the print, and one shirt lifted when he paused between colors. A screen without tape might do better (untested). Flash between colors instead.
+- Strokes (Trevor, voice, 2026-12-21): the gold needs one hit when it gets hit again after a flash. Without the second gold: flood, hit, flood, hit, maybe a third.
+- Blank note (Trevor, voice, 2026-12-21): the Cotton Collective tee in vintage black prints really well with no underbase (Magna HSA+ grey and gold). He would normally have used one. It is hard to stick down, so use extra sticky boards.
+- The fronts and backs of this order don't fully match: the gold method differs. He looked and kept it.
+- Final rule: never print wet on wet with HSA, flash between colors, LSA is fine wet on wet. The one exception: the customer wants a washed out look, asked and agreed before the job is on press.
+
+### Print notes (Trevor, 2026-12-22)
+- Fronts match backs: "I typically do the same ink on the front as the back," so he usually prints the front the same way as the back. Compa 560 left chests: same ink as the blue backs, flood print, flood print.
+- Film art placement is made for a press with side clamps, like the shop's Kruzer: the screen slides out much further, so the art's height on the film is forgiving, but it can't slide far left and right. A base clamp (the Riley the shop used to have) slides left and right easily but not far in and out, so the art's height needs more care.
+- Placement confirmed on Compa 560 heather grey tees (tried on an XL, both "on the money"): left chest 4 in down, arched back 3 in down. Use it as the reference for jobs like it. The 2026-12-21 order's placements are confirmed too. "Some of them we maybe don't have it right": don't treat any other saved placement as confirmed unless he said so.
+
+### Print time table (add a row every run)
+One embellishment is printed at a time (a left chest, a back and a sleeve are three separate prints), so print times are per embellishment: one row per embellishment, never one for the whole order. Every run is timed in three parts: lining up, printing, finishing (also called setup, printing, cleanup), plus the full time, one timer from the start of setup until the screen is clean. The full time is what counts for how long a job takes, so estimates count cleanup too (the 12:35 estimate on the 560 blue backs covered printing only). If only the whole job was timed (2026-12-21), save just the full time. Rate each job's difficulty too, so we can pick which jobs an employee is ready for, and note the mesh. Start and stop are what Trevor says out loud, with breaks taken out. Finishing ends when shirts are stacked or folded, ink is off the screens and the screens are ready for the next print. Record his pace each run (fast as he can, normal, slow), and what slowed it down.
+
+| Date | Order | Design and spot | Shirts | Colors | Press | Print recipe | Lining up | Printing | Finishing | Full | Pace | What slowed it down |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-21 | 560 Compa | left chest FRONT, vintage black tees | 46 per the order (count not confirmed) | 2, HSA+ | manual | not recorded | not timed | 58 min (about 1:16 a shirt) | 13 min | 71 min (about 1:33 a shirt) | SLOW (his rating, don't use alone as his normal speed) | trying new things; printing included taping off the sun, setup changes (flash, wet on wet, one flash) and clearing the screen |
+| 2026-12-21 | 560 Compa | BACK 11.8 in, vintage black tees | 46 | 2, HSA | manual | vintage black shirt, no underbase under the gold; gold one hit, flash, gold one hit, then grey flood, hit, flood, hit (the wet on wet try, see Compa 560 notes); flash between colors instead | 21 min (easy: the sun was taped off, so it did not need to be perfect) | 84 min for printing plus folding and cleaning (not split) | included in printing | 105 min (about 2:17 a shirt) | MID | first 10 min slow (about 6 larges), then fast; slowed by phone allow popups, working out the method, a lifted shirt, a tape swap at 10:25 |
+| 2026-12-22 | 560 Compa | BACK, 2167ish blue, heather grey tees | 44 | 1, LSA | manual | 2167ish (ink 141), flood print, flood print (Strokes 2), firm pressure, no flash, one board | not timed (one color, really quick to line up) | 53 min (11:45 AM to 12:38 PM, about 1:12 a shirt), no breaks taken out | 10 min (12:38 to 12:48; "I cleaned the screen and then I just finished pulling the shirt. The final small shirts.") | 63 min (11:45 AM to 12:48 PM, about 1:26 a shirt; setup not timed, so really longer) | medium (talking to Claude on a voice call); difficulty on the easier side | stopping for 2 holes, photos, hunting a shirt in the dryer bin; the extra stroke is a little slower. Every print came out great |
+| 2026-12-22 | 560 Compa | left chest, heather grey tees | 44 | 1, LSA | manual | same ink as the blue backs, flood print, flood print, 160 mesh, smalls last | about 5 min (about 1:04 to 1:09 PM; his guess "like 2 minutes" or "a few minutes") | 32 min (1:09 to 1:41 PM, about 44 s a shirt; the backs of the same shirts took 53 min) | 8 min (1:41 to 1:49 PM, folding the smalls to the mediums as well as cleaning the screen) | 45 min (about 1:04 to 1:49 PM, about 1:01 a shirt; the start may be a minute early or late) | pace and difficulty not said | not said |
+| 2026-12-22 | 560 Compa | crewneck fronts | not said | not said | not said | floods, hits, mesh, pressure, flashes and boards not said | not split out | not split out | not split out | about 1 hr 51 min (about 2:09 to 4:00 PM, cleaning and everything; start approximate: "maybe like 20 minutes after I'd finished up with the front prints of the heather grey") | pace and difficulty not said | he "had to do some other work" around then; not said whether any of it is inside this time |
+
+Every row also records the print recipe (Trevor, voice, 2026-12-21): color order, strokes per color and where it is flashed, plus the shirt color and whether there is an underbase. He wants it for setups and reruns.
+
 Press setup and separations (Trevor, 2026-10-25):
 - **Wet on wet**: on the auto, colours print wet on wet from the **smallest area first** up to the largest
-  (tiny black detail first, but see the black order in the ink facts below, 2026-11-23). Any ink can do it; thin ink (LSA) is easiest. Add **at least one choke** so wet
+  (tiny black detail first, but see the black order in the ink facts below, 2026-11-23). Never wet on wet with HSA: flash between colors. LSA is fine wet on wet (thin ink is easiest). Add **at least one choke** so wet
   colours never meet, and ideally the other colours don't touch.
 - **Inner-only offset** for LSA black: about 0.006–0.01 in (by line thinness), offset inward only, then
   pathfinder; never outward. A choke is a negative offset.
@@ -789,7 +828,7 @@ Press setup and separations (Trevor, 2026-10-25):
   the **inner 17 in**; registration marks may go past it.
 - **Light shirts never get an underbase.**
 - **Ink facts** (Trevor, 2026-11-03):
-  - HSA is Matsui's water-based high-solid line, not OW Stretch. LSA is Matsui 301 RC. LSA and HSA are
+  - HSA is a water-based high-solid line, not OW Stretch; the shop's HSA is Magna (Trevor 2026-12-21: Magna for white and HSA, Matsui for discharge and LSA, never mixed; the strict brand rule is taught in onboarding.md and kept in the ink-mix skill). LSA is Matsui 301 RC. LSA and HSA are
     water-based only.
   - Black in a design prints as **LSA black** (it soaks in and stays soft and breathable). Black order
     (Trevor, 2026-11-23, replaces "always goes first"): "i wouldnt print white ink on white shirts and black only goes before HSA ink, if it is only lsa then black last." and "hsa last". So an all-LSA design prints black last; when HSA is in the design the LSA black goes before the HSA and HSA prints last, on a light shirt too. The high-density black exception of 2026-11-03 stays. Still open: which shirts count as light (no white ink on white shirts).
@@ -797,8 +836,24 @@ Press setup and separations (Trevor, 2026-10-25):
   - The water-based white is always **Magna white** (Trevor prefers how it feels; other shops use Matsui
     OW Stretch white).
   - Whether a print needs an underbase depends on how dark the garment is and on the ink type.
+  - No separate white underbase: a design colour can be the underbase (Trevor, voice, 2026-12-21). He picks the one
+    closest to white, with the least pigment in it, because it shows up best on a dark shirt. He checks it the other
+    way round too: which colour would show through the other? Example, Compa #560 on Vintage Black: the 6218 C grey
+    is the base and the 6003 C gold prints on top. The gold hides the grey under it, but a grey on top would likely
+    let the yellow show through. His feel, not measured. To do: check it on the finished #560 print and write down
+    the result here.
+  - Many shops would add a third screen, a plain white underbase, and never use a design colour as the base. On our
+    manual press we use the colour as the base because it saves a screen and a lot of time (Trevor, voice, 2026-12-21).
   - Underbase choke starts at 0.008 in and is adjusted per design: too much choke leaves the top colour
     with no underbase under it.
+
+### Fumes when flashing (safety; Trevor, 2026-12-21, by voice, on press; the short version is in onboarding.md "Fumes and your lungs")
+- Which shirts: some shirts give off fumes when flashed, which Trevor thinks comes from how they're dyed. The vintage black Cotton Collective tees do it. The shop has poor ventilation.
+- What the gas is has not been identified. Trevor's words: "some kind of CO2 or something. I don't know".
+- Respirator: wear one with gas and vapor cartridges when flashing them. He uses olive formaldehyde cartridges, the same ones he uses for discharge. A dust mask or N95 only stops particles, not gases. The 3M 6005 cartridge is made for formaldehyde and organic vapors (added by Claude, source: 3M's cartridge guide, https://multimedia.3m.com/mws/media/565214O).
+- Air: open the doors and run a fan that pushes air out (added by Claude).
+- Air monitor by the flash that reads CO2, TVOC and HCHO (formaldehyde). Any brand works. Example: https://www.newegg.com/p/295-00MF-00002
+- If the numbers jump, or eyes, nose or throat burn, stop flashing and get fresh air. A low number doesn't prove the air is safe, because cheap monitors aren't exact (added by Claude).
 
 ### Still open
 

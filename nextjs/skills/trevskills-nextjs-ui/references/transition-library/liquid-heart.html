@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Liquid heart</title>
+<style>
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+:root{--brand:#4f46e5;--ink:#111827;--bg:#f8fafc}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input{font:inherit;color:inherit;min-width:44px;min-height:44px;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.stage{position:relative;width:100%;height:100%;display:grid;place-items:center;padding:12px;overflow:hidden}
+.btn{border:0;border-radius:22px;padding:0 20px;background:var(--brand);color:var(--bg);font-weight:600}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.col{display:grid;gap:8px;justify-items:center}
+.hb{width:150px;height:150px;border:0;background:none;padding:0;border-radius:50%}
+.hb svg{width:100%;height:100%;display:block;overflow:visible}
+.out{fill:none;stroke:var(--brand);stroke-width:1.2;stroke-linejoin:round}
+.liq{transform:translateY(20px);transition:transform .9s cubic-bezier(.3,.7,.3,1)}
+.wave{transform-origin:12px 12px}
+.on .liq{transform:translateY(0)}
+.on .wave{animation:slosh 1.4s ease-out}
+.off .wave{animation:slosh2 .8s ease-out}
+.fillc{fill:var(--brand)}
+@keyframes slosh{0%{transform:rotate(-14deg)}25%{transform:rotate(10deg)}50%{transform:rotate(-6deg)}75%{transform:rotate(3deg)}100%{transform:rotate(0deg)}}
+@keyframes slosh2{0%{transform:rotate(8deg)}50%{transform:rotate(-5deg)}100%{transform:rotate(0deg)}}
+
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="stage" id="stage">
+<div class="col"><button class="hb off" id="b" type="button" aria-pressed="false" aria-label="Like"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><clipPath id="hc"><path d="M12 21s-8-5.4-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.6-8 11-8 11z"></path></clipPath></defs><g clip-path="url(#hc)"><g class="liq"><g class="wave"><rect class="fillc" x="-14" y="4" width="52" height="40"></rect></g></g></g><path class="out" d="M12 21s-8-5.4-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.6-8 11-8 11z"></path></svg></button><p class="sr" id="s" role="status"></p></div>
+</main>
+<script>
+var RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+(function(){var q=new URLSearchParams(location.search),r=document.documentElement;
+['brand','ink','bg'].forEach(function(k){var v=q.get(k);if(v&&/^#?[0-9a-f]{3,8}$/i.test(v)){r.style.setProperty('--'+k,(v.charAt(0)==='#'?'':'#')+v);}});})();
+
+var b=document.getElementById('b'),s=document.getElementById('s');
+b.addEventListener('click',function(){var on=b.getAttribute('aria-pressed')!=='true';
+b.setAttribute('aria-pressed',on?'true':'false');b.classList.remove('on','off');
+void b.getBoundingClientRect();b.classList.add(on?'on':'off');s.textContent=on?'Liked':'Unliked';});
+
+</script>
+</body>
+</html>

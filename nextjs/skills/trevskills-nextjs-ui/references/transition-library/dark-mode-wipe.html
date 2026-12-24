@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dark mode wipe</title>
+<style>
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+:root{--brand:#4f46e5;--ink:#111827;--bg:#f8fafc}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input{font:inherit;color:inherit;min-width:44px;min-height:44px;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.stage{position:relative;width:100%;height:100%;display:grid;place-items:center;padding:12px;overflow:hidden}
+.btn{border:0;border-radius:22px;padding:0 20px;background:var(--brand);color:var(--bg);font-weight:600}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.page{position:absolute;left:0;top:0;width:100%;height:100%;padding:16px;background:var(--bg);color:var(--ink);display:grid;align-content:center;gap:8px}
+.page.dark{background:var(--ink);color:var(--bg)}
+.page h2{font-size:1.3rem;max-width:12em}
+.page p{max-width:22em;font-size:.9rem;opacity:.85}
+.tg{position:absolute;right:12px;top:12px;width:48px;height:48px;border:2px solid currentColor;border-radius:50%;background:none;padding:0;font-size:1.3rem;line-height:1}
+.ghost{z-index:5;pointer-events:none;clip-path:circle(0px at var(--cx,90%) var(--cy,10%));transition:clip-path .7s cubic-bezier(.5,0,.2,1)}
+.ghost.go{clip-path:circle(var(--r,600px) at var(--cx,90%) var(--cy,10%))}
+.tag{display:inline-block;width:fit-content;padding:2px 10px;border-radius:12px;background:var(--brand);color:var(--bg);font-size:.8rem;font-weight:700}
+
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="stage" id="stage">
+<div class="page" id="p"><button class="tg" id="t" type="button" aria-pressed="false" aria-label="Dark mode"><span aria-hidden="true">&#9680;</span></button><span class="tag">New</span><h2>Theme spreads like ink</h2><p>Press the circle: the other theme grows out of it.</p></div>
+</main>
+<script>
+var RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+(function(){var q=new URLSearchParams(location.search),r=document.documentElement;
+['brand','ink','bg'].forEach(function(k){var v=q.get(k);if(v&&/^#?[0-9a-f]{3,8}$/i.test(v)){r.style.setProperty('--'+k,(v.charAt(0)==='#'?'':'#')+v);}});})();
+
+var st=document.getElementById('stage'),p=document.getElementById('p'),t=document.getElementById('t'),dark=false,ghost=null,fb=0;
+function commit(){clearTimeout(fb);if(!ghost){return;}dark=ghost.classList.contains('dark');p.classList.toggle('dark',dark);t.setAttribute('aria-pressed',dark?'true':'false');ghost.remove();ghost=null;}
+t.addEventListener('click',function(){
+commit();var next=!dark;
+if(RM){ghost=p.cloneNode(true);ghost.classList.toggle('dark',next);commit();return;}
+var sr=st.getBoundingClientRect(),r=t.getBoundingClientRect(),cx=r.left+r.width/2-sr.left,cy=r.top+r.height/2-sr.top;
+ghost=p.cloneNode(true);ghost.removeAttribute('id');ghost.classList.add('ghost');ghost.classList.toggle('dark',next);ghost.setAttribute('aria-hidden','true');ghost.setAttribute('inert','');
+ghost.style.setProperty('--cx',cx+'px');ghost.style.setProperty('--cy',cy+'px');ghost.style.setProperty('--r',Math.hypot(sr.width,sr.height)+'px');
+[].forEach.call(ghost.querySelectorAll('[id]'),function(n){n.removeAttribute('id');});
+st.appendChild(ghost);void ghost.getBoundingClientRect();ghost.classList.add('go');
+var g=ghost;g.addEventListener('transitionend',function(){if(ghost===g){commit();}});
+fb=setTimeout(function(){if(ghost===g){commit();}},900);});
+
+</script>
+</body>
+</html>
