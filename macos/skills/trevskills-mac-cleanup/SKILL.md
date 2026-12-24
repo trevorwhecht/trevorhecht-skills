@@ -7,7 +7,7 @@ description: Use when a Mac is low on disk space, "System Data" is huge, running
 
 ## Overview
 
-Reclaims disk space and audits a Mac safely. **Dry-run first, always.** Regenerable caches are deleted; user files (the "Asset" sweep) are moved to Trash, never `rm`'d; the audit is fully read-only; iCloud offload keeps files in the cloud. Message CONTENT and credentials are never touched.
+Reclaims disk space and audits a Mac safely. **Dry-run first, always.** Regenerable caches are deleted; user files (the "Asset" sweep) are moved to Trash, never `rm`'d; the audit is fully read-only; iCloud offload keeps files in the cloud. Message CONTENT and credentials are never touched, except the one `messages-media` sweep below.
 
 Two engines in this folder:
 - `trevskills-mac-cleanup.sh` — cache cleanup, Asset sweep, iCloud offload. Dry-run by default.
@@ -31,6 +31,7 @@ Trevor wants a **full report every single time this skill is used**. Workflow:
    Files always go to `~/.Trash` (recoverable ~30 days), never `rm` — that safety property is what makes the automatic sweep acceptable, so never "optimize" it into a delete.
 2d. **Always run the safe cache set, the build caches and both sweeps, and apply them, no approval step** (Trevor 2026-12-14: "I want you to not ask me anymore for mac clean up just clean what should be cleaned"):
    `./trevskills-mac-cleanup.sh clean`, `clean build-caches`, `worktrees` (scrum worktrees of done/aborted jobs) and `transcripts` (Claude transcripts older than 10 days and than every scrum digest's read window), each as a dry-run whose list goes in the report, then the same command with `--apply`.
+   `messages-media` is applied with no approval only when free disk is under 10 GB (after the sweeps above); list its files and count in the report. It is the sole exception to "Message CONTENT is never touched" (Trevor 2026-12-23).
    The one check kept: `transcripts --apply` always runs with the digest floor and, until the scrum board defines `E2E_BEFORE`, the e2e week floor the script computes, never a shorter cutoff, so no transcript is archived before a digest has read it. `build-caches` keeps a `.next`/`.turbo` dir a process has open (`[in use, kept]`) and the build caches of a scrum worktree whose job is not done or aborted (`[live job, kept]`). Name any branch the apply kept as unmerged so the user can `git branch -D` it by hand.
    Still asked first: `clean system-caches` (it removes ms-playwright browsers), app or app data removal, iCloud offload, snapshots (admin password) and audit removals.
 2e. **Deeper dig (when he asks "what else is using space")** — `audit storage` in one go: space map, system data, leftovers of uninstalled apps, apps unopened 180+ days, large files. List what you find, Trash only what he approves (`mv` into `~/.Trash`; a root-owned `/Applications` app he approved goes to the Trash through Finder: `osascript -e 'tell application "Finder" to delete (POSIX file "<app path>" as alias)'` (macOS asks for his password when needed; worked for Zoom 2026-12-05). Never list an approved removal for him to do by hand). Found 2026-10-28: ~2.5 GB of uninstalled-app leftovers, Discord/Postman/Zoom unused, Claude desktop's 11 GB VM (he uses only the terminal and Chrome).
@@ -48,7 +49,7 @@ The report persists free-space + timestamp to `~/.mac-cleanup/last-run`, so each
 
 `auto.py check` (LaunchAgent `com.trevskills.mac-cleanup-auto`, every 30 min, installed with `auto.py install`) starts this skill as `/trevskills-mac-cleanup auto <disk|ram|swap>` with the readings and `baseline_kb` in the prompt. Nobody is there: pick what to clear and apply it, with no approval step (the dry-run-first and approval gates above are for a person at the keyboard). Run only the skill script's `scan`, `clean`, `assets`, `transcripts`, `worktrees`, `processes` and `report`, `kill`, `osascript` and files under `~/.mac-cleanup/auto/`.
 
-- **disk** trigger is run by `auto.py` itself with no Claude (it works when the Claude account is at its limit, and cool down does not block it): it runs, each step on its own so one failing never stops the next, `clean --apply`, `clean build-caches --apply`, `assets trash --apply`, `transcripts --apply` (the digest floor stays) and `worktrees --apply`, then the report and notification below. While free disk is under the scrum launch floor it may repeat after 1 h, otherwise after 6 h.
+- **disk** trigger is run by `auto.py` itself with no Claude (it works when the Claude account is at its limit, and cool down does not block it): it runs, each step on its own so one failing never stops the next, `clean --apply`, `clean build-caches --apply`, `assets trash --apply`, `transcripts --apply` (the digest floor stays) and `worktrees --apply`, then `messages-media --apply` only if free disk (re-read) is still under 10 GB, then the report and notification below. While free disk is under the scrum launch floor it may repeat after 1 h, otherwise after 6 h.
 - **ram** or **swap** trigger may run `processes reset --apply`, and may `kill` a swap holder only when `processes` marks it `ORPHAN` and `STOP FIRST` and it is not live work and not `USED BY`.
 - **Never**: `clean system-caches`, app or app data removal, iCloud offload, tabs, Messages, emptying Trash, any `rm` outside the safe cache set.
 
@@ -56,7 +57,7 @@ End with `report <baseline_kb>` saved to `~/.mac-cleanup/auto/<date>.md`, then o
 
 ## Safety model
 
-- **Cache purge** never touches `~/Documents`, `~/Desktop`, `~/Downloads`, `~/Developer`, `~/Pictures`, `~/Movies`, `.ssh`, `.gnupg`, Keychains, `~/Library/Messages` content, or any `*.photoslibrary`.
+- **Cache purge** never touches `~/Documents`, `~/Desktop`, `~/Downloads`, `~/Developer`, `~/Pictures`, `~/Movies`, `.ssh`, `.gnupg`, Keychains, `~/Library/Messages` content (the one exception is `messages-media`: Trevor 2026-12-23 allowed deleting Messages photos and videos older than 30 days when disk is short), or any `*.photoslibrary`.
 - **Asset sweep** moves to `~/.Trash` (recoverable ~30 days). Matches ONLY Illustrator default-export names (`Asset`, `Asset 3`, `Asset 15@300x`); excludes `*.photoslibrary`, `~/Library`, keys, `node_modules`, `.git`, `*FINAL*`.
 - **Audit changes nothing.** It reports and raises questions; the user decides.
 - **Offload** keeps the file in iCloud and only evicts the local copy (re-downloads on demand).
@@ -89,6 +90,7 @@ End with `report <baseline_kb>` saved to `~/.mac-cleanup/auto/<date>.md`, then o
 | `./trevskills-mac-cleanup.sh offload evict "<path>"` | Free local copy of an iCloud-Drive file (stays in cloud). |
 | `./trevskills-mac-cleanup.sh offload move "<path>" [--apply]` | Move a local file into iCloud Drive, then evict. |
 | `./trevskills-mac-cleanup.sh worktrees [--apply]` | List (or remove) scrum worktrees of `done`/`aborted` board jobs (a dir git no longer lists goes to `~/.Trash`); deletes the `scrum/<id>` branch only if merged (`branch -d`). |
+| `./trevskills-mac-cleanup.sh messages-media [--apply]` | List (or really delete, no Trash) photos/videos (heic heif jpg jpeg png gif webp tif tiff bmp mov mp4 m4v 3gp avi) in `~/Library/Messages/Attachments` older than `MESSAGES_MEDIA_DAYS` (default 30); prints file count and GB. Never other extensions or `chat.db*`; symlinks not followed. |
 | `./trevskills-mac-cleanup.sh transcripts [--apply]` | List (or gzip-archive to `~/.claude/transcript-archive`) Claude transcripts older than 10 days and than the earliest time any registered project's next digest reads from (30 days if board.py or the registry can't be read); verified before the original is removed. |
 | `./trevskills-mac-cleanup.sh transcripts ship` / `transcripts fetch <YYYY-MM>` | Send archived transcripts to the shop Mac encrypted (key in `~/.config/secrets/transcript-archive.env`, index `shipped.tsv`), or bring that month's shipped sessions back into the archive folder. |
 | `./trevskills-mac-cleanup.sh transcripts restore <session id>` | Gunzip that archived chat (main file and subagents) back under `~/.claude/projects` so `claude --resume` opens it; refuses to overwrite an existing file. |
@@ -170,7 +172,7 @@ That clears the pin, offloads everything in one shot, frees the local space, and
 
 ## Messages (not automated — pointer only)
 
-Trimming old messages is done by the user in **Messages → Settings → General → Keep Messages** (30 Days / 1 Year / Forever). With Messages-in-iCloud ON, that deletion syncs to all devices. This tool deliberately does **not** touch Messages content — only the regenerable `messages-cache` category clears the local cache.
+Trimming old messages is done by the user in **Messages → Settings → General → Keep Messages** (30 Days / 1 Year / Forever). With Messages-in-iCloud ON, that deletion syncs to all devices. This tool deliberately does **not** touch Messages content, with one exception: `messages-media` deletes photos and videos older than 30 days from `~/Library/Messages/Attachments` when free disk is under 10 GB (Trevor, 2026-12-23: old Messages media may go when disk is short). Texts and `chat.db` stay. Otherwise only the regenerable `messages-cache` category clears the local cache.
 
 ## Contacts: new iPhone contacts not showing on the Mac (hard-won lessons)
 

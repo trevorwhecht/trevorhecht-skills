@@ -427,5 +427,74 @@ class Sweeps(unittest.TestCase):
             self.assertFalse(dead.exists())
 
 
+class MessagesMedia(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.home = Path(self.tmp.name)
+        self.env = env_for(self.home, self.home / "projects.json")
+        self.att = self.home / "Library" / "Messages" / "Attachments" / "ab" / "11"
+        self.att.mkdir(parents=True)
+        self.files = {}
+        for name, days in (("old.MOV", 40), ("old.heic", 45), ("new.jpg", 5), ("old.pdf", 40), ("old.ai", 40),
+                           ("mid.mp4", 60), ("old.JPEG", 31)):
+            self.add(self.att / name, days)
+        self.db = self.home / "Library" / "Messages" / "chat.db"
+        self.add(self.db, 400)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def add(self, path, days):
+        path.write_bytes(b"x" * 1024)
+        t = time.time() - days * 86400
+        os.utime(path, (t, t))
+
+    def test_dry_run_lists_old_media_and_deletes_nothing(self):
+        out = run(self.env, "messages-media")
+        self.assertIn("DRY RUN", out)
+        self.assertIn("would remove " + str(self.att / "old.MOV"), out)
+        self.assertIn("would remove " + str(self.att / "old.heic"), out)
+        self.assertIn("would remove " + str(self.att / "old.JPEG"), out)
+        self.assertIn("would remove " + str(self.att / "mid.mp4"), out)
+        self.assertNotIn("new.jpg", out)
+        self.assertNotIn("old.pdf", out)
+        self.assertIn("4 Messages media file(s), 0.00 GB", out)
+        for name in ("old.MOV", "old.heic", "old.JPEG", "mid.mp4", "old.pdf"):
+            self.assertTrue((self.att / name).exists())
+
+    def test_apply_deletes_only_old_media(self):
+        out = run(self.env, "messages-media", "--apply")
+        self.assertIn("4 Messages media file(s)", out)
+        for name in ("old.MOV", "old.heic", "old.JPEG", "mid.mp4"):
+            self.assertFalse((self.att / name).exists(), name)
+        for name in ("new.jpg", "old.pdf", "old.ai"):
+            self.assertTrue((self.att / name).exists(), name)
+        self.assertTrue(self.db.exists())
+        self.assertFalse((self.home / ".Trash").exists())
+
+    def test_days_env_keeps_younger_files(self):
+        out = run(dict(self.env, MESSAGES_MEDIA_DAYS="90"), "messages-media", "--apply")
+        self.assertIn("0 Messages media file(s)", out)
+        self.assertTrue((self.att / "mid.mp4").exists())
+        self.assertTrue((self.att / "old.MOV").exists())
+        out = run(dict(self.env, MESSAGES_MEDIA_DAYS="50"), "messages-media", "--apply")
+        self.assertFalse((self.att / "mid.mp4").exists())
+        self.assertTrue((self.att / "old.MOV").exists())  # 40 days < 50
+
+    def test_symlink_out_of_folder_not_followed(self):
+        outside = self.home / "elsewhere"
+        outside.mkdir()
+        self.add(outside / "keep.mov", 100)
+        (self.att / "link").symlink_to(outside)
+        (self.att / "linkfile.mov").symlink_to(outside / "keep.mov")
+        run(self.env, "messages-media", "--apply")
+        self.assertTrue((outside / "keep.mov").exists())
+
+    def test_missing_folder_is_skipped(self):
+        with tempfile.TemporaryDirectory() as t:
+            out = run(env_for(Path(t), Path(t) / "p.json"), "messages-media", "--apply")
+            self.assertIn("0 Messages media file(s)", out)
+
+
 if __name__ == "__main__":
     unittest.main()

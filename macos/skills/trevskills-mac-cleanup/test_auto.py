@@ -93,6 +93,14 @@ class Auto(unittest.TestCase):
         self.check(SCRUM_FREE_DISK_GB="5")
         self.assertIn("Under 10 GB free", (self.dir / "osa.log").read_text())
 
+    def test_messages_media_only_while_still_under_min(self):
+        self.check(SCRUM_FREE_DISK_GB="5")
+        self.assertEqual(self.script_log().splitlines()[-3:],
+                         ["worktrees --apply", "messages-media --apply", "report 4882812"])
+        (self.dir / "script.log").unlink()
+        self.check(SCRUM_FREE_DISK_GB="14")
+        self.assertNotIn("messages-media", self.script_log())
+
     def test_held_disk_repeats_after_1h(self):
         (self.dir / "last-run").write_text(str(int(time.time()) - 2 * 3600))
         self.check(SCRUM_FREE_DISK_GB="5")
