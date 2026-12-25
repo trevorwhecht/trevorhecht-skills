@@ -15,7 +15,7 @@ Two engines in this folder:
 
 ## Emptying the Trash
 
-On the main Mac, when Trevor asks to empty the Trash, run `~/.claude/skills/trevskills-mac-cleanup/trevskills-mac-cleanup.sh empty-trash --apply` right then, with no dry run first and no second approval. Type it exactly so, as its own Bash call (no `cd`, pipe or `&&`), so an allow rule can match it. It permanently deletes everything in `~/.Trash` and the iCloud Drive Trash, at any age. Report what was removed and the GB freed, plus any `[not removed]` item.
+On the main Mac, when Trevor asks to empty the Trash, run `~/.claude/skills/trevskills-mac-cleanup/trevskills-mac-cleanup.sh empty-trash --apply` right then, with no dry run first and no second approval. Type it exactly so, as its own Bash call (no `cd`, pipe or `&&`), so an allow rule can match it. It permanently deletes everything in `~/.Trash`, the iCloud Drive Trash and the Trash of each external drive (`/Volumes/*/.Trashes/<uid>`), at any age. Report what was removed and the GB freed, plus any `[not removed]` item.
 
 If macOS or Claude Code refuses, name the one step he must take and stop:
 - macOS (`cannot read ...`): System Settings > Privacy & Security > Full Disk Access, turn on the app or program that ran the command.
@@ -103,7 +103,7 @@ End with `report <baseline_kb>` saved to `~/.mac-cleanup/auto/<date>.md`, then o
 | `./trevskills-mac-cleanup.sh offload move "<path>" [--apply]` | Move a local file into iCloud Drive, then evict. |
 | `./trevskills-mac-cleanup.sh worktrees [--apply]` | List (or remove) scrum worktrees of `done`/`aborted` board jobs (a dir git no longer lists goes to `~/.Trash`); deletes the `scrum/<id>` branch only if merged (`branch -d`). |
 | `./trevskills-mac-cleanup.sh messages-media [--apply]` | List (or really delete, no Trash) photos/videos (heic heif jpg jpeg png gif webp tif tiff bmp mov mp4 m4v 3gp avi) in `~/Library/Messages/Attachments` older than `MESSAGES_MEDIA_DAYS` (default 30); prints file count and GB. Never other extensions or `chat.db*`; symlinks not followed. |
-| `./trevskills-mac-cleanup.sh empty-trash [--apply]` | List (or permanently delete) everything in `~/.Trash` and the iCloud Drive Trash, any age, with sizes, GB and free space; appends each removal to `~/.mac-cleanup/emptied.log`. External drives' Trash is not touched. |
+| `./trevskills-mac-cleanup.sh empty-trash [--apply]` | List (or permanently delete) everything in `~/.Trash`, the iCloud Drive Trash and your Trash on each external drive (`/Volumes/*/.Trashes/<uid>`), any age, with sizes, GB and the startup disk's free space; appends each removal to `~/.mac-cleanup/emptied.log`. |
 | `./trevskills-mac-cleanup.sh transcripts [--apply]` | List (or gzip-archive to `~/.claude/transcript-archive`) Claude transcripts older than 10 days and than the earliest time any registered project's next digest reads from (30 days if board.py or the registry can't be read); verified before the original is removed. |
 | `./trevskills-mac-cleanup.sh transcripts ship` / `transcripts fetch <YYYY-MM>` | Send archived transcripts to the shop Mac encrypted (key in `~/.config/secrets/transcript-archive.env`, index `shipped.tsv`), or bring that month's shipped sessions back into the archive folder. |
 | `./trevskills-mac-cleanup.sh transcripts restore <session id>` | Gunzip that archived chat (main file and subagents) back under `~/.claude/projects` so `claude --resume` opens it; refuses to overwrite an existing file. |

@@ -26,7 +26,7 @@
 #   trevskills-mac-cleanup.sh report [baseline_free_kb] # GB freed + memory + maintenance plan
 #   trevskills-mac-cleanup.sh worktrees [--apply]  # remove scrum worktrees of done/aborted jobs
 #   trevskills-mac-cleanup.sh messages-media [--apply] # delete photos/videos in ~/Library/Messages/Attachments older than MESSAGES_MEDIA_DAYS (default 30); real delete, no Trash
-#   trevskills-mac-cleanup.sh empty-trash [--apply] # PERMANENTLY delete everything in ~/.Trash and the iCloud Drive Trash, any age
+#   trevskills-mac-cleanup.sh empty-trash [--apply] # PERMANENTLY delete everything in ~/.Trash, the iCloud Drive Trash and external drives' Trash, any age
 #   trevskills-mac-cleanup.sh transcripts [--apply] # gzip-archive Claude transcripts older than 10 days and every digest's window; transcripts restore <session id> puts one back
 #   trevskills-mac-cleanup.sh transcripts ship     # send archived transcripts to the shop Mac (encrypted) and index them; --apply runs it after archiving
 #   trevskills-mac-cleanup.sh transcripts fetch <YYYY-MM> # bring that month's shipped sessions back into the archive
@@ -824,18 +824,19 @@ messages_media() {
 }
 
 # --- empty-trash: empty the Trash for good ----------------------------------
-# Removes what is inside ~/.Trash and the iCloud Drive Trash, any age, and nothing else.
-# Both folders stay. PERMANENT: no prompt, no sudo, no chflags.
+# Removes what is inside ~/.Trash, the iCloud Drive Trash and /Volumes/*/.Trashes/<uid>, any age,
+# and nothing else. The folders stay. PERMANENT: no prompt, no sudo, no chflags.
+# MAC_CLEANUP_VOLUMES replaces /Volumes in tests.
 empty_trash() {
   local apply=0 a
   for a in "$@"; do
     [[ "$a" == "--apply" ]] || { echo "empty-trash: unknown argument '$a' (only --apply); nothing removed"; return 2; }
     apply=1
   done
-  python3 - "$apply" "$HOME_DIR" <<'PY'
+  python3 - "$apply" "$HOME_DIR" "${MAC_CLEANUP_VOLUMES:-/Volumes}" <<'PY'
 import os, shutil, stat, sys, time
 
-apply, home = sys.argv[1] == "1", sys.argv[2]
+apply, home, volumes = sys.argv[1] == "1", sys.argv[2], sys.argv[3]
 sys.stdout.reconfigure(errors="replace")
 
 
@@ -894,7 +895,18 @@ def log(line):
 print(">>> APPLY — permanently deleting what is in the Trash" if apply else ">>> DRY RUN — nothing will be removed (add --apply)")
 before, count, total, skipped, stuck, unreadable = free_gb(), 0, 0, 0, 0, 0
 logged = False
-for folder in (os.path.join(home, ".Trash"), os.path.join(home, "Library", "Mobile Documents", ".Trash")):
+folders = [os.path.join(home, ".Trash"), os.path.join(home, "Library", "Mobile Documents", ".Trash")]
+try:
+    drives = sorted(os.listdir(volumes))
+except OSError:
+    drives = []
+for drive in drives:
+    root = os.path.join(volumes, drive)
+    trashes = os.path.join(root, ".Trashes")
+    # The startup disk appears under /Volumes as a symlink to /; never follow one.
+    if not (os.path.islink(root) or os.path.islink(trashes)):
+        folders.append(os.path.join(trashes, str(os.getuid())))
+for folder in folders:
     if os.path.islink(folder):
         print(f"   note: {folder} is a symlink; skipped")
         skipped += 1
