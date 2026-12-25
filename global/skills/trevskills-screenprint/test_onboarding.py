@@ -68,6 +68,28 @@ class OnboardingTest(unittest.TestCase):
                     if "OPEN" in box:
                         self.assertTrue(box.endswith("(OPEN)"), box)
 
+    def test_checklists_cover_tasks(self):
+        tasks = {
+            "Day one: safety": [
+                "drop the dryer setting and lift the gates",
+                "bin back in its spot", "biggest sizes first"],
+            "Day one: one job start to finish": [
+                "pick a squeegee", "flood and passes", "onto pellon",
+                "write down the run", "fix placement mid run",
+                "front pocket", "fix a ruined shirt"],
+            "Week one": [
+                "same stroke on both layers", "restick"],
+            "Later: multi-color and discharge": [
+                "stopper screen", "board temperature"],
+            "Ink mixing day": ["RV additive"],
+        }
+        for name, phrases in tasks.items():
+            with self.subTest(stage=name):
+                body = stage(name)
+                block = body[body.index("### Checklist: "):]
+                boxes = [l for l in block.splitlines() if l.startswith("- [ ] ")]
+                self.assert_phrases("\n".join(boxes), phrases)
+
     def test_see_pointers_name_headings(self):
         names = headings()
         for pointer in re.findall(r"\(see ([^)]+)\)", GUIDE, re.I):

@@ -97,6 +97,9 @@ Tick a box only after you've done it with Trevor watching.
 
 - [ ] Watch the dryer bin and keep it from overfilling
 - [ ] Flip off the flash switches over a hoodie's kangaroo pocket
+- [ ] On hoodies, drop the dryer setting and lift the gates
+- [ ] Put the bin back in its spot after pulling shirts out
+- [ ] On a hoodie run with big sizes, print the biggest sizes first
 - [ ] Open the shop door before printing, the dryer or the flash
 - [ ] Wear your respirator for polyester
 - [ ] Wear the formaldehyde cartridges when flashing a shirt that gives off fumes
@@ -287,14 +290,23 @@ OPEN: box labels.
 Tick a box only after you've done it with Trevor watching.
 
 - [ ] Count the shirts in before any ink goes on the screen
+- [ ] Choose the right ink for the garment
 - [ ] Stack them in size order and pull the table to your hip
 - [ ] Turn the dryer on before the first shirt
 - [ ] Load each size by the collar
+- [ ] Start with the front pocket when there is also a back print
 - [ ] Tape the screen: the right tape, marks and pinholes covered, no bubbles
+- [ ] Pick a squeegee just slightly wider than the print
+- [ ] Do the flood and passes for the job
 - [ ] Look closely at the first printed shirt
 - [ ] Check your hands every time you leave the ink area
+- [ ] Keep the ink jars and rims clean, and put only as much ink on the screen as you need
+- [ ] Fix placement mid run by moving the laser
+- [ ] Fix a ruined shirt, or call it when it can't be fixed
+- [ ] Clear a screen onto pellon
 - [ ] Flag a misprint or defect with blue masking tape
 - [ ] Flag each size down the dryer
+- [ ] Write down the run: floods, hits, passes, mesh and times
 - [ ] Check the bottom of the bin, then turn the dryer off
 - [ ] Fold and box
 - [ ] Loading the press, step by step (OPEN)
@@ -368,6 +380,7 @@ Opening the shop needs nothing special. To close, turn off the lights, the heat 
 Tick a box only after you've done it with Trevor watching.
 
 - [ ] Clean the screen at the end of the job, all ink out
+- [ ] Decide whether to clean the screen or fold first
 - [ ] Wash out a screen with the gun kept back
 - [ ] Wash the squeegees and dry them on the dehumidifier
 - [ ] Scrub a green pallet
@@ -509,9 +522,11 @@ Tick a box only after you've done it with Trevor watching.
 - [ ] Check off contact, then register a screen in three steps
 - [ ] Place a print by size, using the XL numbers
 - [ ] Set the board stickiness for the shirt
+- [ ] Restick the board when a shirt comes off too easily
 - [ ] Check and fix lint on a hoodie board
 - [ ] Finish a stroke at one steady speed
 - [ ] Position the flash and set the time for the garment
+- [ ] Use the same stroke on both layers of a print-flash-print
 - [ ] Clear a Permaset clog in order
 - [ ] Keep Magna from getting sticky
 - [ ] Use retarder spray only when walking away
@@ -592,6 +607,8 @@ Tick a box only after you've done it with Trevor watching.
 - [ ] Check every screen can reach the registration marks
 - [ ] Line up the darkest screen first and tape all screens before ink
 - [ ] Line up LSA a little high, HSA on the marks
+- [ ] Keep the board temperature at about 130F, never over 140F
+- [ ] Set up a stopper screen
 - [ ] Print the last color before pulling the shirt
 - [ ] Post expose a discharge screen
 - [ ] The full quick multi-color setup (OPEN)
@@ -640,6 +657,7 @@ Tick a box only after you've done it with Trevor watching.
 - [ ] Read the label and match the pigment brand
 - [ ] Match each pigment name and code, then shake it
 - [ ] Tare, add Quick Additive first, then pigments on the small scale
+- [ ] Add RV additive to an LSA mix with matte white
 - [ ] Switch to the bigger scale and add the base
 - [ ] Drill it, wipe the sides and rim, rinse the bit
 - [ ] Which HSA brand rule applies to Permaset (OPEN)
