@@ -43,6 +43,7 @@ Keep transitions fast and purposeful. Decorative-only animation is noise.
 - **Interruptible (WWDC):** an animation can be grabbed or reversed mid-move; drive it from state (a CSS transition or spring), never a fixed keyframe that must finish first.
 - **Redirectable (WWDC):** a new tap during a move retargets from the current position, never snapping back to the start.
 - **Velocity carries over (WWDC):** a swipe or drag released while moving continues at that speed; it does not stop dead or restart slow.
+- **One swipe, one small step (scroll-driven film):** an animation played by scrolling moves its frame in proportion to the distance scrolled, over a track long enough that one small swipe shows only a small part, never the ENTIRE animation. Fixed clips or snap stops fired by a swipe do not meet this (Trevor 2026-12-21: "animation shouldnt scroll the ENTIRE way thought the animation with one lil swipe").
 - **Springs over curves (WWDC):** gesture-driven motion settles with a spring (damping, no long bounce); fixed-duration easing is for non-gesture changes.
 - **Rubber band (WWDC):** dragging past an edge resists in proportion to the distance, never a hard wall.
 - **Follow the finger (WWDC):** a dragged element tracks the pointer one to one while held, with no easing lag.
