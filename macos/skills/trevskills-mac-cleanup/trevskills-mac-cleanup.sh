@@ -832,7 +832,7 @@ empty_trash() {
     apply=1
   done
   python3 - "$apply" "$HOME_DIR" <<'PY'
-import os, shutil, stat, sys
+import os, shutil, stat, sys, time
 
 apply, home = sys.argv[1] == "1", sys.argv[2]
 sys.stdout.reconfigure(errors="replace")
@@ -867,38 +867,65 @@ def free_gb():
 
 
 def remove(path):
-    if stat.S_ISDIR(os.lstat(path).st_mode):
-        shutil.rmtree(path, ignore_errors=True)
-    else:
-        os.unlink(path)
+    """Remove path as far as it goes; False when something of it is left."""
+    try:
+        if stat.S_ISDIR(os.lstat(path).st_mode):
+            shutil.rmtree(path, ignore_errors=True)
+        else:
+            os.unlink(path)
+    except OSError:
+        pass
+    return not os.path.lexists(path)
 
 
 print(">>> APPLY — permanently deleting what is in the Trash" if apply else ">>> DRY RUN — nothing will be removed (add --apply)")
-before, count, total = free_gb(), 0, 0
+before, count, total, skipped, stuck, unreadable = free_gb(), 0, 0, 0, 0, 0
+logged = []
 for folder in (os.path.join(home, ".Trash"), os.path.join(home, "Library", "Mobile Documents", ".Trash")):
     if os.path.islink(folder):
         print(f"   note: {folder} is a symlink; skipped")
+        skipped += 1
         continue
     try:
         names = sorted(os.listdir(folder))
     except FileNotFoundError:
         continue
+    except OSError as e:
+        unreadable += 1
+        print(f"   cannot read {folder} ({e.strerror}): nothing removed from it. It may not be empty.")
+        print("   Open System Settings > Privacy & Security > Full Disk Access, "
+              "turn on the app or program that ran this command.")
+        continue
     for name in names:
         path = os.path.join(folder, name)
         bytes_ = size(path)
-        if apply:
-            remove(path)
+        if apply and not remove(path):
+            stuck += 1
+            if size(path) < bytes_:
+                logged.append(f"[partly removed]  {path}")
+            print(f"   [not removed] {path}")
+            continue
         total += bytes_
         if name == ".DS_Store":
             continue
         count += 1
+        logged.append(f"{human(bytes_)}  {path}")
         print(f"   {'removed' if apply else 'would remove'} {human(bytes_)}  {path}")
-if apply:
+if not (count or stuck or skipped or unreadable):
+    print("Trash is empty, 0.00 GB")
+elif apply:
     print(f"{count} item(s) removed, {total / (1 << 30):.2f} GB")
     print(f"Free: {before:.2f} GB before, {free_gb():.2f} GB after")
 else:
     print(f"{count} item(s), {total / (1 << 30):.2f} GB would be removed")
     print(f"Free: {before:.2f} GB")
+if apply and logged:
+    log = os.path.join(home, ".mac-cleanup", "emptied.log")
+    os.makedirs(os.path.dirname(log), exist_ok=True)
+    with open(log, "a", encoding="utf-8", errors="replace") as f:
+        f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')}  {count} item(s), {total / (1 << 30):.2f} GB\n")
+        f.writelines(f"  {line}\n" for line in logged)
+sys.exit(3 if unreadable else 1 if stuck else 0)
 PY
 }
 

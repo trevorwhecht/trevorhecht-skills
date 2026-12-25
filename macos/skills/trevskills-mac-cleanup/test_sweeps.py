@@ -1,5 +1,5 @@
 """worktrees and transcripts sweeps. Run: python3 -m unittest discover -s macos/skills/trevskills-mac-cleanup -p 'test_*.py'"""
-import gzip, json, os, subprocess, tempfile, time, unittest
+import gzip, json, os, stat, subprocess, tempfile, time, unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).with_name("trevskills-mac-cleanup.sh")
@@ -499,9 +499,85 @@ class EmptyTrash(unittest.TestCase):
         self.cloud.symlink_to(outside)
         r = self.sh("--apply")
         self.assertIn(f"note: {self.cloud} is a symlink; skipped", r.stdout)
+        self.assertNotIn("is empty", r.stdout)
         self.assertTrue(self.cloud.is_symlink())
         for p in keep:
             self.assertEqual(p.read_text(), "keep")
+
+    def test_empty_trash_unreadable_locked_and_empty(self):
+        r = self.sh("--apply")
+        self.assertEqual((r.returncode, "Trash is empty, 0.00 GB\n" in r.stdout), (0, True), r.stdout + r.stderr)
+        self.cloud.rmdir()
+        self.trash.rmdir()
+        r = self.sh("--apply")
+        self.assertEqual((r.returncode, "Trash is empty, 0.00 GB\n" in r.stdout), (0, True), r.stdout + r.stderr)
+
+        self.trash.mkdir()
+        self.cloud.mkdir()
+        (self.trash / "secret").write_text("s")
+        self.trash.chmod(0)
+        self.addCleanup(lambda: self.trash.exists() and self.trash.chmod(0o755))
+        for args in ((), ("--apply",)):
+            r = self.sh(*args)
+            self.assertNotEqual(r.returncode, 0)
+            self.assertIn("System Settings > Privacy & Security > Full Disk Access", r.stdout)
+            self.assertIn("turn on the app or program that ran this command", r.stdout)
+            self.assertNotIn("is empty", r.stdout)
+        self.trash.chmod(0o755)
+        self.assertEqual((self.trash / "secret").read_text(), "s")
+
+        locked = self.trash / "a-locked"  # sorts first, so a stop at its error would leave the rest
+        locked.write_bytes(b"x" * 30 * MB)
+        os.chflags(locked, stat.UF_IMMUTABLE)
+        self.addCleanup(lambda: locked.exists() and os.chflags(locked, 0))
+        (self.trash / "b-folder").mkdir()
+        inner = self.trash / "b-folder" / "locked-inner"
+        inner.write_text("i")
+        os.chflags(inner, stat.UF_IMMUTABLE)
+        self.addCleanup(lambda: inner.exists() and os.chflags(inner, 0))
+        (self.trash / "z.bin").write_bytes(b"x" * 20 * MB)
+        r = self.sh("--apply")
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+        self.assertIn(f"[not removed] {locked}\n", r.stdout)
+        self.assertIn(f"[not removed] {self.trash / 'b-folder'}\n", r.stdout)
+        self.assertTrue(locked.exists() and inner.exists())
+        self.assertTrue(os.lstat(locked).st_flags & stat.UF_IMMUTABLE)
+        self.assertFalse((self.trash / "z.bin").exists())
+        self.assertFalse((self.trash / "secret").exists())
+        self.assertIn("2 item(s) removed, 0.02 GB\n", r.stdout)
+        r = self.sh("--apply")  # only the two stuck items are left
+        self.assertNotEqual(r.returncode, 0)
+        self.assertNotIn("is empty", r.stdout)
+
+    def test_empty_trash_log_keeps_earlier_runs(self):
+        log = self.home / ".mac-cleanup" / "emptied.log"
+        (self.trash / "first.bin").write_bytes(b"x" * 20 * MB)
+        self.sh()
+        (self.trash / ".DS_Store").write_text("d")
+        self.assertFalse(log.exists())  # a dry run logs nothing
+        self.sh("--apply")
+        one = log.read_text()
+        self.assertRegex(one, r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d  1 item\(s\), 0\.02 GB\n")
+        self.assertIn(f"  20.0M  {self.trash / 'first.bin'}\n", one)
+        (self.trash / ".DS_Store").write_text("d")
+        self.sh("--apply")  # nothing listed: no entry
+        self.assertEqual(log.read_text(), one)
+        half = self.trash / "half"  # one file of the folder can go, one is locked
+        half.mkdir()
+        (half / "goes").write_text("g")
+        stays = half / "stays"
+        stays.write_text("s")
+        os.chflags(stays, stat.UF_IMMUTABLE)
+        self.addCleanup(lambda: stays.exists() and os.chflags(stays, 0))
+        self.sh("--apply")
+        two = log.read_text()
+        self.assertTrue(two.startswith(one), two)
+        self.assertIn(f"  [partly removed]  {half}\n", two[len(one):])
+        (self.trash / "second").write_text("2")
+        self.sh("--apply")
+        three = log.read_text()
+        self.assertTrue(three.startswith(two), three)
+        self.assertIn(f"  4.0K  {self.trash / 'second'}\n", three[len(two):])
 
 
 class MessagesMedia(unittest.TestCase):
