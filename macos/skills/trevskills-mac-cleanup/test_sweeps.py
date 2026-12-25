@@ -440,13 +440,44 @@ class EmptyTrash(unittest.TestCase):
         self.cloud = self.home / "Library" / "Mobile Documents" / ".Trash"
         self.trash.mkdir(parents=True)
         self.cloud.mkdir(parents=True)
-        self.env = env_for(self.home, self.home / "projects.json")
+        self.volumes = self.home.parent / "Volumes"
+        self.volumes.mkdir()
+        # Without the override a test run would empty the real external drives' Trash.
+        self.env = dict(env_for(self.home, self.home / "projects.json"), MAC_CLEANUP_VOLUMES=str(self.volumes))
 
     def tearDown(self):
         self.tmp.cleanup()
 
     def sh(self, *args):
         return subprocess.run(["bash", str(SCRIPT), "empty-trash", *args], env=self.env, capture_output=True, text=True)
+
+    def test_empty_trash_empties_only_my_trash_on_external_drives(self):
+        mine = self.volumes / "USB Stick" / ".Trashes" / str(os.getuid())
+        other = self.volumes / "USB Stick" / ".Trashes" / str(os.getuid() + 1)
+        keep = [other / "theirs.bin", self.volumes / "USB Stick" / "file.txt", self.home / ".Trashes" / str(os.getuid()) / "k"]
+        for p in [mine / "old.bin", *keep]:
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text("x")
+        (self.volumes / "Macintosh HD").symlink_to(self.home)  # the startup disk is a symlink to /
+        (self.volumes / "No Trash").mkdir()
+        linked = self.home / "elsewhere" / str(os.getuid()) / "k"  # behind a drive's symlinked .Trashes
+        linked.parent.mkdir(parents=True)
+        linked.write_text("x")
+        (self.volumes / "Linked").mkdir()
+        (self.volumes / "Linked" / ".Trashes").symlink_to(self.home / "elsewhere")
+        keep.append(linked)
+        dry = self.sh()
+        self.assertIn(f"would remove 4.0K  {mine / 'old.bin'}\n", dry.stdout)
+        self.assertTrue((mine / "old.bin").exists())
+        r = self.sh("--apply")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(list(mine.iterdir()), [])
+        self.assertIn("1 item(s) removed", r.stdout)
+        for p in keep:
+            self.assertTrue(p.exists(), p)
+        self.env["MAC_CLEANUP_VOLUMES"] = str(self.volumes / "gone")
+        r = self.sh("--apply")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
     def test_empty_trash_dry_run_keeps_apply_removes_and_reports(self):
         items = [self.trash / "a.bin", self.trash / ".hidden", self.trash / "folder", self.cloud / "c.bin"]
