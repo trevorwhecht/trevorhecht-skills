@@ -879,9 +879,21 @@ def remove(path):
     return not os.path.lexists(path)
 
 
+def log(line):
+    """Append one line now, so a run that breaks midway still leaves what it removed."""
+    global logged
+    path = os.path.join(home, ".mac-cleanup", "emptied.log")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "a", encoding="utf-8", errors="replace") as f:
+        if not logged:
+            f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')}\n")
+        f.write(f"  {line}\n")
+    logged = True
+
+
 print(">>> APPLY — permanently deleting what is in the Trash" if apply else ">>> DRY RUN — nothing will be removed (add --apply)")
 before, count, total, skipped, stuck, unreadable = free_gb(), 0, 0, 0, 0, 0
-logged = []
+logged = False
 for folder in (os.path.join(home, ".Trash"), os.path.join(home, "Library", "Mobile Documents", ".Trash")):
     if os.path.islink(folder):
         print(f"   note: {folder} is a symlink; skipped")
@@ -903,15 +915,18 @@ for folder in (os.path.join(home, ".Trash"), os.path.join(home, "Library", "Mobi
         if apply and not remove(path):
             stuck += 1
             if size(path) < bytes_:
-                logged.append(f"[partly removed]  {path}")
+                log(f"[partly removed]  {path}")
             print(f"   [not removed] {path}")
             continue
         total += bytes_
         if name == ".DS_Store":
             continue
         count += 1
-        logged.append(f"{human(bytes_)}  {path}")
+        if apply:
+            log(f"{human(bytes_)}  {path}")
         print(f"   {'removed' if apply else 'would remove'} {human(bytes_)}  {path}")
+if logged:
+    log(f"total: {count} item(s), {total / (1 << 30):.2f} GB")
 if not (count or stuck or skipped or unreadable):
     print("Trash is empty, 0.00 GB")
 elif apply:
@@ -920,12 +935,6 @@ elif apply:
 else:
     print(f"{count} item(s), {total / (1 << 30):.2f} GB would be removed")
     print(f"Free: {before:.2f} GB")
-if apply and logged:
-    log = os.path.join(home, ".mac-cleanup", "emptied.log")
-    os.makedirs(os.path.dirname(log), exist_ok=True)
-    with open(log, "a", encoding="utf-8", errors="replace") as f:
-        f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')}  {count} item(s), {total / (1 << 30):.2f} GB\n")
-        f.writelines(f"  {line}\n" for line in logged)
 sys.exit(3 if unreadable else 1 if stuck else 0)
 PY
 }

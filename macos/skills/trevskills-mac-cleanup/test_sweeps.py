@@ -557,7 +557,8 @@ class EmptyTrash(unittest.TestCase):
         self.assertFalse(log.exists())  # a dry run logs nothing
         self.sh("--apply")
         one = log.read_text()
-        self.assertRegex(one, r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d  1 item\(s\), 0\.02 GB\n")
+        self.assertRegex(one, r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\n")
+        self.assertTrue(one.endswith("  total: 1 item(s), 0.02 GB\n"), one)
         self.assertIn(f"  20.0M  {self.trash / 'first.bin'}\n", one)
         (self.trash / ".DS_Store").write_text("d")
         self.sh("--apply")  # nothing listed: no entry
@@ -578,6 +579,23 @@ class EmptyTrash(unittest.TestCase):
         three = log.read_text()
         self.assertTrue(three.startswith(two), three)
         self.assertIn(f"  4.0K  {self.trash / 'second'}\n", three[len(two):])
+
+    def test_empty_trash_log_survives_a_run_that_breaks_midway(self):
+        names = [f"{i:03d}-{'n' * 150}" for i in range(600)]  # more output than a pipe holds
+        for name in names:
+            (self.trash / name).write_text("x")
+        p = subprocess.Popen(["bash", str(SCRIPT), "empty-trash", "--apply"], text=True, stdout=subprocess.PIPE,
+                             stderr=subprocess.DEVNULL, env=dict(self.env, PYTHONUNBUFFERED="1"))
+        for line in p.stdout:
+            if line.startswith("   removed"):
+                break
+        p.stdout.close()  # the reader goes away, so the run dies at its next line
+        self.assertNotEqual(p.wait(timeout=60), 0)
+        left = {p.name for p in self.trash.iterdir()}
+        gone = [name for name in names if name not in left]
+        self.assertTrue(gone and left, (len(gone), len(left)))
+        log = (self.home / ".mac-cleanup" / "emptied.log").read_text()
+        self.assertEqual([name for name in gone if f"{self.trash / name}\n" not in log], [])
 
 
 class MessagesMedia(unittest.TestCase):
