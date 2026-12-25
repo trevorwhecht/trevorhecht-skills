@@ -80,7 +80,7 @@ class Auto(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(self.script_log().splitlines(),
                          ["clean --apply", "clean build-caches --apply", "assets trash --apply", "transcripts --apply",
-                          "worktrees --apply", "report 13671875"])
+                          "worktrees --apply", "empty-trash --apply", "report 13671875"])
         self.assertNotIn("claude binary not found", r.stdout)
         report = list(self.dir.glob("20*.md"))
         self.assertEqual(len(report), 1)
@@ -93,10 +93,53 @@ class Auto(unittest.TestCase):
         self.check(SCRUM_FREE_DISK_GB="5")
         self.assertIn("Under 10 GB free", (self.dir / "osa.log").read_text())
 
+    def test_disk_trash_output_in_report_and_blocked_flag(self):
+        self.script.write_text('#!/bin/sh\necho "$*" >> "$MAC_CLEANUP_AUTO_DIR/script.log"\n'
+                               '[ "$1" != report ] || echo REPORT-BODY\n'
+                               'if [ "$1" = empty-trash ]; then echo TRASH-OUTPUT; exit "$FAKE_TRASH_RC"; fi\n')
+        for rc, blocked in (("3", True), ("0", False), ("1", False)):
+            for name in ("last-run", "osa.log", "script.log"):
+                (self.dir / name).unlink(missing_ok=True)
+            self.check(SCRUM_FREE_DISK_GB="5", FAKE_TRASH_RC=rc)
+            report = next(self.dir.glob("20*.md")).read_text()
+            self.assertIn("TRASH-OUTPUT", report)
+            self.assertIn("REPORT-BODY", report)
+            note = (self.dir / "osa.log").read_text()
+            self.assertEqual("Trash not emptied: turn on Full Disk Access" in note, blocked, note)
+            self.assertEqual(self.script_log().splitlines()[-2:], ["messages-media --apply", "report 4882812"])
+
+    def test_tick_reports_trash_access(self):
+        home = Path(self.tmp.name)
+        trash, cloud = home / ".Trash", home / "Library/Mobile Documents/.Trash"
+
+        def tick(want, **over):
+            r = self.check(**over)
+            self.assertEqual(len(r.stdout.splitlines()), 1, r.stdout + r.stderr)
+            self.assertIn(f"trash={want}", r.stdout)
+
+        tick("ok")  # no Trash folder at all
+        for folder in (trash, cloud):
+            folder.mkdir(parents=True)
+        tick("ok")
+        for folder in (trash, cloud):
+            folder.chmod(0)
+            self.addCleanup(lambda f=folder: f.is_dir() and f.chmod(0o755))
+            tick("blocked")
+            tick("blocked", SCRUM_FREE_RAM="19", MAC_CLEANUP_AUTO_CLAUDE=str(home / "nope"))
+            tick("blocked", MAC_CLEANUP_AUTO_BOARD=str(home / "none.py"))
+            self.assertIn("trash=blocked", self.run_auto(self.env, "check", "--dry").stdout)
+            folder.chmod(0o755)
+        (home / "locked").mkdir()
+        (home / "locked").chmod(0)
+        self.addCleanup(lambda: (home / "locked").is_dir() and (home / "locked").chmod(0o755))
+        trash.rmdir()
+        trash.symlink_to(home / "locked")  # empty-trash skips a symlinked folder, so it is not "blocked"
+        tick("ok")
+
     def test_messages_media_only_while_still_under_min(self):
         self.check(SCRUM_FREE_DISK_GB="5")
-        self.assertEqual(self.script_log().splitlines()[-3:],
-                         ["worktrees --apply", "messages-media --apply", "report 4882812"])
+        self.assertEqual(self.script_log().splitlines()[-4:],
+                         ["worktrees --apply", "empty-trash --apply", "messages-media --apply", "report 4882812"])
         (self.dir / "script.log").unlink()
         self.check(SCRUM_FREE_DISK_GB="14")
         self.assertNotIn("messages-media", self.script_log())
@@ -113,7 +156,7 @@ class Auto(unittest.TestCase):
 
     def test_failing_step_does_not_stop_later_steps(self):
         self.check(SCRUM_FREE_DISK_GB="14", FAKE_FAIL="1")
-        self.assertEqual(len(self.script_log().splitlines()), 6)
+        self.assertEqual(len(self.script_log().splitlines()), 7)
 
     def test_cooling_down_blocks_ram_not_disk(self):
         flag = Path(self.tmp.name) / "cooldown"
@@ -225,7 +268,7 @@ class Auto(unittest.TestCase):
 
     def test_reexec_only_once(self):
         env = self.old_python_env()
-        line = "mac-cleanup auto: board.py not usable (TypeError: unsupported operand type(s) for |); nothing run\n"
+        line = "mac-cleanup auto: board.py not usable (TypeError: unsupported operand type(s) for |); nothing run (trash=ok)\n"
         same = Path(self.tmp.name) / "samepython"  # loads the board no better than this interpreter
         same.write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n')
         same.chmod(0o755)
@@ -243,7 +286,7 @@ class Auto(unittest.TestCase):
         (t / "old_board.py").write_text('open(__file__ + ".loads", "a").write("x")\nraise TypeError("old")\n')
         r = self.run_auto(dict(env, MAC_CLEANUP_AUTO_PYTHON=sys.executable), "check")
         self.assertEqual((r.returncode, r.stdout),
-                         (0, "mac-cleanup auto: board.py not usable (TypeError: old); nothing run\n"), r.stderr)
+                         (0, "mac-cleanup auto: board.py not usable (TypeError: old); nothing run (trash=ok)\n"), r.stderr)
         self.assertEqual((t / "old_board.py.loads").read_text(), "x")  # a second load means it re-ran itself
         self.assertEqual(list(self.dir.iterdir()), [])
 
@@ -253,7 +296,7 @@ class Auto(unittest.TestCase):
         (t / "old_board.py").write_text(STUB_BOARD + 'def free_disk_gb(path): raise OSError("no disk")\n')
         r = self.run_auto(env, "check")
         self.assertEqual((r.returncode, r.stdout),
-                         (0, "mac-cleanup auto: board.py not usable (OSError: no disk); nothing run\n"), r.stderr)
+                         (0, "mac-cleanup auto: board.py not usable (OSError: no disk); nothing run (trash=ok)\n"), r.stderr)
         self.assertFalse((t / "handed").exists())
         self.assertEqual(list(self.dir.iterdir()), [])
 
@@ -290,6 +333,11 @@ class Auto(unittest.TestCase):
             status(1, bad)
         log.write_text("mac-cleanup auto: board.py not usable (x); nothing run\nmac-cleanup auto: no run (disk=50.0 GB)\n")
         status(0, "no run (disk=50.0 GB)")
+        log.write_text("mac-cleanup auto: no run (trash=ok)\nmac-cleanup auto: no run (disk=50.0 GB trash=blocked)\n")
+        status(1, "Full Disk Access")
+        log.write_text("mac-cleanup auto: no run (trash=blocked)\nmac-cleanup auto: no run (disk=50.0 GB trash=ok)\n")
+        status(0, "ok (mac-cleanup auto: no run (disk=50.0 GB trash=ok))")
+        log.write_text("mac-cleanup auto: board.py not usable (x); nothing run\nmac-cleanup auto: no run (disk=50.0 GB)\n")
         status(1, "last tick failed (last exit code 1)", FAKE_EXIT="1")  # a crash logs no "mac-cleanup auto:" line
         status(1, "last tick failed (last exit code -9)", FAKE_EXIT="-9")
         for fine in ("0", "(never exited)"):
@@ -325,6 +373,7 @@ class Auto(unittest.TestCase):
         self.assertIn("-p --model sonnet --allowedTools", args)
         tools = args.split("--allowedTools ")[1].split(" -- ")[0]
         self.assertNotRegex(tools, r"\btabs\b|\baudit\b")
+        self.assertNotIn("empty-trash", tools)
         self.assertNotIn("Bash(kill:*)Bash", tools)
         self.assertEqual([t for t in re.findall(r"\bBash\b(?!\()", tools)], [])
         self.assertIn("trevskills-mac-cleanup.sh processes:*", tools)
@@ -350,9 +399,15 @@ class Auto(unittest.TestCase):
         sec = text.split("## Auto mode")[1].split("\n## ")[0]
         for need in ("`clean --apply`", "`clean build-caches --apply`", "no Claude", "`assets trash --apply`", "`transcripts --apply`", "`worktrees --apply`",
                      "`processes reset --apply`", "`ORPHAN`", "`STOP FIRST`", "`USED BY`", "`clean system-caches`",
-                     "app or app data removal", "iCloud offload", "tabs", "Messages", "emptying Trash", "`rm`",
+                     "app or app data removal", "iCloud offload", "tabs", "Messages", "`empty-trash --apply`", "`rm`",
                      "`report <baseline_kb>`", "For Trevor"):
             self.assertIn(need, sec)
+        disk = sec.split("- **disk** trigger")[1].split("\n- ")[0]
+        self.assertIn("`worktrees --apply` and `empty-trash --apply`", disk)
+        never = sec.split("- **Never**:")[1]
+        self.assertNotIn("emptying Trash", sec)
+        self.assertIn("any `rm` outside the safe cache set", never)
+        self.assertIn("`empty-trash --apply`, the one exception", never)
         self.assertEqual(text.count("## Auto mode"), 1)
         self.assertEqual(text.count("clean system-caches --apply"), 1)
 

@@ -6,8 +6,11 @@
 #   * DRY-RUN BY DEFAULT. Nothing is deleted unless --apply is passed.
 #   * Only regenerable caches/logs are ever removed. Never user documents,
 #     never message CONTENT (sole exception: the messages-media sweep), never keys/credentials.
+#     empty-trash also removes user files: whatever is already in the Trash.
 #   * PROTECTED_ROOTS are refused even if a category path resolves into them.
-#   * Destructive user-file operations (ASSET files) go to the Trash, never rm.
+#   * Destructive user-file operations (ASSET files) go to the Trash, never rm. They stay
+#     there only until the Trash is emptied, which the disk trigger does on its own
+#     (empty-trash, the one command that deletes what is in the Trash).
 #
 # Usage:
 #   trevskills-mac-cleanup.sh scan                 # report reclaimable space by category (no changes)
@@ -23,6 +26,7 @@
 #   trevskills-mac-cleanup.sh report [baseline_free_kb] # GB freed + memory + maintenance plan
 #   trevskills-mac-cleanup.sh worktrees [--apply]  # remove scrum worktrees of done/aborted jobs
 #   trevskills-mac-cleanup.sh messages-media [--apply] # delete photos/videos in ~/Library/Messages/Attachments older than MESSAGES_MEDIA_DAYS (default 30); real delete, no Trash
+#   trevskills-mac-cleanup.sh empty-trash [--apply] # PERMANENTLY delete everything in ~/.Trash and the iCloud Drive Trash, any age
 #   trevskills-mac-cleanup.sh transcripts [--apply] # gzip-archive Claude transcripts older than 10 days and every digest's window; transcripts restore <session id> puts one back
 #   trevskills-mac-cleanup.sh transcripts ship     # send archived transcripts to the shop Mac (encrypted) and index them; --apply runs it after archiving
 #   trevskills-mac-cleanup.sh transcripts fetch <YYYY-MM> # bring that month's shipped sessions back into the archive
@@ -753,7 +757,7 @@ do_report() {
   fi
   local trash_kb; trash_kb="$(du -sk "$TRASH" 2>/dev/null | awk '{print $1}')"
   [[ "${trash_kb:-0}" -gt 102400 ]] && \
-    printf '  Trash holds %s GB — NOT free until you empty it (Finder → Empty Trash).\n' "$(gb "$trash_kb")"
+    printf '  Trash holds %s GB — NOT free yet: it stays only until the Trash is emptied, which the disk trigger does on its own.\n' "$(gb "$trash_kb")"
 
   local rec_freq rec_note days=0
   if [[ -f "$STATE_FILE" ]]; then
@@ -817,6 +821,122 @@ messages_media() {
     -o -iname '*.png' -o -iname '*.gif' -o -iname '*.webp' -o -iname '*.tif' -o -iname '*.tiff' -o -iname '*.bmp' \
     -o -iname '*.mov' -o -iname '*.mp4' -o -iname '*.m4v' -o -iname '*.3gp' -o -iname '*.avi' \) -print0 2>/dev/null)
   echo "$n Messages media file(s), $(awk -v b="$bytes" 'BEGIN{printf "%.2f", b/1073741824}') GB"
+}
+
+# --- empty-trash: empty the Trash for good ----------------------------------
+# Removes what is inside ~/.Trash and the iCloud Drive Trash, any age, and nothing else.
+# Both folders stay. PERMANENT: no prompt, no sudo, no chflags.
+empty_trash() {
+  local apply=0 a
+  for a in "$@"; do
+    [[ "$a" == "--apply" ]] || { echo "empty-trash: unknown argument '$a' (only --apply); nothing removed"; return 2; }
+    apply=1
+  done
+  python3 - "$apply" "$HOME_DIR" <<'PY'
+import os, shutil, stat, sys, time
+
+apply, home = sys.argv[1] == "1", sys.argv[2]
+sys.stdout.reconfigure(errors="replace")
+
+
+def size(path):
+    """Bytes on disk at and under path, never following a symlink."""
+    try:
+        st = os.lstat(path)
+    except OSError:
+        return 0
+    total = st.st_blocks * 512
+    if stat.S_ISDIR(st.st_mode):
+        for root, dirs, files in os.walk(path):
+            for name in dirs + files:
+                try:
+                    total += os.lstat(os.path.join(root, name)).st_blocks * 512
+                except OSError:
+                    pass
+    return total
+
+
+def human(b):
+    for unit, step in (("G", 1 << 30), ("M", 1 << 20), ("K", 1 << 10)):
+        if b >= step:
+            return f"{b / step:.1f}{unit}"
+    return f"{b}B"
+
+
+def free_gb():
+    return shutil.disk_usage(home).free / (1 << 30)
+
+
+def remove(path):
+    """Remove path as far as it goes; False when something of it is left."""
+    try:
+        if stat.S_ISDIR(os.lstat(path).st_mode):
+            shutil.rmtree(path, ignore_errors=True)
+        else:
+            os.unlink(path)
+    except OSError:
+        pass
+    return not os.path.lexists(path)
+
+
+def log(line):
+    """Append one line now, so a run that breaks midway still leaves what it removed."""
+    global logged
+    path = os.path.join(home, ".mac-cleanup", "emptied.log")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "a", encoding="utf-8", errors="replace") as f:
+        if not logged:
+            f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')}\n")
+        f.write(f"  {line}\n")
+    logged = True
+
+
+print(">>> APPLY — permanently deleting what is in the Trash" if apply else ">>> DRY RUN — nothing will be removed (add --apply)")
+before, count, total, skipped, stuck, unreadable = free_gb(), 0, 0, 0, 0, 0
+logged = False
+for folder in (os.path.join(home, ".Trash"), os.path.join(home, "Library", "Mobile Documents", ".Trash")):
+    if os.path.islink(folder):
+        print(f"   note: {folder} is a symlink; skipped")
+        skipped += 1
+        continue
+    try:
+        names = sorted(os.listdir(folder))
+    except FileNotFoundError:
+        continue
+    except OSError as e:
+        unreadable += 1
+        print(f"   cannot read {folder} ({e.strerror}): nothing removed from it. It may not be empty.")
+        print("   Open System Settings > Privacy & Security > Full Disk Access, "
+              "turn on the app or program that ran this command.")
+        continue
+    for name in names:
+        path = os.path.join(folder, name)
+        bytes_ = size(path)
+        if apply and not remove(path):
+            stuck += 1
+            if size(path) < bytes_:
+                log(f"[partly removed]  {path}")
+            print(f"   [not removed] {path}")
+            continue
+        total += bytes_
+        if name == ".DS_Store":
+            continue
+        count += 1
+        if apply:
+            log(f"{human(bytes_)}  {path}")
+        print(f"   {'removed' if apply else 'would remove'} {human(bytes_)}  {path}")
+if logged:
+    log(f"total: {count} item(s), {total / (1 << 30):.2f} GB")
+if not (count or stuck or skipped or unreadable):
+    print("Trash is empty, 0.00 GB")
+elif apply:
+    print(f"{count} item(s) removed, {total / (1 << 30):.2f} GB")
+    print(f"Free: {before:.2f} GB before, {free_gb():.2f} GB after")
+else:
+    print(f"{count} item(s), {total / (1 << 30):.2f} GB would be removed")
+    print(f"Free: {before:.2f} GB")
+sys.exit(3 if unreadable else 1 if stuck else 0)
+PY
 }
 
 # --- worktrees: stale scrum worktree sweep ----------------------------------
@@ -1113,6 +1233,7 @@ case "$cmd" in
   report) do_report "$@" ;;
   worktrees)   stale_worktrees "$@" ;;
   messages-media) messages_media "$@" ;;
+  empty-trash) empty_trash "$@" ;;
   transcripts) archive_transcripts "$@" ;;
   tabs)        /usr/bin/python3 "$(dirname "$0")/tabs.py" "$@" ;;
   processes|proc)
@@ -1124,5 +1245,5 @@ case "$cmd" in
       ollama) ollama_unload "$@" ;;
       *) echo "processes: use 'report' (read-only), 'quit [--apply]', 'reset [--apply|--self-check]', or 'ollama [--apply]'"; exit 1 ;;
     esac ;;
-  *) echo "Unknown command: $cmd"; echo "Use: scan | clean | assets | junk | offload | archive | snapshots | audit | messages-media | processes | report | worktrees | transcripts | tabs"; exit 1 ;;
+  *) echo "Unknown command: $cmd"; echo "Use: scan | clean | assets | junk | offload | archive | snapshots | audit | messages-media | empty-trash | processes | report | worktrees | transcripts | tabs"; exit 1 ;;
 esac

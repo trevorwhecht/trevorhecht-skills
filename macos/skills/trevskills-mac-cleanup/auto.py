@@ -12,6 +12,8 @@ DISK_MARGIN_GB = 5
 SKILL = "~/.claude/skills/trevskills-mac-cleanup"
 DISK_STEPS = (["clean", "--apply"], ["clean", "build-caches", "--apply"], ["assets", "trash", "--apply"],
               ["transcripts", "--apply"], ["worktrees", "--apply"])
+TRASH_STEP = ["empty-trash", "--apply"]  # after DISK_STEPS, so what they moved to the Trash is freed too
+TRASH_UNREADABLE = 3  # empty-trash exit code: macOS let it list no Trash folder
 MEDIA_STEP = ["messages-media", "--apply"]  # last resort: only while free disk is still under board.MIN_FREE_DISK_GB
 SUBCOMMANDS = ("scan", "clean", "assets", "transcripts", "worktrees", "processes", "report")  # never tabs or audit
 
@@ -50,6 +52,21 @@ def hand_over(dry):
 
 def readings(board):
     return {"disk": board.free_disk_gb(VOLUME), "swap": board.swap_used_pct(), "ram": board.free_ram_pct()}
+
+
+def trash_state():
+    """Return "blocked" when a Trash folder empty-trash would empty exists but this process cannot list it, else "ok"."""
+    for sub in (".Trash", "Library/Mobile Documents/.Trash"):
+        path = os.path.join(home(), sub)
+        if os.path.islink(path):
+            continue
+        try:
+            os.listdir(path)
+        except FileNotFoundError:
+            pass
+        except OSError:
+            return "blocked"
+    return "ok"
 
 
 def decide(r, board, last_run, now, cooling=False):
@@ -161,25 +178,28 @@ def run_disk(r, board, d):
     env["PATH"] = search_path()
     baseline = int(r["disk"] * 1e9 / 1024)
     log = open(os.path.join(d, "run.log"), "a")
+    path = os.path.join(d, time.strftime("%Y-%m-%d") + ".md")
 
     def step(args, out):
         log.write(f"\n== {' '.join(args)} ==\n")
         log.flush()
         try:
-            subprocess.run([script, *args], env=env, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
+            return subprocess.run([script, *args], env=env, stdout=out, stderr=subprocess.STDOUT,
+                                  stdin=subprocess.DEVNULL).returncode
         except OSError as e:
             log.write(f"could not run: {e}\n")
 
     for args in DISK_STEPS:
         step(args, log)
+    with open(path, "w") as out:  # the day's report starts with what left the Trash
+        trash_code = step(TRASH_STEP, out)
     try:
         still = board.free_disk_gb(VOLUME)
     except Exception:
         still = None
     if still is not None and still < board.MIN_FREE_DISK_GB:
         step(MEDIA_STEP, log)
-    path = os.path.join(d, time.strftime("%Y-%m-%d") + ".md")
-    with open(path, "w") as out:
+    with open(path, "a") as out:
         step(["report", str(baseline)], out)
     after = None
     try:
@@ -189,6 +209,8 @@ def run_disk(r, board, d):
     after = r["disk"] if after is None else after
     freed = max(0.0, after - r["disk"])
     flag = " Under 10 GB free: scrum launches wait." if after < board.MIN_FREE_DISK_GB else ""
+    if trash_code == TRASH_UNREADABLE:
+        flag += " Trash not emptied: turn on Full Disk Access."
     msg = f"Freed {freed:.1f} GB, {after:.1f} GB free.{flag}"
     note = os.environ.get("MAC_CLEANUP_AUTO_OSASCRIPT") or "osascript"
     try:
@@ -201,6 +223,7 @@ def run_disk(r, board, d):
 
 
 def check(dry):
+    trash = f"trash={trash_state()}"
     board = None
     try:
         board = load_board()
@@ -210,9 +233,9 @@ def check(dry):
     except Exception as e:
         if board is None:
             hand_over(dry)
-        print(f"mac-cleanup auto: board.py not usable ({type(e).__name__}: {e}); nothing run")
+        print(f"mac-cleanup auto: board.py not usable ({type(e).__name__}: {e}); nothing run ({trash})")
         return 0
-    line = f"disk={fmt(r['disk'])} GB swap={fmt(r['swap'])}% ram={fmt(r['ram'])}%"
+    line = f"disk={fmt(r['disk'])} GB swap={fmt(r['swap'])}% ram={fmt(r['ram'])}% {trash}"
     d = state_dir()
     stamp = os.path.join(d, "last-run")
     if dry:
@@ -234,7 +257,7 @@ def check(dry):
             print(f"mac-cleanup auto: {'cooling down; nothing run' if cooling else 'no run'} ({line})")
             return 0
         if trig != "disk" and (not claude or not os.access(claude, os.X_OK)):
-            print("mac-cleanup auto: claude binary not found; nothing run")
+            print(f"mac-cleanup auto: claude binary not found; nothing run ({line})")
             return 0
         with open(stamp, "w") as f:
             f.write(str(int(now)))
@@ -250,7 +273,7 @@ def check(dry):
             else:
                 with open(stamp, "w") as f:
                     f.write(str(int(prev)))
-            print(f"mac-cleanup auto: could not start claude ({e}); nothing run")
+            print(f"mac-cleanup auto: could not start claude ({e}); nothing run ({line})")
             return 0
         os.replace(write_pid_file(lock, child.pid), lock)  # the lock now follows the run, so the next tick sees it live
         print(f"mac-cleanup auto: started a {trig} run, pid {child.pid} ({line})")
@@ -261,7 +284,8 @@ def check(dry):
 
 
 def status():
-    """Read only: 0 the agent is loaded and its latest tick could act, 75 no tick yet, 1 not loaded or the tick failed."""
+    """Read only: 0 the agent is loaded and its latest tick could act, 75 no tick yet, 1 not loaded, the tick failed
+    or the tick could not read the Trash."""
     try:
         job = subprocess.run(["launchctl", "print", f"gui/{os.getuid()}/{LABEL}"], capture_output=True, text=True)
     except OSError:
@@ -285,6 +309,10 @@ def status():
     if not ticks:
         print("mac-cleanup auto status: loaded, no tick yet")
         return 75
+    if "trash=blocked" in ticks[-1]:
+        print(f"mac-cleanup auto status: cannot read the Trash; turn on Full Disk Access for the Python that launchd "
+              f"started ({ticks[-1]})")
+        return 1
     bad = any(word in ticks[-1] for word in ("not usable", "not found", "could not start"))
     print(f"mac-cleanup auto status: {'last tick failed' if bad else 'ok'} ({ticks[-1]})")
     return 1 if bad else 0

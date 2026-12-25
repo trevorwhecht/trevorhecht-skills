@@ -1,17 +1,29 @@
 ---
 name: trevskills-mac-cleanup
-description: Use when a Mac is low on disk space, "System Data" is huge, running slow / sluggish, high CPU or memory use, or the user wants to reclaim space or clean up processes — clearing caches, Adobe/Photoshop/Illustrator junk, stray "Asset" export files, offloading large files to iCloud, auditing questionable system data, reviewing/quitting running processes, or checking for malware/adware persistence. Also covers auditing connected accounts (OAuth) app grants and Chrome extensions, an account acting on its own (follows, posts or playlists the user didn't make), and fixing iCloud Contacts not syncing to the Mac.
+description: Use when a Mac is low on disk space, "System Data" is huge, running slow / sluggish, high CPU or memory use, or the user wants to reclaim space or clean up processes — clearing caches, Adobe/Photoshop/Illustrator junk, stray "Asset" export files, offloading large files to iCloud, auditing questionable system data, reviewing/quitting running processes, or checking for malware/adware persistence. Also covers auditing connected accounts (OAuth) app grants and Chrome extensions, an account acting on its own (follows, posts or playlists the user didn't make), fixing iCloud Contacts not syncing to the Mac, and emptying the Trash when asked.
 ---
 
 # Mac Cleanup
 
 ## Overview
 
-Reclaims disk space and audits a Mac safely. **Dry-run first, always.** Regenerable caches are deleted; user files (the "Asset" sweep) are moved to Trash, never `rm`'d; the audit is fully read-only; iCloud offload keeps files in the cloud. Message CONTENT and credentials are never touched, except the one `messages-media` sweep below.
+Reclaims disk space and audits a Mac safely. **Dry-run first, always** (the one exception is emptying the Trash on his ask, below). Regenerable caches are deleted; user files (the "Asset" sweep) are moved to Trash, never `rm`'d; the audit is fully read-only; iCloud offload keeps files in the cloud. Message CONTENT and credentials are never touched, except the one `messages-media` sweep below. `empty-trash --apply` is the one command that deletes what is in the Trash, for good.
 
 Two engines in this folder:
 - `trevskills-mac-cleanup.sh` — cache cleanup, Asset sweep, iCloud offload. Dry-run by default.
 - `deep-audit.sh` — read-only audit: malware/persistence, questionable system data, large files.
+
+## Emptying the Trash
+
+On the main Mac, when Trevor asks to empty the Trash, run `~/.claude/skills/trevskills-mac-cleanup/trevskills-mac-cleanup.sh empty-trash --apply` right then, with no dry run first and no second approval. Type it exactly so, as its own Bash call (no `cd`, pipe or `&&`), so an allow rule can match it. It permanently deletes everything in `~/.Trash` and the iCloud Drive Trash, at any age. Report what was removed and the GB freed, plus any `[not removed]` item.
+
+If macOS or Claude Code refuses, name the one step he must take and stop:
+- macOS (`cannot read ...`): System Settings > Privacy & Security > Full Disk Access, turn on the app or program that ran the command.
+- Claude Code refuses the command: an allow rule for exactly that command, `Bash(~/.claude/skills/trevskills-mac-cleanup/trevskills-mac-cleanup.sh empty-trash --apply)`.
+
+Never delete the Trash another way (no `rm`, no Finder script, no `sudo`).
+
+With no such ask, an ordinary cleanup leaves the Trash alone and its report gives the Trash size; the disk trigger (Auto mode) empties it on its own when disk is short.
 
 ## End every session with the report
 
@@ -28,7 +40,7 @@ Trevor wants a **full report every single time this skill is used**. Workflow:
    `./trevskills-mac-cleanup.sh assets scan` → then `./trevskills-mac-cleanup.sh assets trash --apply`.
    Run the `scan` first anyway and **print the file list in the report** — not as a gate, but so there's a record of what was removed.
    This applies **in shared iCloud folders too** — he was shown that removals there propagate to collaborators and chose it deliberately. Do not re-litigate it each run.
-   Files always go to `~/.Trash` (recoverable ~30 days), never `rm` — that safety property is what makes the automatic sweep acceptable, so never "optimize" it into a delete.
+   The sweep always moves files to `~/.Trash`, never `rm`: they stay there only until the Trash is emptied, which the disk trigger does on its own. The `.ai` master is what makes the automatic sweep acceptable; never "optimize" the move into a delete.
 2d. **Always run the safe cache set, the build caches and both sweeps, and apply them, no approval step** (Trevor 2026-12-14: "I want you to not ask me anymore for mac clean up just clean what should be cleaned"):
    `./trevskills-mac-cleanup.sh clean`, `clean build-caches`, `worktrees` (scrum worktrees of done/aborted jobs) and `transcripts` (Claude transcripts older than 10 days and than every scrum digest's read window), each as a dry-run whose list goes in the report, then the same command with `--apply`.
    `messages-media` is applied with no approval only when free disk is under 10 GB (after the sweeps above); list its files and count in the report. It is the sole exception to "Message CONTENT is never touched" (Trevor 2026-12-23).
@@ -41,7 +53,7 @@ Trevor wants a **full report every single time this skill is used**. Workflow:
    A Ghostty chat tab closes only when its Claude chat is idle, its last reply opened **Complete** or **Optional Follow-up** (or Trevor never sent a prompt), it is not this cleanup chat, it had no input for 10 minutes (a Ghostty focus event alone is not input), and it is not Ghostty's front terminal. Action Needed, Wait for, an open question, a cut-off reply or a usage limit keeps it. `--apply` re-checks each chat, ends Claude with SIGTERM, then closes only that terminal; it never quits Ghostty. If `trevskills-unfinished` is missing it prints `tabs: closing nothing —` and closes nothing.
    Every Chrome tab closes except the active tab of the front Chrome window (the one kept) and any tab used by this cleanup chat or by a chat that is not finished (busy, waiting, Action Needed, Wait for, an open question, a cut-off reply, a usage limit, or a headless run still going). Used means a `claude-in-chrome` call or result names the tab's id, or an https URL anywhere in the chat has the tab's host and path (query, fragment and trailing slash ignored), so a reopened tab or one opened with `open-link` stays. Both Chrome profiles are covered. A tab that will not close (a Leave site dialog) stays, and the run selects another tab in its window to cancel any Leave site dialog (a window's only tab is left for Trevor to check). It never activates, launches or quits Chrome. The bookmarks bar's saved tab group chips (the row of "✅Claude" chips) stay: they sync from every Mac on the account, closing tabs does not remove them, no script can unpin or delete them, and deleting one would close that group on the other Mac too.
 3. **End with:** `./trevskills-mac-cleanup.sh report <baseline_kb>` — pass the baseline so it shows "Freed THIS session". If the session did no cleanup (just a checkup), run `report` with no argument.
-4. **Present the whole report to Trevor**, including: GB freed, the Trash size line (space isn't free until he empties it), memory/uptime summary, the chat tabs closed in step 2f (each `CLOSED` title and account, or "no tabs closed"), the Chrome tabs closed (the count, and each kept tab with its reason), and the maintenance plan (restart cadence + how often to run this skill).
+4. **Present the whole report to Trevor**, including: GB freed, the Trash size line (that space is not free yet: files stay in the Trash only until the Trash is emptied, which the disk trigger does on its own), memory/uptime summary, the chat tabs closed in step 2f (each `CLOSED` title and account, or "no tabs closed"), the Chrome tabs closed (the count, and each kept tab with its reason), and the maintenance plan (restart cadence + how often to run this skill).
 
 The report persists free-space + timestamp to `~/.mac-cleanup/last-run`, so each run also shows change-since-last-run and derives the recommended cleanup frequency from the actual fill rate. Never skip the report — it is the point of running the skill for Trevor.
 
@@ -49,16 +61,16 @@ The report persists free-space + timestamp to `~/.mac-cleanup/last-run`, so each
 
 `auto.py check` (LaunchAgent `com.trevskills.mac-cleanup-auto`, every 30 min, installed with `auto.py install`) starts this skill as `/trevskills-mac-cleanup auto <disk|ram|swap>` with the readings and `baseline_kb` in the prompt. Nobody is there: pick what to clear and apply it, with no approval step (the dry-run-first and approval gates above are for a person at the keyboard). Run only the skill script's `scan`, `clean`, `assets`, `transcripts`, `worktrees`, `processes` and `report`, `kill`, `osascript` and files under `~/.mac-cleanup/auto/`.
 
-- **disk** trigger is run by `auto.py` itself with no Claude (it works when the Claude account is at its limit, and cool down does not block it): it runs, each step on its own so one failing never stops the next, `clean --apply`, `clean build-caches --apply`, `assets trash --apply`, `transcripts --apply` (the digest floor stays) and `worktrees --apply`, then `messages-media --apply` only if free disk (re-read) is still under 10 GB, then the report and notification below. While free disk is under the scrum launch floor it may repeat after 1 h, otherwise after 6 h.
+- **disk** trigger is run by `auto.py` itself with no Claude (it works when the Claude account is at its limit, and cool down does not block it): it runs, each step on its own so one failing never stops the next, `clean --apply`, `clean build-caches --apply`, `assets trash --apply`, `transcripts --apply` (the digest floor stays), `worktrees --apply` and `empty-trash --apply` (permanent, no waiting period, so what the earlier steps just trashed goes too; when it cannot read the Trash the other steps still run and the notification names Full Disk Access; its output opens that day's report), then `messages-media --apply` only if free disk (re-read) is still under 10 GB, then the report and notification below. While free disk is under the scrum launch floor it may repeat after 1 h, otherwise after 6 h.
 - **ram** or **swap** trigger may run `processes reset --apply`, and may `kill` a swap holder only when `processes` marks it `ORPHAN` and `STOP FIRST` and it is not live work and not `USED BY`.
-- **Never**: `clean system-caches`, app or app data removal, iCloud offload, tabs, Messages, emptying Trash, any `rm` outside the safe cache set.
+- **Never**: `clean system-caches`, app or app data removal, iCloud offload, tabs, Messages, any `rm` outside the safe cache set (`empty-trash --apply`, the one exception, is a disk step).
 
-End with `report <baseline_kb>` saved to `~/.mac-cleanup/auto/<date>.md`, then one `osascript` notification: GB freed, GB free, and a flag when under 10 GB free. Put what auto mode may not do (unused apps, big files, Trash size) in that report under `For Trevor`.
+End with `report <baseline_kb>` saved to `~/.mac-cleanup/auto/<date>.md`, then one `osascript` notification: GB freed, GB free, and a flag when under 10 GB free. Put what this run may not do (unused apps, big files, emptying the Trash: give its size) in that report under `For Trevor`.
 
 ## Safety model
 
 - **Cache purge** never touches `~/Documents`, `~/Desktop`, `~/Downloads`, `~/Developer`, `~/Pictures`, `~/Movies`, `.ssh`, `.gnupg`, Keychains, `~/Library/Messages` content (the one exception is `messages-media`: Trevor 2026-12-23 allowed deleting Messages photos and videos older than 30 days when disk is short), or any `*.photoslibrary`.
-- **Asset sweep** moves to `~/.Trash` (recoverable ~30 days). Matches ONLY Illustrator default-export names (`Asset`, `Asset 3`, `Asset 15@300x`); excludes `*.photoslibrary`, `~/Library`, keys, `node_modules`, `.git`, `*FINAL*`.
+- **Asset sweep** moves to `~/.Trash` (files stay there only until the Trash is emptied, which the disk trigger does on its own). Matches ONLY Illustrator default-export names (`Asset`, `Asset 3`, `Asset 15@300x`); excludes `*.photoslibrary`, `~/Library`, keys, `node_modules`, `.git`, `*FINAL*`.
 - **Audit changes nothing.** It reports and raises questions; the user decides.
 - **Offload** keeps the file in iCloud and only evicts the local copy (re-downloads on demand).
 - **Worktrees sweep** touches only `<repo>/.claude/worktrees/scrum-<id>` dirs, and the `scrum-<id>-base` worktree scrum creates beside each one, whose job is `done` or `aborted` on that repo's `scrum/board.json`, for repos in the scrum registry. Other stages, `scrum-*` dirs not on the board, non-`scrum-` dirs and anything outside `.claude/worktrees/` are never touched. Branches go via `git branch -d` only (never `-D`), so an unmerged branch is kept and named; the `-base` worktree has no branch to delete. A matching dir that `git worktree list` does not know (only `test-results` left, or a `.git` pointing at a pre-move repo path) is moved to `~/.Trash` instead of `git worktree remove`, which fails on it with "is not a working tree", and its line says so. A missing or malformed registry or board is skipped with a note, never read as "all stale".
@@ -91,6 +103,7 @@ End with `report <baseline_kb>` saved to `~/.mac-cleanup/auto/<date>.md`, then o
 | `./trevskills-mac-cleanup.sh offload move "<path>" [--apply]` | Move a local file into iCloud Drive, then evict. |
 | `./trevskills-mac-cleanup.sh worktrees [--apply]` | List (or remove) scrum worktrees of `done`/`aborted` board jobs (a dir git no longer lists goes to `~/.Trash`); deletes the `scrum/<id>` branch only if merged (`branch -d`). |
 | `./trevskills-mac-cleanup.sh messages-media [--apply]` | List (or really delete, no Trash) photos/videos (heic heif jpg jpeg png gif webp tif tiff bmp mov mp4 m4v 3gp avi) in `~/Library/Messages/Attachments` older than `MESSAGES_MEDIA_DAYS` (default 30); prints file count and GB. Never other extensions or `chat.db*`; symlinks not followed. |
+| `./trevskills-mac-cleanup.sh empty-trash [--apply]` | List (or permanently delete) everything in `~/.Trash` and the iCloud Drive Trash, any age, with sizes, GB and free space; appends each removal to `~/.mac-cleanup/emptied.log`. External drives' Trash is not touched. |
 | `./trevskills-mac-cleanup.sh transcripts [--apply]` | List (or gzip-archive to `~/.claude/transcript-archive`) Claude transcripts older than 10 days and than the earliest time any registered project's next digest reads from (30 days if board.py or the registry can't be read); verified before the original is removed. |
 | `./trevskills-mac-cleanup.sh transcripts ship` / `transcripts fetch <YYYY-MM>` | Send archived transcripts to the shop Mac encrypted (key in `~/.config/secrets/transcript-archive.env`, index `shipped.tsv`), or bring that month's shipped sessions back into the archive folder. |
 | `./trevskills-mac-cleanup.sh transcripts restore <session id>` | Gunzip that archived chat (main file and subagents) back under `~/.claude/projects` so `claude --resume` opens it; refuses to overwrite an existing file. |
@@ -103,9 +116,9 @@ Cache categories: `app-caches` `dev-caches` `adobe-caches` `messages-cache` `log
 
 **NEVER store passwords.** The `snapshots` step uses `sudo` and must let macOS prompt for the password interactively every run. Do not hardcode a password anywhere in this skill — a plaintext admin password in a file is a full-system credential leak.
 
-**Always** dry-run and show the list before any `--apply` — with one deliberate exception: **`assets` no longer needs approval** (Trevor's call, 2026-08-24). Still print the scanned list in the report so there's a record, but apply without waiting. So do the safe cache set, `build-caches`, `worktrees` and `transcripts` (Trevor 2026-12-14, step 2d): print each list in the report, then apply. Only `system-caches`, offload, archive, snapshots, app or app data removal and audit removals keep the dry-run-then-approve gate. `tabs` (step 2f) also applies without approval.
+**Always** dry-run and show the list before any `--apply` — with one deliberate exception: **`assets` no longer needs approval** (Trevor's call, 2026-08-24). Still print the scanned list in the report so there's a record, but apply without waiting. So do the safe cache set, `build-caches`, `worktrees` and `transcripts` (Trevor 2026-12-14, step 2d): print each list in the report, then apply. Only `system-caches`, offload, archive, snapshots, app or app data removal and audit removals keep the dry-run-then-approve gate. `tabs` (step 2f) also applies without approval, and so does `empty-trash` when he asks (no dry run).
 
-Note Desktop/Documents are usually iCloud-synced, and some folders (e.g. `~/Desktop/Mockups`) are **shared with clients** — trashing there propagates to collaborators as well as his other devices. He was shown this and opted in anyway; files land in `~/.Trash` and are recoverable ~30 days. Say what was removed in the report; don't stop to ask.
+Note Desktop/Documents are usually iCloud-synced, and some folders (e.g. `~/Desktop/Mockups`) are **shared with clients** — trashing there propagates to collaborators as well as his other devices. He was shown this and opted in anyway; files land in `~/.Trash` and stay there only until the Trash is emptied, which the disk trigger does on its own. Say what was removed in the report; don't stop to ask.
 
 ## Deep audit (read-only)
 
@@ -197,7 +210,7 @@ Trimming old messages is done by the user in **Messages → Settings → General
 
 ## Common mistakes
 
-- `--apply` without printing the dry-run list in the report first. Don't. Asking Trevor to approve the safe set, build caches, worktrees or transcripts is also a mistake: apply them (step 2d); ask only for `system-caches`, apps, offload, snapshots and audit removals.
+- `--apply` without printing the dry-run list in the report first. Don't (`empty-trash` on his ask is the exception). Asking Trevor to approve the safe set, build caches, worktrees or transcripts is also a mistake: apply them (step 2d); ask only for `system-caches`, apps, offload, snapshots and audit removals.
 - Blanket `*asset*` matching — catches Photos internals and `*FINAL*` files. Use the scoped `assets` command.
 - Treating the audit as a malware *scanner* — it reviews persistence points; recommend a real scanner for certainty.
 - Deleting Messages expecting local-only effect while Messages-in-iCloud is ON. It syncs everywhere.

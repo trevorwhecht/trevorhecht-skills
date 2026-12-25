@@ -1,5 +1,5 @@
 """worktrees and transcripts sweeps. Run: python3 -m unittest discover -s macos/skills/trevskills-mac-cleanup -p 'test_*.py'"""
-import gzip, json, os, subprocess, tempfile, time, unittest
+import gzip, json, os, stat, subprocess, tempfile, time, unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).with_name("trevskills-mac-cleanup.sh")
@@ -425,6 +425,177 @@ class Sweeps(unittest.TestCase):
             self.assertIn(f"[live job, kept] {live}", out)
             self.assertTrue(live.exists())
             self.assertFalse(dead.exists())
+
+
+MB = 1024 * 1024
+
+
+class EmptyTrash(unittest.TestCase):
+    """Every run uses a temporary HOME: the command deletes for good."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.home = Path(self.tmp.name).resolve() / "home"
+        self.trash = self.home / ".Trash"
+        self.cloud = self.home / "Library" / "Mobile Documents" / ".Trash"
+        self.trash.mkdir(parents=True)
+        self.cloud.mkdir(parents=True)
+        self.env = env_for(self.home, self.home / "projects.json")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def sh(self, *args):
+        return subprocess.run(["bash", str(SCRIPT), "empty-trash", *args], env=self.env, capture_output=True, text=True)
+
+    def test_empty_trash_dry_run_keeps_apply_removes_and_reports(self):
+        items = [self.trash / "a.bin", self.trash / ".hidden", self.trash / "folder", self.cloud / "c.bin"]
+        items[2].mkdir()
+        (items[0]).write_bytes(b"x" * 20 * MB)
+        (items[1]).write_text("h")
+        (items[2] / "deep.bin").write_bytes(b"x" * 10 * MB)
+        (items[3]).write_text("c")  # just made: there is no minimum age
+        (self.trash / ".DS_Store").write_text("d")
+        dry = self.sh()
+        self.assertEqual(dry.returncode, 0, dry.stdout + dry.stderr)
+        for p in items:
+            self.assertIn(f"  {p}\n", dry.stdout)
+            self.assertTrue(p.exists())
+        self.assertTrue((self.trash / ".DS_Store").exists())
+        self.assertNotIn(".DS_Store", dry.stdout)
+        r = self.sh("--apply")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(list(self.trash.iterdir()), [])
+        self.assertEqual(list(self.cloud.iterdir()), [])
+        self.assertIn(f"removed 20.0M  {items[0]}\n", r.stdout)
+        self.assertIn(f"removed 10.0M  {items[2]}\n", r.stdout)
+        for p in items:
+            self.assertIn(f"  {p}\n", r.stdout)
+        self.assertNotIn(".DS_Store", r.stdout)
+        self.assertIn("4 item(s) removed, 0.03 GB\n", r.stdout)
+        self.assertRegex(r.stdout, r"Free: \d+\.\d\d GB before, \d+\.\d\d GB after")
+
+    def test_empty_trash_touches_only_the_trash(self):
+        outside = self.home / "Documents"
+        (outside / "dir").mkdir(parents=True)
+        keep = [outside / "file.txt", outside / "dir" / "inner.txt"]
+        for p in keep:
+            p.write_text("keep")
+        (self.trash / "junk").write_text("j")
+        for args in (("--force",), ("--apply", "--force"), ("--apply", str(outside)), ("apply",)):
+            r = self.sh(*args)
+            self.assertNotEqual(r.returncode, 0, args)
+            self.assertTrue((self.trash / "junk").exists(), args)
+        (self.trash / "file-link").symlink_to(keep[0])
+        (self.trash / "dir-link").symlink_to(outside / "dir")
+        (self.trash / "folder").mkdir()
+        (self.trash / "folder" / "nested-link").symlink_to(outside)
+        r = self.sh("--apply")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(list(self.trash.iterdir()), [])
+        for p in keep:
+            self.assertEqual(p.read_text(), "keep")
+        self.cloud.rmdir()
+        self.cloud.symlink_to(outside)
+        r = self.sh("--apply")
+        self.assertIn(f"note: {self.cloud} is a symlink; skipped", r.stdout)
+        self.assertNotIn("is empty", r.stdout)
+        self.assertTrue(self.cloud.is_symlink())
+        for p in keep:
+            self.assertEqual(p.read_text(), "keep")
+
+    def test_empty_trash_unreadable_locked_and_empty(self):
+        r = self.sh("--apply")
+        self.assertEqual((r.returncode, "Trash is empty, 0.00 GB\n" in r.stdout), (0, True), r.stdout + r.stderr)
+        self.cloud.rmdir()
+        self.trash.rmdir()
+        r = self.sh("--apply")
+        self.assertEqual((r.returncode, "Trash is empty, 0.00 GB\n" in r.stdout), (0, True), r.stdout + r.stderr)
+
+        self.trash.mkdir()
+        self.cloud.mkdir()
+        (self.trash / "secret").write_text("s")
+        self.trash.chmod(0)
+        self.addCleanup(lambda: self.trash.exists() and self.trash.chmod(0o755))
+        for args in ((), ("--apply",)):
+            r = self.sh(*args)
+            self.assertNotEqual(r.returncode, 0)
+            self.assertIn("System Settings > Privacy & Security > Full Disk Access", r.stdout)
+            self.assertIn("turn on the app or program that ran this command", r.stdout)
+            self.assertNotIn("is empty", r.stdout)
+        self.trash.chmod(0o755)
+        self.assertEqual((self.trash / "secret").read_text(), "s")
+
+        locked = self.trash / "a-locked"  # sorts first, so a stop at its error would leave the rest
+        locked.write_bytes(b"x" * 30 * MB)
+        os.chflags(locked, stat.UF_IMMUTABLE)
+        self.addCleanup(lambda: locked.exists() and os.chflags(locked, 0))
+        (self.trash / "b-folder").mkdir()
+        inner = self.trash / "b-folder" / "locked-inner"
+        inner.write_text("i")
+        os.chflags(inner, stat.UF_IMMUTABLE)
+        self.addCleanup(lambda: inner.exists() and os.chflags(inner, 0))
+        (self.trash / "z.bin").write_bytes(b"x" * 20 * MB)
+        r = self.sh("--apply")
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+        self.assertIn(f"[not removed] {locked}\n", r.stdout)
+        self.assertIn(f"[not removed] {self.trash / 'b-folder'}\n", r.stdout)
+        self.assertTrue(locked.exists() and inner.exists())
+        self.assertTrue(os.lstat(locked).st_flags & stat.UF_IMMUTABLE)
+        self.assertFalse((self.trash / "z.bin").exists())
+        self.assertFalse((self.trash / "secret").exists())
+        self.assertIn("2 item(s) removed, 0.02 GB\n", r.stdout)
+        r = self.sh("--apply")  # only the two stuck items are left
+        self.assertNotEqual(r.returncode, 0)
+        self.assertNotIn("is empty", r.stdout)
+
+    def test_empty_trash_log_keeps_earlier_runs(self):
+        log = self.home / ".mac-cleanup" / "emptied.log"
+        (self.trash / "first.bin").write_bytes(b"x" * 20 * MB)
+        self.sh()
+        (self.trash / ".DS_Store").write_text("d")
+        self.assertFalse(log.exists())  # a dry run logs nothing
+        self.sh("--apply")
+        one = log.read_text()
+        self.assertRegex(one, r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\n")
+        self.assertTrue(one.endswith("  total: 1 item(s), 0.02 GB\n"), one)
+        self.assertIn(f"  20.0M  {self.trash / 'first.bin'}\n", one)
+        (self.trash / ".DS_Store").write_text("d")
+        self.sh("--apply")  # nothing listed: no entry
+        self.assertEqual(log.read_text(), one)
+        half = self.trash / "half"  # one file of the folder can go, one is locked
+        half.mkdir()
+        (half / "goes").write_text("g")
+        stays = half / "stays"
+        stays.write_text("s")
+        os.chflags(stays, stat.UF_IMMUTABLE)
+        self.addCleanup(lambda: stays.exists() and os.chflags(stays, 0))
+        self.sh("--apply")
+        two = log.read_text()
+        self.assertTrue(two.startswith(one), two)
+        self.assertIn(f"  [partly removed]  {half}\n", two[len(one):])
+        (self.trash / "second").write_text("2")
+        self.sh("--apply")
+        three = log.read_text()
+        self.assertTrue(three.startswith(two), three)
+        self.assertIn(f"  4.0K  {self.trash / 'second'}\n", three[len(two):])
+
+    def test_empty_trash_log_survives_a_run_that_breaks_midway(self):
+        names = [f"{i:03d}-{'n' * 150}" for i in range(600)]  # more output than a pipe holds
+        for name in names:
+            (self.trash / name).write_text("x")
+        p = subprocess.Popen(["bash", str(SCRIPT), "empty-trash", "--apply"], text=True, stdout=subprocess.PIPE,
+                             stderr=subprocess.DEVNULL, env=dict(self.env, PYTHONUNBUFFERED="1"))
+        for line in p.stdout:
+            if line.startswith("   removed"):
+                break
+        p.stdout.close()  # the reader goes away, so the run dies at its next line
+        self.assertNotEqual(p.wait(timeout=60), 0)
+        left = {p.name for p in self.trash.iterdir()}
+        gone = [name for name in names if name not in left]
+        self.assertTrue(gone and left, (len(gone), len(left)))
+        log = (self.home / ".mac-cleanup" / "emptied.log").read_text()
+        self.assertEqual([name for name in gone if f"{self.trash / name}\n" not in log], [])
 
 
 class MessagesMedia(unittest.TestCase):
