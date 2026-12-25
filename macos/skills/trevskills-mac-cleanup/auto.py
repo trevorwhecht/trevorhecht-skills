@@ -55,7 +55,7 @@ def readings(board):
 
 
 def trash_state():
-    """"blocked" when a Trash folder empty-trash would empty exists but this process cannot list it, else "ok"."""
+    """Return "blocked" when a Trash folder empty-trash would empty exists but this process cannot list it, else "ok"."""
     for sub in (".Trash", "Library/Mobile Documents/.Trash"):
         path = os.path.join(home(), sub)
         if os.path.islink(path):
