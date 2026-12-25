@@ -6,6 +6,7 @@
 #   * DRY-RUN BY DEFAULT. Nothing is deleted unless --apply is passed.
 #   * Only regenerable caches/logs are ever removed. Never user documents,
 #     never message CONTENT (sole exception: the messages-media sweep), never keys/credentials.
+#     empty-trash also removes user files: whatever is already in the Trash.
 #   * PROTECTED_ROOTS are refused even if a category path resolves into them.
 #   * Destructive user-file operations (ASSET files) go to the Trash, never rm. They stay
 #     there only until the Trash is emptied, which the disk trigger does on its own
@@ -756,7 +757,7 @@ do_report() {
   fi
   local trash_kb; trash_kb="$(du -sk "$TRASH" 2>/dev/null | awk '{print $1}')"
   [[ "${trash_kb:-0}" -gt 102400 ]] && \
-    printf '  Trash holds %s GB — NOT free until you empty it (Finder → Empty Trash).\n' "$(gb "$trash_kb")"
+    printf '  Trash holds %s GB — NOT free yet: it stays only until the Trash is emptied, which the disk trigger does on its own.\n' "$(gb "$trash_kb")"
 
   local rec_freq rec_note days=0
   if [[ -f "$STATE_FILE" ]]; then

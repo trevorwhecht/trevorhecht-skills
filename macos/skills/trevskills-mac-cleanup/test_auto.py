@@ -399,9 +399,15 @@ class Auto(unittest.TestCase):
         sec = text.split("## Auto mode")[1].split("\n## ")[0]
         for need in ("`clean --apply`", "`clean build-caches --apply`", "no Claude", "`assets trash --apply`", "`transcripts --apply`", "`worktrees --apply`",
                      "`processes reset --apply`", "`ORPHAN`", "`STOP FIRST`", "`USED BY`", "`clean system-caches`",
-                     "app or app data removal", "iCloud offload", "tabs", "Messages", "emptying Trash", "`rm`",
+                     "app or app data removal", "iCloud offload", "tabs", "Messages", "`empty-trash --apply`", "`rm`",
                      "`report <baseline_kb>`", "For Trevor"):
             self.assertIn(need, sec)
+        disk = sec.split("- **disk** trigger")[1].split("\n- ")[0]
+        self.assertIn("`worktrees --apply` and `empty-trash --apply`", disk)
+        never = sec.split("- **Never**:")[1]
+        self.assertNotIn("emptying Trash", sec)
+        self.assertIn("any `rm` outside the safe cache set", never)
+        self.assertIn("`empty-trash --apply`, the one exception", never)
         self.assertEqual(text.count("## Auto mode"), 1)
         self.assertEqual(text.count("clean system-caches --apply"), 1)
 
