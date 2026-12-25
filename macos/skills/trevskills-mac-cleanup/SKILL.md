@@ -15,11 +15,11 @@ Two engines in this folder:
 
 ## Emptying the Trash
 
-On the main Mac, when Trevor asks to empty the Trash, run `./trevskills-mac-cleanup.sh empty-trash --apply` right then, with no dry run first and no second approval. It permanently deletes everything in `~/.Trash` and the iCloud Drive Trash, at any age. Report what was removed and the GB freed, plus any `[not removed]` item.
+On the main Mac, when Trevor asks to empty the Trash, run `~/.claude/skills/trevskills-mac-cleanup/trevskills-mac-cleanup.sh empty-trash --apply` right then, with no dry run first and no second approval. Type it exactly so, as its own Bash call (no `cd`, pipe or `&&`), so an allow rule can match it. It permanently deletes everything in `~/.Trash` and the iCloud Drive Trash, at any age. Report what was removed and the GB freed, plus any `[not removed]` item.
 
 If macOS or Claude Code refuses, name the one step he must take and stop:
 - macOS (`cannot read ...`): System Settings > Privacy & Security > Full Disk Access, turn on the app or program that ran the command.
-- Claude Code refuses the command: an allow rule for exactly that command, `Bash(<full path of the script> empty-trash --apply)`.
+- Claude Code refuses the command: an allow rule for exactly that command, `Bash(~/.claude/skills/trevskills-mac-cleanup/trevskills-mac-cleanup.sh empty-trash --apply)`.
 
 Never delete the Trash another way (no `rm`, no Finder script, no `sudo`).
 
@@ -65,7 +65,7 @@ The report persists free-space + timestamp to `~/.mac-cleanup/last-run`, so each
 - **ram** or **swap** trigger may run `processes reset --apply`, and may `kill` a swap holder only when `processes` marks it `ORPHAN` and `STOP FIRST` and it is not live work and not `USED BY`.
 - **Never**: `clean system-caches`, app or app data removal, iCloud offload, tabs, Messages, any `rm` outside the safe cache set (`empty-trash --apply`, the one exception, is a disk step).
 
-End with `report <baseline_kb>` saved to `~/.mac-cleanup/auto/<date>.md`, then one `osascript` notification: GB freed, GB free, and a flag when under 10 GB free. Put what auto mode may not do (unused apps, big files, Trash size) in that report under `For Trevor`.
+End with `report <baseline_kb>` saved to `~/.mac-cleanup/auto/<date>.md`, then one `osascript` notification: GB freed, GB free, and a flag when under 10 GB free. Put what this run may not do (unused apps, big files, emptying the Trash: give its size) in that report under `For Trevor`.
 
 ## Safety model
 

@@ -26,6 +26,11 @@ class Description(unittest.TestCase):
                        "Full Disk Access", "an allow rule for exactly that command",
                        "Never delete the Trash another way"):
             self.assertIn(phrase, rule)
+        # An allow rule matches the command string, so the command to run and the rule are the same text.
+        command = "~/.claude/skills/trevskills-mac-cleanup/trevskills-mac-cleanup.sh empty-trash --apply"
+        self.assertIn(f"run `{command}` right then", rule)
+        self.assertIn(f"`Bash({command})`", rule)
+        self.assertIn("as its own Bash call", rule)
         script = SKILL.with_name("trevskills-mac-cleanup.sh").read_text()
         stays = "only until the Trash is emptied, which the disk trigger does on its own"
         for doc in (text, script):
