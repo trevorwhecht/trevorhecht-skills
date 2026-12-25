@@ -7,7 +7,9 @@
 #   * Only regenerable caches/logs are ever removed. Never user documents,
 #     never message CONTENT (sole exception: the messages-media sweep), never keys/credentials.
 #   * PROTECTED_ROOTS are refused even if a category path resolves into them.
-#   * Destructive user-file operations (ASSET files) go to the Trash, never rm.
+#   * Destructive user-file operations (ASSET files) go to the Trash, never rm. They stay
+#     there only until the Trash is emptied, which the disk trigger does on its own
+#     (empty-trash, the one command that deletes what is in the Trash).
 #
 # Usage:
 #   trevskills-mac-cleanup.sh scan                 # report reclaimable space by category (no changes)
@@ -23,6 +25,7 @@
 #   trevskills-mac-cleanup.sh report [baseline_free_kb] # GB freed + memory + maintenance plan
 #   trevskills-mac-cleanup.sh worktrees [--apply]  # remove scrum worktrees of done/aborted jobs
 #   trevskills-mac-cleanup.sh messages-media [--apply] # delete photos/videos in ~/Library/Messages/Attachments older than MESSAGES_MEDIA_DAYS (default 30); real delete, no Trash
+#   trevskills-mac-cleanup.sh empty-trash [--apply] # PERMANENTLY delete everything in ~/.Trash and the iCloud Drive Trash, any age
 #   trevskills-mac-cleanup.sh transcripts [--apply] # gzip-archive Claude transcripts older than 10 days and every digest's window; transcripts restore <session id> puts one back
 #   trevskills-mac-cleanup.sh transcripts ship     # send archived transcripts to the shop Mac (encrypted) and index them; --apply runs it after archiving
 #   trevskills-mac-cleanup.sh transcripts fetch <YYYY-MM> # bring that month's shipped sessions back into the archive
@@ -819,6 +822,80 @@ messages_media() {
   echo "$n Messages media file(s), $(awk -v b="$bytes" 'BEGIN{printf "%.2f", b/1073741824}') GB"
 }
 
+# --- empty-trash: empty the Trash for good ----------------------------------
+# Removes what is inside ~/.Trash and the iCloud Drive Trash, any age, and nothing else.
+# Both folders stay. PERMANENT: no prompt, no sudo, no chflags.
+empty_trash() {
+  local apply=0 a
+  for a in "$@"; do [[ "$a" == "--apply" ]] && apply=1; done
+  python3 - "$apply" "$HOME_DIR" <<'PY'
+import os, shutil, stat, sys
+
+apply, home = sys.argv[1] == "1", sys.argv[2]
+sys.stdout.reconfigure(errors="replace")
+
+
+def size(path):
+    """Bytes on disk at and under path, never following a symlink."""
+    try:
+        st = os.lstat(path)
+    except OSError:
+        return 0
+    total = st.st_blocks * 512
+    if stat.S_ISDIR(st.st_mode):
+        for root, dirs, files in os.walk(path):
+            for name in dirs + files:
+                try:
+                    total += os.lstat(os.path.join(root, name)).st_blocks * 512
+                except OSError:
+                    pass
+    return total
+
+
+def human(b):
+    for unit, step in (("G", 1 << 30), ("M", 1 << 20), ("K", 1 << 10)):
+        if b >= step:
+            return f"{b / step:.1f}{unit}"
+    return f"{b}B"
+
+
+def free_gb():
+    return shutil.disk_usage(home).free / (1 << 30)
+
+
+def remove(path):
+    if stat.S_ISDIR(os.lstat(path).st_mode):
+        shutil.rmtree(path, ignore_errors=True)
+    else:
+        os.unlink(path)
+
+
+print(">>> APPLY — permanently deleting what is in the Trash" if apply else ">>> DRY RUN — nothing will be removed (add --apply)")
+before, count, total = free_gb(), 0, 0
+for folder in (os.path.join(home, ".Trash"), os.path.join(home, "Library", "Mobile Documents", ".Trash")):
+    try:
+        names = sorted(os.listdir(folder))
+    except FileNotFoundError:
+        continue
+    for name in names:
+        path = os.path.join(folder, name)
+        bytes_ = size(path)
+        if apply:
+            remove(path)
+        total += bytes_
+        if name == ".DS_Store":
+            continue
+        count += 1
+        print(f"   {'removed' if apply else 'would remove'} {human(bytes_)}  {path}")
+if apply:
+    print(f"{count} item(s) removed, {total / (1 << 30):.2f} GB")
+    print(f"Free: {before:.2f} GB before, {free_gb():.2f} GB after")
+else:
+    print(f"{count} item(s), {total / (1 << 30):.2f} GB would be removed")
+    print(f"Free: {before:.2f} GB")
+PY
+}
+
 # --- worktrees: stale scrum worktree sweep ----------------------------------
 # Reads the scrum registry (same file board.projects() reads) and lists
 # <repo>/.claude/worktrees/scrum-<id> and scrum-<id>-base for jobs whose
@@ -1113,6 +1190,7 @@ case "$cmd" in
   report) do_report "$@" ;;
   worktrees)   stale_worktrees "$@" ;;
   messages-media) messages_media "$@" ;;
+  empty-trash) empty_trash "$@" ;;
   transcripts) archive_transcripts "$@" ;;
   tabs)        /usr/bin/python3 "$(dirname "$0")/tabs.py" "$@" ;;
   processes|proc)
@@ -1124,5 +1202,5 @@ case "$cmd" in
       ollama) ollama_unload "$@" ;;
       *) echo "processes: use 'report' (read-only), 'quit [--apply]', 'reset [--apply|--self-check]', or 'ollama [--apply]'"; exit 1 ;;
     esac ;;
-  *) echo "Unknown command: $cmd"; echo "Use: scan | clean | assets | junk | offload | archive | snapshots | audit | messages-media | processes | report | worktrees | transcripts | tabs"; exit 1 ;;
+  *) echo "Unknown command: $cmd"; echo "Use: scan | clean | assets | junk | offload | archive | snapshots | audit | messages-media | empty-trash | processes | report | worktrees | transcripts | tabs"; exit 1 ;;
 esac

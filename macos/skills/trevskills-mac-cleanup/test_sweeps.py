@@ -427,6 +427,55 @@ class Sweeps(unittest.TestCase):
             self.assertFalse(dead.exists())
 
 
+MB = 1024 * 1024
+
+
+class EmptyTrash(unittest.TestCase):
+    """Every run uses a temporary HOME: the command deletes for good."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.home = Path(self.tmp.name).resolve() / "home"
+        self.trash = self.home / ".Trash"
+        self.cloud = self.home / "Library" / "Mobile Documents" / ".Trash"
+        self.trash.mkdir(parents=True)
+        self.cloud.mkdir(parents=True)
+        self.env = env_for(self.home, self.home / "projects.json")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def sh(self, *args):
+        return subprocess.run(["bash", str(SCRIPT), "empty-trash", *args], env=self.env, capture_output=True, text=True)
+
+    def test_empty_trash_dry_run_keeps_apply_removes_and_reports(self):
+        items = [self.trash / "a.bin", self.trash / ".hidden", self.trash / "folder", self.cloud / "c.bin"]
+        items[2].mkdir()
+        (items[0]).write_bytes(b"x" * 20 * MB)
+        (items[1]).write_text("h")
+        (items[2] / "deep.bin").write_bytes(b"x" * 10 * MB)
+        (items[3]).write_text("c")  # just made: there is no minimum age
+        (self.trash / ".DS_Store").write_text("d")
+        dry = self.sh()
+        self.assertEqual(dry.returncode, 0, dry.stdout + dry.stderr)
+        for p in items:
+            self.assertIn(f"  {p}\n", dry.stdout)
+            self.assertTrue(p.exists())
+        self.assertTrue((self.trash / ".DS_Store").exists())
+        self.assertNotIn(".DS_Store", dry.stdout)
+        r = self.sh("--apply")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(list(self.trash.iterdir()), [])
+        self.assertEqual(list(self.cloud.iterdir()), [])
+        self.assertIn(f"removed 20.0M  {items[0]}\n", r.stdout)
+        self.assertIn(f"removed 10.0M  {items[2]}\n", r.stdout)
+        for p in items:
+            self.assertIn(f"  {p}\n", r.stdout)
+        self.assertNotIn(".DS_Store", r.stdout)
+        self.assertIn("4 item(s) removed, 0.03 GB\n", r.stdout)
+        self.assertRegex(r.stdout, r"Free: \d+\.\d\d GB before, \d+\.\d\d GB after")
+
+
 class MessagesMedia(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
