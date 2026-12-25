@@ -460,6 +460,12 @@ class EmptyTrash(unittest.TestCase):
             p.write_text("x")
         (self.volumes / "Macintosh HD").symlink_to(self.home)  # the startup disk is a symlink to /
         (self.volumes / "No Trash").mkdir()
+        linked = self.home / "elsewhere" / str(os.getuid()) / "k"  # behind a drive's symlinked .Trashes
+        linked.parent.mkdir(parents=True)
+        linked.write_text("x")
+        (self.volumes / "Linked").mkdir()
+        (self.volumes / "Linked" / ".Trashes").symlink_to(self.home / "elsewhere")
+        keep.append(linked)
         dry = self.sh()
         self.assertIn(f"would remove 4.0K  {mine / 'old.bin'}\n", dry.stdout)
         self.assertTrue((mine / "old.bin").exists())
@@ -469,6 +475,9 @@ class EmptyTrash(unittest.TestCase):
         self.assertIn("1 item(s) removed", r.stdout)
         for p in keep:
             self.assertTrue(p.exists(), p)
+        self.env["MAC_CLEANUP_VOLUMES"] = str(self.volumes / "gone")
+        r = self.sh("--apply")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
     def test_empty_trash_dry_run_keeps_apply_removes_and_reports(self):
         items = [self.trash / "a.bin", self.trash / ".hidden", self.trash / "folder", self.cloud / "c.bin"]
