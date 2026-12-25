@@ -827,7 +827,10 @@ messages_media() {
 # Both folders stay. PERMANENT: no prompt, no sudo, no chflags.
 empty_trash() {
   local apply=0 a
-  for a in "$@"; do [[ "$a" == "--apply" ]] && apply=1; done
+  for a in "$@"; do
+    [[ "$a" == "--apply" ]] || { echo "empty-trash: unknown argument '$a' (only --apply); nothing removed"; return 2; }
+    apply=1
+  done
   python3 - "$apply" "$HOME_DIR" <<'PY'
 import os, shutil, stat, sys
 
@@ -873,6 +876,9 @@ def remove(path):
 print(">>> APPLY — permanently deleting what is in the Trash" if apply else ">>> DRY RUN — nothing will be removed (add --apply)")
 before, count, total = free_gb(), 0, 0
 for folder in (os.path.join(home, ".Trash"), os.path.join(home, "Library", "Mobile Documents", ".Trash")):
+    if os.path.islink(folder):
+        print(f"   note: {folder} is a symlink; skipped")
+        continue
     try:
         names = sorted(os.listdir(folder))
     except FileNotFoundError:

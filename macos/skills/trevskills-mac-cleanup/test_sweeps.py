@@ -475,6 +475,34 @@ class EmptyTrash(unittest.TestCase):
         self.assertIn("4 item(s) removed, 0.03 GB\n", r.stdout)
         self.assertRegex(r.stdout, r"Free: \d+\.\d\d GB before, \d+\.\d\d GB after")
 
+    def test_empty_trash_touches_only_the_trash(self):
+        outside = self.home / "Documents"
+        (outside / "dir").mkdir(parents=True)
+        keep = [outside / "file.txt", outside / "dir" / "inner.txt"]
+        for p in keep:
+            p.write_text("keep")
+        (self.trash / "junk").write_text("j")
+        for args in (("--force",), ("--apply", "--force"), ("--apply", str(outside)), ("apply",)):
+            r = self.sh(*args)
+            self.assertNotEqual(r.returncode, 0, args)
+            self.assertTrue((self.trash / "junk").exists(), args)
+        (self.trash / "file-link").symlink_to(keep[0])
+        (self.trash / "dir-link").symlink_to(outside / "dir")
+        (self.trash / "folder").mkdir()
+        (self.trash / "folder" / "nested-link").symlink_to(outside)
+        r = self.sh("--apply")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(list(self.trash.iterdir()), [])
+        for p in keep:
+            self.assertEqual(p.read_text(), "keep")
+        self.cloud.rmdir()
+        self.cloud.symlink_to(outside)
+        r = self.sh("--apply")
+        self.assertIn(f"note: {self.cloud} is a symlink; skipped", r.stdout)
+        self.assertTrue(self.cloud.is_symlink())
+        for p in keep:
+            self.assertEqual(p.read_text(), "keep")
+
 
 class MessagesMedia(unittest.TestCase):
     def setUp(self):
