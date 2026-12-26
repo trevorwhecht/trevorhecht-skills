@@ -96,5 +96,5 @@ Before creating any new component:
 | Decorative styling | none from the Slop ban list (styling.md) |
 | Touch target | controls ≥ 44px; stacked text links keep design spacing, ≥ 24px (UB-15) |
 | Full-height container | `min-h-dvh` / `h-dvh` (UB-9) |
-| Modal footer buttons | `pb-[max(1rem,env(safe-area-inset-bottom))]` (UB-11) |
-| Review | 390, 820 and 1440px, base vs branch, longest real value |
+| Modal footer | `pb-[max(1rem,env(safe-area-inset-bottom))]` (UB-11) |
+| Review | 390, 820, 1440px vs base, longest value; temp dev row if none |
