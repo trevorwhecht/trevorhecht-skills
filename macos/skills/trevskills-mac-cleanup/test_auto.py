@@ -154,6 +154,57 @@ class Auto(unittest.TestCase):
         self.check(SCRUM_FREE_DISK_GB="12")  # MIN + 2
         self.assertEqual(self.script_log(), "")
 
+    def seed(self, ran_min_ago, disk=None):
+        (self.dir / "last-run").write_text(str(int(time.time()) - ran_min_ago * 60))
+        if disk is not None:
+            (self.dir / "last-disk").write_text(disk)
+
+    def test_new_dip_runs_right_after_a_recent_run(self):
+        for prev in ("12", "10", None):  # above the floor, at it, no reading yet
+            (self.dir / "last-disk").unlink(missing_ok=True)
+            (self.dir / "script.log").unlink(missing_ok=True)
+            self.seed(1, prev)
+            self.check(SCRUM_FREE_DISK_GB="5")
+            self.assertIn("clean --apply", self.script_log(), prev)
+
+    def test_recovery_then_dip_runs_again(self):
+        self.check(SCRUM_FREE_DISK_GB="5")
+        (self.dir / "script.log").unlink()
+        self.check(SCRUM_FREE_DISK_GB="30")
+        self.assertEqual(self.script_log(), "")
+        self.check(SCRUM_FREE_DISK_GB="5")
+        self.assertIn("clean --apply", self.script_log())
+
+    def test_unknown_reading_is_not_a_recovery(self):
+        self.seed(10, "5")
+        self.check(SCRUM_FREE_DISK_GB="")
+        self.assertEqual((self.dir / "last-disk").read_text(), "5")
+        self.check(SCRUM_FREE_DISK_GB="5")
+        self.assertEqual(self.script_log(), "")
+
+    def test_dry_writes_no_state(self):
+        r = self.run_auto(dict(self.env, SCRUM_FREE_DISK_GB="5"), "check", "--dry")
+        self.assertIn("would run: disk", r.stdout)
+        self.assertEqual(list(self.dir.iterdir()), [])
+        self.seed(10, "5")
+        r = self.run_auto(dict(self.env, SCRUM_FREE_DISK_GB="30"), "check", "--dry")
+        self.assertEqual((self.dir / "last-disk").read_text(), "5")
+
+    def test_dry_reads_the_previous_reading(self):
+        self.seed(10, "5")
+        r = self.run_auto(dict(self.env, SCRUM_FREE_DISK_GB="5"), "check", "--dry")
+        self.assertIn("no run", r.stdout)
+
+    def test_locked_check_does_not_use_up_a_dip(self):
+        holder = subprocess.Popen(["sleep", "60"])
+        self.addCleanup(holder.kill)
+        (self.dir / "lock").write_text(str(holder.pid))
+        self.seed(10, "12")
+        self.check(SCRUM_FREE_DISK_GB="5")
+        self.assertEqual((self.dir / "last-disk").read_text(), "12")
+        self.check(SCRUM_FREE_DISK_GB="30")  # a recovery is still recorded while locked
+        self.assertEqual((self.dir / "last-disk").read_text(), "30.0")
+
     def test_failing_step_does_not_stop_later_steps(self):
         self.check(SCRUM_FREE_DISK_GB="14", FAKE_FAIL="1")
         self.assertEqual(len(self.script_log().splitlines()), 7)
