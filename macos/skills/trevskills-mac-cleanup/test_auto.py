@@ -329,6 +329,20 @@ class Auto(unittest.TestCase):
         self.assertFalse(mod.take_lock(str(lock)))
         self.assertEqual(sorted(p.name for p in self.dir.glob("lock*")), ["lock"])
 
+    def test_lock_and_stamp_reads_close_their_files(self):
+        import importlib.util, warnings
+        spec = importlib.util.spec_from_file_location("auto_under_test", AUTO)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        lock, stamp = self.dir / "lock", self.dir / "stamp"
+        self.assertTrue(mod.take_lock(str(lock)))
+        stamp.write_text("12.5")
+        with warnings.catch_warnings(record=True) as seen:
+            warnings.simplefilter("always")
+            self.assertFalse(mod.take_lock(str(lock)))
+            self.assertEqual(mod.read_stamp(str(stamp)), 12.5)
+        self.assertEqual([str(w.message) for w in seen if issubclass(w.category, ResourceWarning)], [])
+
     def test_missing_board_degrades(self):
         r = self.check(SCRUM_FREE_RAM="19", MAC_CLEANUP_AUTO_BOARD=str(Path(self.tmp.name) / "none.py"))
         self.assertEqual(r.returncode, 0)
