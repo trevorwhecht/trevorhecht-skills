@@ -137,7 +137,8 @@ def take_lock(path):
                 return True
             except FileExistsError:
                 try:
-                    pid = int(open(path).read().strip())
+                    with open(path) as f:
+                        pid = int(f.read().strip())
                 except (OSError, ValueError):
                     pid = 0
                 if pid > 0 and pid_alive(pid):
@@ -153,7 +154,8 @@ def take_lock(path):
 
 def read_stamp(path):
     try:
-        return float(open(path).read().strip())
+        with open(path) as f:
+            return float(f.read().strip())
     except (OSError, ValueError):
         return None
 
