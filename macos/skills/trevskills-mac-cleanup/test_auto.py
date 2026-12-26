@@ -387,7 +387,7 @@ class Auto(unittest.TestCase):
         self.assertEqual(len(list(p.parent.iterdir())), 1)
         data = plistlib.loads(p.read_bytes())
         self.assertEqual(data["Label"], "com.trevskills.mac-cleanup-auto")
-        self.assertEqual(data["StartInterval"], 1800)
+        self.assertEqual(data["StartInterval"], 300)
         self.assertFalse(data["RunAtLoad"])
         self.assertTrue(data["ProgramArguments"][1].endswith("/trevskills-mac-cleanup/auto.py"))
         self.assertEqual(data["ProgramArguments"][2], "check")

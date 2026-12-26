@@ -323,7 +323,7 @@ def install():
     plist = {
         "Label": LABEL,
         "ProgramArguments": ["/usr/bin/python3", f"{h}/.claude/skills/trevskills-mac-cleanup/auto.py", "check"],
-        "StartInterval": 1800,
+        "StartInterval": 300,
         "RunAtLoad": False,
         "StandardOutPath": f"{h}/.mac-cleanup/auto/launchd.log",
         "StandardErrorPath": f"{h}/.mac-cleanup/auto/launchd.log",
