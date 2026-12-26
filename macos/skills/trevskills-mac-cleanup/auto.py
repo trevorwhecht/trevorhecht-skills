@@ -178,6 +178,21 @@ def run_claude(trigger, r, claude, d):
                             start_new_session=True)
 
 
+def memory_holder(report):
+    """The notification's sentence for the report step's "Biggest memory holder" line, or "" when it printed none
+    (swap under 2 GB). It only names it: nothing here quits or kills."""
+    try:
+        with open(report, errors="replace") as f:
+            text = f.read()
+    except OSError:
+        return ""
+    m = re.search(r"^  Biggest memory holder: (.+) \(pid \d+\) at (\S+) \(top MEM", text, re.M)
+    if not m:
+        return ""
+    when = " once its work is done" if "not a stop target" in text else ""
+    return f" Biggest memory holder: {m[1]} at {m[2]}; quitting it frees swap{when}."
+
+
 def run_disk(r, board, d):
     """Run the skill script's disk steps one by one (a failing step never stops the next), save the report, notify.
     No Claude: it works when the Claude account is at its limit."""
@@ -216,13 +231,16 @@ def run_disk(r, board, d):
         pass
     after = r["disk"] if after is None else after
     freed = max(0.0, after - r["disk"])
-    flag = " Under 10 GB free: scrum launches wait." if after < board.MIN_FREE_DISK_GB else ""
+    flag = ""
+    if after < board.MIN_FREE_DISK_GB:
+        flag = " Under 10 GB free: scrum launches wait." + memory_holder(path)
     if trash_code == TRASH_UNREADABLE:
         flag += " Trash not emptied: turn on Full Disk Access."
     msg = f"Freed {freed:.1f} GB, {after:.1f} GB free.{flag}"
     note = os.environ.get("MAC_CLEANUP_AUTO_OSASCRIPT") or "osascript"
     try:
-        subprocess.run([note, "-e", f'display notification "{msg}" with title "Mac cleanup"'], env=env,
+        quoted = msg.replace("\\", "\\\\").replace('"', '\\"')  # a process name must not end the AppleScript string
+        subprocess.run([note, "-e", f'display notification "{quoted}" with title "Mac cleanup"'], env=env,
                        stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
     except OSError as e:
         log.write(f"could not notify: {e}\n")

@@ -35,7 +35,7 @@ class Auto(unittest.TestCase):
                                '[ "$1" != report ] || echo REPORT-BODY\n[ -z "$FAKE_FAIL" ] || exit 3\n')
         self.script.chmod(0o755)
         self.osa = t / "osa"
-        self.osa.write_text('#!/bin/sh\necho "$*" >> "$MAC_CLEANUP_AUTO_DIR/osa.log"\n')
+        self.osa.write_text('#!/bin/sh\nprintf "%s\\n" "$*" >> "$MAC_CLEANUP_AUTO_DIR/osa.log"\n')  # sh echo eats backslashes
         self.osa.chmod(0o755)
         self.env = {k: v for k, v in os.environ.items() if not k.startswith(("SCRUM_", "MAC_CLEANUP_AUTO_"))}
         self.env.update(HOME=str(t), MAC_CLEANUP_AUTO_DIR=str(self.dir), MAC_CLEANUP_AUTO_BOARD=str(t / "board.py"),
@@ -207,6 +207,42 @@ class Auto(unittest.TestCase):
         self.assertEqual((self.dir / "last-disk").read_text(), "12")
         self.check(SCRUM_FREE_DISK_GB="30")  # a recovery is still recorded while locked
         self.assertEqual((self.dir / "last-disk").read_text(), "30.0")
+
+    def report_prints(self, *lines):
+        (Path(self.tmp.name) / "report.txt").write_text("\n".join(lines) + "\n")
+        self.script.write_text('#!/bin/sh\necho "$*" >> "$MAC_CLEANUP_AUTO_DIR/script.log"\n'
+                               '[ "$1" != report ] || cat "$HOME/report.txt"\n')
+
+    HOG = "  Biggest memory holder: Spotify Helper (Renderer) (pid 41) at 22G (top MEM; ps RSS hides compressed memory)."
+
+    def run_low(self, after="5"):
+        for name in ("last-run", "last-disk", "osa.log"):
+            (self.dir / name).unlink(missing_ok=True)
+        r = self.check(SCRUM_FREE_DISK_GB=after)
+        return r.stdout, (self.dir / "osa.log").read_text()
+
+    def test_still_under_floor_names_the_memory_holder(self):
+        self.report_prints(self.HOG, "  >>> STOP IT FIRST: kill 41, then check swap again before restarting.")
+        want = "Biggest memory holder: Spotify Helper (Renderer) at 22G; quitting it frees swap."
+        for text in self.run_low():
+            self.assertIn(want, text)
+        self.assertEqual(self.script_log().count("report "), 1)
+        for text in self.run_low("14"):  # not under the floor
+            self.assertNotIn("Spotify", text)
+
+    def test_holder_in_use_is_named_to_quit_only_when_done(self):
+        self.report_prints(self.HOG, "  It is live work (under claude): let it finish; not a stop target.")
+        for text in self.run_low():
+            self.assertIn("Spotify Helper (Renderer) at 22G; quitting it frees swap once its work is done.", text)
+
+    def test_holder_name_cannot_break_out_of_the_notification(self):
+        self.report_prints('  Biggest memory holder: a"b\\c (pid 41) at 3G (top MEM; ps RSS hides compressed memory).')
+        self.assertIn('holder: a\\"b\\\\c at 3G', self.run_low()[1])
+
+    def test_no_holder_line_adds_nothing(self):
+        self.report_prints("  Uptime: 1 day(s)")
+        out, note = self.run_low()
+        self.assertIn('scrum launches wait."', note)
 
     def test_failing_step_does_not_stop_later_steps(self):
         self.check(SCRUM_FREE_DISK_GB="14", FAKE_FAIL="1")
