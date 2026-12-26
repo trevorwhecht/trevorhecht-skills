@@ -7,7 +7,7 @@ import importlib.util, os, plistlib, re, shutil, subprocess, sys, time
 LABEL = "com.trevskills.mac-cleanup-auto"
 VOLUME = "/System/Volumes/Data"
 MIN_GAP_S = 6 * 3600
-DISK_HELD_GAP_S = 3600  # disk run repeat gap while scrum launches are held
+DISK_HELD_GAP_S = 1800  # disk run repeat gap while scrum launches are held
 DISK_MARGIN_GB = 5
 SKILL = "~/.claude/skills/trevskills-mac-cleanup"
 DISK_STEPS = (["clean", "--apply"], ["clean", "build-caches", "--apply"], ["assets", "trash", "--apply"],
@@ -69,14 +69,17 @@ def trash_state():
     return "ok"
 
 
-def decide(r, board, last_run, now, cooling=False):
+def decide(r, board, last_run, now, cooling=False, prev_disk=None):
     """None, or the first trigger that holds in the order disk, ram, swap. An unknown (None) reading never triggers.
-    Disk may repeat after 1 h while launches are held (under MIN_FREE_DISK_GB), else after 6 h; a disk run starts no
+    A new dip under MIN_FREE_DISK_GB (prev_disk, the last check's reading, at or above it or None) runs disk at once.
+    Else disk may repeat after DISK_HELD_GAP_S while launches are held (under that floor), else after 6 h; a disk run starts no
     Claude session, so cool down does not block it. ram and swap wait 6 h and cool down."""
     since = None if last_run is None else now - last_run
     if r["disk"] is not None and r["disk"] < board.MIN_FREE_DISK_GB + DISK_MARGIN_GB:
-        gap = DISK_HELD_GAP_S if r["disk"] < board.MIN_FREE_DISK_GB else MIN_GAP_S
-        if since is None or since >= gap:
+        low = r["disk"] < board.MIN_FREE_DISK_GB
+        new_dip = low and (prev_disk is None or prev_disk >= board.MIN_FREE_DISK_GB)
+        gap = DISK_HELD_GAP_S if low else MIN_GAP_S
+        if new_dip or since is None or since >= gap:
             return "disk"
     if cooling or (since is not None and since < MIN_GAP_S):
         return None
@@ -155,6 +158,11 @@ def read_stamp(path):
         return None
 
 
+def write_disk(path, gb):
+    with open(path, "w") as f:
+        f.write(str(gb))
+
+
 def search_path():
     """launchd's PATH is minimal; the native installer puts claude in ~/.local/bin, Homebrew in /opt/homebrew/bin."""
     return ":".join([os.path.join(home(), ".local/bin"), "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin",
@@ -168,6 +176,21 @@ def run_claude(trigger, r, claude, d):
     log = open(os.path.join(d, "run.log"), "a")
     return subprocess.Popen(cmd, env=env, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                             start_new_session=True)
+
+
+def memory_holder(report):
+    """The notification's sentence for the report step's "Biggest memory holder" line, or "" when it printed none
+    (swap under 2 GB). It only names it: nothing here quits or kills."""
+    try:
+        with open(report, errors="replace") as f:
+            text = f.read()
+    except OSError:
+        return ""
+    m = re.search(r"^  Biggest memory holder: (.+) \(pid \d+\) at (\S+) \(top MEM", text, re.M)
+    if not m:
+        return ""
+    when = " once its work is done" if "not a stop target" in text else ""
+    return f" Biggest memory holder: {m[1]} at {m[2]}; quitting it frees swap{when}."
 
 
 def run_disk(r, board, d):
@@ -208,13 +231,16 @@ def run_disk(r, board, d):
         pass
     after = r["disk"] if after is None else after
     freed = max(0.0, after - r["disk"])
-    flag = " Under 10 GB free: scrum launches wait." if after < board.MIN_FREE_DISK_GB else ""
+    flag = ""
+    if after < board.MIN_FREE_DISK_GB:
+        flag = " Under 10 GB free: scrum launches wait." + memory_holder(path)
     if trash_code == TRASH_UNREADABLE:
         flag += " Trash not emptied: turn on Full Disk Access."
     msg = f"Freed {freed:.1f} GB, {after:.1f} GB free.{flag}"
     note = os.environ.get("MAC_CLEANUP_AUTO_OSASCRIPT") or "osascript"
     try:
-        subprocess.run([note, "-e", f'display notification "{msg}" with title "Mac cleanup"'], env=env,
+        quoted = msg.replace("\\", "\\\\").replace('"', '\\"')  # a process name must not end the AppleScript string
+        subprocess.run([note, "-e", f'display notification "{quoted}" with title "Mac cleanup"'], env=env,
                        stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
     except OSError as e:
         log.write(f"could not notify: {e}\n")
@@ -238,21 +264,26 @@ def check(dry):
     line = f"disk={fmt(r['disk'])} GB swap={fmt(r['swap'])}% ram={fmt(r['ram'])}% {trash}"
     d = state_dir()
     stamp = os.path.join(d, "last-run")
+    disk_stamp = os.path.join(d, "last-disk")  # the last known free disk GB, so a new dip is told from a held one
     if dry:
-        trig = decide(r, board, read_stamp(stamp), time.time(), cooling)
+        trig = decide(r, board, read_stamp(stamp), time.time(), cooling, read_stamp(disk_stamp))
         print(f"mac-cleanup auto: {'would run: ' + trig if trig else 'no run'} ({line})")
         return 0
     claude = os.environ.get("MAC_CLEANUP_AUTO_CLAUDE") or shutil.which("claude", path=search_path())
     os.makedirs(d, exist_ok=True)
     lock = os.path.join(d, "lock")
     if not take_lock(lock):
+        if r["disk"] is not None and r["disk"] >= board.MIN_FREE_DISK_GB:
+            write_disk(disk_stamp, r["disk"])  # a low reading is left out, so the dip still runs once the lock is free
         print(f"mac-cleanup auto: another run holds the lock; nothing run ({line})")
         return 0
     child = None
     try:
         prev = read_stamp(stamp)
         now = time.time()
-        trig = decide(r, board, prev, now, cooling)
+        trig = decide(r, board, prev, now, cooling, read_stamp(disk_stamp))
+        if r["disk"] is not None:  # unknown is neither a dip nor a recovery
+            write_disk(disk_stamp, r["disk"])
         if not trig:
             print(f"mac-cleanup auto: {'cooling down; nothing run' if cooling else 'no run'} ({line})")
             return 0
@@ -323,7 +354,7 @@ def install():
     plist = {
         "Label": LABEL,
         "ProgramArguments": ["/usr/bin/python3", f"{h}/.claude/skills/trevskills-mac-cleanup/auto.py", "check"],
-        "StartInterval": 1800,
+        "StartInterval": 300,
         "RunAtLoad": False,
         "StandardOutPath": f"{h}/.mac-cleanup/auto/launchd.log",
         "StandardErrorPath": f"{h}/.mac-cleanup/auto/launchd.log",

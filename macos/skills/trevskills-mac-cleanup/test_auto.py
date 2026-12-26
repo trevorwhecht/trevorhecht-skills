@@ -35,7 +35,7 @@ class Auto(unittest.TestCase):
                                '[ "$1" != report ] || echo REPORT-BODY\n[ -z "$FAKE_FAIL" ] || exit 3\n')
         self.script.chmod(0o755)
         self.osa = t / "osa"
-        self.osa.write_text('#!/bin/sh\necho "$*" >> "$MAC_CLEANUP_AUTO_DIR/osa.log"\n')
+        self.osa.write_text('#!/bin/sh\nprintf "%s\\n" "$*" >> "$MAC_CLEANUP_AUTO_DIR/osa.log"\n')  # sh echo eats backslashes
         self.osa.chmod(0o755)
         self.env = {k: v for k, v in os.environ.items() if not k.startswith(("SCRUM_", "MAC_CLEANUP_AUTO_"))}
         self.env.update(HOME=str(t), MAC_CLEANUP_AUTO_DIR=str(self.dir), MAC_CLEANUP_AUTO_BOARD=str(t / "board.py"),
@@ -144,8 +144,11 @@ class Auto(unittest.TestCase):
         self.check(SCRUM_FREE_DISK_GB="14")
         self.assertNotIn("messages-media", self.script_log())
 
-    def test_held_disk_repeats_after_1h(self):
-        (self.dir / "last-run").write_text(str(int(time.time()) - 2 * 3600))
+    def test_held_disk_repeats_after_30_min(self):
+        self.seed(10, "5")
+        self.check(SCRUM_FREE_DISK_GB="5")
+        self.assertEqual(self.script_log(), "")
+        self.seed(31, "5")
         self.check(SCRUM_FREE_DISK_GB="5")
         self.assertIn("clean --apply", self.script_log())
 
@@ -153,6 +156,97 @@ class Auto(unittest.TestCase):
         (self.dir / "last-run").write_text(str(int(time.time()) - 2 * 3600))
         self.check(SCRUM_FREE_DISK_GB="12")  # MIN + 2
         self.assertEqual(self.script_log(), "")
+
+    def seed(self, ran_min_ago, disk=None):
+        (self.dir / "last-run").write_text(str(int(time.time()) - ran_min_ago * 60))
+        if disk is not None:
+            (self.dir / "last-disk").write_text(disk)
+
+    def test_new_dip_runs_right_after_a_recent_run(self):
+        for prev in ("12", "10", "", None):  # above the floor, at it, file left empty by a crash, no reading yet
+            (self.dir / "last-disk").unlink(missing_ok=True)
+            (self.dir / "script.log").unlink(missing_ok=True)
+            self.seed(1, prev)
+            self.check(SCRUM_FREE_DISK_GB="5")
+            self.assertIn("clean --apply", self.script_log(), prev)
+
+    def test_recovery_then_dip_runs_again(self):
+        self.check(SCRUM_FREE_DISK_GB="5")
+        (self.dir / "script.log").unlink()
+        self.check(SCRUM_FREE_DISK_GB="30")
+        self.assertEqual(self.script_log(), "")
+        self.check(SCRUM_FREE_DISK_GB="5")
+        self.assertIn("clean --apply", self.script_log())
+
+    def test_unknown_reading_is_not_a_recovery(self):
+        self.seed(10, "5")
+        self.check(SCRUM_FREE_DISK_GB="")
+        self.assertEqual((self.dir / "last-disk").read_text(), "5")
+        self.check(SCRUM_FREE_DISK_GB="5")
+        self.assertEqual(self.script_log(), "")
+
+    def test_dry_writes_no_state(self):
+        r = self.run_auto(dict(self.env, SCRUM_FREE_DISK_GB="5"), "check", "--dry")
+        self.assertIn("would run: disk", r.stdout)
+        self.assertEqual(list(self.dir.iterdir()), [])
+        self.seed(10, "5")
+        r = self.run_auto(dict(self.env, SCRUM_FREE_DISK_GB="30"), "check", "--dry")
+        self.assertEqual((self.dir / "last-disk").read_text(), "5")
+
+    def test_dry_reads_the_previous_reading(self):
+        self.seed(10, "5")
+        r = self.run_auto(dict(self.env, SCRUM_FREE_DISK_GB="5"), "check", "--dry")
+        self.assertIn("no run", r.stdout)
+
+    def test_locked_check_does_not_use_up_a_dip(self):
+        holder = subprocess.Popen(["sleep", "60"])
+        self.addCleanup(holder.kill)
+        (self.dir / "lock").write_text(str(holder.pid))
+        self.seed(10, "12")
+        self.check(SCRUM_FREE_DISK_GB="5")
+        self.assertEqual((self.dir / "last-disk").read_text(), "12")
+        r = self.check(SCRUM_FREE_DISK_GB="")  # unknown while locked
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("holds the lock", r.stdout)
+        self.assertEqual((self.dir / "last-disk").read_text(), "12")
+        self.check(SCRUM_FREE_DISK_GB="30")  # a recovery is still recorded while locked
+        self.assertEqual((self.dir / "last-disk").read_text(), "30.0")
+
+    def report_prints(self, *lines):
+        (Path(self.tmp.name) / "report.txt").write_text("\n".join(lines) + "\n")
+        self.script.write_text('#!/bin/sh\necho "$*" >> "$MAC_CLEANUP_AUTO_DIR/script.log"\n'
+                               '[ "$1" != report ] || cat "$HOME/report.txt"\n')
+
+    HOG = "  Biggest memory holder: Spotify Helper (Renderer) (pid 41) at 22G (top MEM; ps RSS hides compressed memory)."
+
+    def run_low(self, after="5"):
+        for name in ("last-run", "last-disk", "osa.log"):
+            (self.dir / name).unlink(missing_ok=True)
+        r = self.check(SCRUM_FREE_DISK_GB=after)
+        return r.stdout, (self.dir / "osa.log").read_text()
+
+    def test_still_under_floor_names_the_memory_holder(self):
+        self.report_prints(self.HOG, "  >>> STOP IT FIRST: kill 41, then check swap again before restarting.")
+        want = "Biggest memory holder: Spotify Helper (Renderer) at 22G; quitting it frees swap."
+        for text in self.run_low():
+            self.assertIn(want, text)
+        self.assertEqual(self.script_log().count("report "), 1)
+        for text in self.run_low("14"):  # not under the floor
+            self.assertNotIn("Spotify", text)
+
+    def test_holder_in_use_is_named_to_quit_only_when_done(self):
+        self.report_prints(self.HOG, "  It is live work (under claude): let it finish; not a stop target.")
+        for text in self.run_low():
+            self.assertIn("Spotify Helper (Renderer) at 22G; quitting it frees swap once its work is done.", text)
+
+    def test_holder_name_cannot_break_out_of_the_notification(self):
+        self.report_prints('  Biggest memory holder: a"b\\c (pid 41) at 3G (top MEM; ps RSS hides compressed memory).')
+        self.assertIn('holder: a\\"b\\\\c at 3G', self.run_low()[1])
+
+    def test_no_holder_line_adds_nothing(self):
+        self.report_prints("  Uptime: 1 day(s)")
+        out, note = self.run_low()
+        self.assertIn('scrum launches wait."', note)
 
     def test_failing_step_does_not_stop_later_steps(self):
         self.check(SCRUM_FREE_DISK_GB="14", FAKE_FAIL="1")
@@ -387,7 +481,7 @@ class Auto(unittest.TestCase):
         self.assertEqual(len(list(p.parent.iterdir())), 1)
         data = plistlib.loads(p.read_bytes())
         self.assertEqual(data["Label"], "com.trevskills.mac-cleanup-auto")
-        self.assertEqual(data["StartInterval"], 1800)
+        self.assertEqual(data["StartInterval"], 300)
         self.assertFalse(data["RunAtLoad"])
         self.assertTrue(data["ProgramArguments"][1].endswith("/trevskills-mac-cleanup/auto.py"))
         self.assertEqual(data["ProgramArguments"][2], "check")
