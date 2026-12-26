@@ -114,11 +114,13 @@ When the customer says they have no vector, or won't send one (they send only a 
 decline), that reply also can't wait: they are listed whoever spoke last and the draft offers to vectorize their art
 for $10 a design. Once that offer has been made and not yet answered, this rule no longer lists them.
 Once the customer has no vector or won't send one, the $10 per design goes on the quote: a custom setup line
-"Vectorize art" in the quote builder, rate $10, qty = the number of designs that need it. A design is counted once
-however many spots or garments it prints on, and a design with a vector is not counted. On a quote the check builds,
-Claude adds that line in the quote builder before the link goes in the draft, after checking the quote has no
-"Vectorize art" line (a `replayed: true` quote may already hold it). On a quote Trevor already sent, and in an urgent
-run where no quote exists yet, **Action needed** names the $10 per design line instead.
+"Vectorize art" in the quote builder, rate $10, qty = the number of designs that need it. That means they said so, or
+sent only a PNG or JPG again after being asked: a customer not yet asked, or who has not answered the ask, gets no
+line, on the quote or in **Action needed**. A design is counted once however many spots or garments it prints on, and
+a design with a vector is not counted. On a quote the check builds, Claude adds that line in the quote builder before
+the link goes in the draft, after checking the quote has no "Vectorize art" line (a `replayed: true` quote may already
+hold it). On a quote Trevor already sent, and in an urgent run where no quote exists yet, **Action needed** names the
+$10 per design line instead.
 
 **Instagram DMs.** OWA's Instagram through the Graph API at `graph.facebook.com` (graph.instagram.com rejects this
 token) with the Page token `INSTAGRAM_ACCESS_TOKEN` (and the other `INSTAGRAM_*` ids) from the onewitharts repo's

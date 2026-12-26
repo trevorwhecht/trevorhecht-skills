@@ -153,6 +153,8 @@ class VectorAsk(unittest.TestCase):
         section = art_paragraph()
         for phrase in (
             "Once the customer has no vector or won't send one, the $10 per design goes on the quote",
+            "That means they said so, or sent only a PNG or JPG again after being asked: a customer not yet asked, or "
+            "who has not answered the ask, gets no line, on the quote or in **Action needed**",
             'a custom setup line "Vectorize art" in the quote builder, rate $10, qty = the number of designs that '
             "need it",
             "A design is counted once however many spots or garments it prints on",
