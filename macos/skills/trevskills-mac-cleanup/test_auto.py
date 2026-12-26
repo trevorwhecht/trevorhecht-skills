@@ -163,7 +163,7 @@ class Auto(unittest.TestCase):
             (self.dir / "last-disk").write_text(disk)
 
     def test_new_dip_runs_right_after_a_recent_run(self):
-        for prev in ("12", "10", None):  # above the floor, at it, no reading yet
+        for prev in ("12", "10", "", None):  # above the floor, at it, file left empty by a crash, no reading yet
             (self.dir / "last-disk").unlink(missing_ok=True)
             (self.dir / "script.log").unlink(missing_ok=True)
             self.seed(1, prev)
