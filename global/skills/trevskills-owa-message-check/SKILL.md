@@ -36,6 +36,9 @@ shouldnt be taking you 20 minutes"):
   colour, sent sizes or quantities, asked to fit a run in, or approved a mockup. Only a quote still being worked out
   with no such step (art not settled, a general question about options) stays under "Can wait". Those people go in
   one line of names under the cards ("Can wait: ...").
+- A missing vector (both cases in section 1's art paragraph) is always listed: even when the urgent Jev question says
+  no, when Trevor spoke last, when art is not settled (never left under "Can wait"), and when the card cap is already
+  full. Checking file types for this is not the side research the Speed bullet bans.
 - Urgent cards rank: vendor blockers (section 0), then customers moving a new order forward, then replies about an
   order already placed (a pickup time, an add on, a "done today" update, someone who already said when their part
   happens), then a customer the private customer difficulty memory note says wastes Trevor's time. (Why, Trevor
@@ -103,6 +106,21 @@ then `get_thread` on each candidate to see who wrote last.
 When a customer's art comes up, list every file they sent on every channel, share emails included, and say whether a
 vector (.ai .pdf .eps .svg) is among them. A PNG or JPG is used only when the customer can't give a vector, so with
 none found the draft asks them for one (Trevor 2026-12-10: "we only use png's if customer CANT provide vector").
+A new inquiry with no vector is a reply that can't wait: a print ask with no order placed yet, with no vector on any
+channel and none on file from a past order. Until someone has asked that person for a vector, they are listed whoever
+spoke last (under *Order asks waiting*) and the draft asks for the vector. Once asked and not yet answered, this rule no
+longer lists them, so a re-run does not ask twice. A 1 piece name embroidery ask is left to its section 4 rule.
+When the customer says they have no vector, or won't send one (they send only a PNG or JPG again after being asked, or
+decline), that reply also can't wait: they are listed whoever spoke last and the draft offers to vectorize their art
+for $10 a design. Once that offer has been made and not yet answered, this rule no longer lists them.
+Once the customer has no vector or won't send one, the $10 per design goes on the quote: a custom setup line
+"Vectorize art" in the quote builder, rate $10, qty = the number of designs that need it. That means they said so, or
+sent only a PNG or JPG again after being asked: a customer not yet asked, or who has not answered the ask, gets no
+line, on the quote or in **Action needed**. A design is counted once however many spots or garments it prints on, and
+a design with a vector is not counted. On a quote the check builds, Claude adds that line in the quote builder before
+the link goes in the draft, after checking the quote has no "Vectorize art" line (a `replayed: true` quote may already
+hold it). On a quote Trevor already sent, and in an urgent run where no quote exists yet, **Action needed** names the
+$10 per design line instead.
 
 **Instagram DMs.** OWA's Instagram through the Graph API at `graph.facebook.com` (graph.instagram.com rejects this
 token) with the Page token `INSTAGRAM_ACCESS_TOKEN` (and the other `INSTAGRAM_*` ids) from the onewitharts repo's

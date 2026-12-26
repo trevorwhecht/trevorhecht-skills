@@ -105,6 +105,74 @@ class UrgentMode(unittest.TestCase):
         self.assertIn("then a customer the private customer difficulty memory note says wastes Trevor's time", section)
 
 
+def art_paragraph():
+    text = SKILL.read_text()
+    return flat(text[text.index("When a customer's art comes up"):text.index("**Instagram DMs.**")])
+
+
+class VectorAsk(unittest.TestCase):
+    def test_new_inquiry_with_no_vector_cannot_wait_and_is_asked_once(self):
+        section = art_paragraph()
+        for phrase in (
+            "say whether a vector (.ai .pdf .eps .svg) is among them",
+            "we only use png's if customer CANT provide vector",
+            "A new inquiry with no vector is a reply that can't wait",
+            "a print ask with no order placed yet, with no vector on any channel and none on file from a past order",
+            "Until someone has asked that person for a vector, they are listed whoever spoke last (under "
+            "*Order asks waiting*) and the draft asks for the vector",
+            "Once asked and not yet answered, this rule no longer lists them, so a re-run does not ask twice",
+            "A 1 piece name embroidery ask is left to its section 4 rule",
+        ):
+            self.assertIn(phrase, section)
+
+    def test_no_vector_or_wont_send_gets_the_ten_dollar_offer(self):
+        section = art_paragraph()
+        for phrase in (
+            "says they have no vector, or won't send one (they send only a PNG or JPG again after being asked, or "
+            "decline)",
+            "that reply also can't wait",
+            "the draft offers to vectorize their art for $10 a design",
+            "Once that offer has been made and not yet answered, this rule no longer lists them",
+        ):
+            self.assertIn(phrase, section)
+
+    def test_urgent_mode_always_lists_a_missing_vector(self):
+        text = SKILL.read_text()
+        section = flat(text[text.index("## Urgent mode"):text.index("## 0. Vendor")])
+        for phrase in (
+            "- A missing vector (both cases in section 1's art paragraph) is always listed",
+            "even when the urgent Jev question says no",
+            "when Trevor spoke last",
+            "when art is not settled (never left under \"Can wait\")",
+            "when the card cap is already full",
+            "Checking file types for this is not the side research the Speed bullet bans",
+        ):
+            self.assertIn(phrase, section)
+
+    def test_vectorizing_goes_on_the_quote_once_per_design(self):
+        section = art_paragraph()
+        for phrase in (
+            "Once the customer has no vector or won't send one, the $10 per design goes on the quote",
+            "That means they said so, or sent only a PNG or JPG again after being asked: a customer not yet asked, or "
+            "who has not answered the ask, gets no line, on the quote or in **Action needed**",
+            'a custom setup line "Vectorize art" in the quote builder, rate $10, qty = the number of designs that '
+            "need it",
+            "A design is counted once however many spots or garments it prints on",
+            "a design with a vector is not counted",
+        ):
+            self.assertIn(phrase, section)
+
+    def test_vectorize_line_is_never_doubled_and_a_sent_quote_waits(self):
+        section = art_paragraph()
+        for phrase in (
+            "On a quote the check builds, Claude adds that line in the quote builder before the link goes in the draft",
+            'after checking the quote has no "Vectorize art" line (a `replayed: true` quote may already hold it)',
+            "On a quote Trevor already sent, and in an urgent run where no quote exists yet, **Action needed** names "
+            "the $10 per design line instead",
+        ):
+            self.assertIn(phrase, section)
+
+
 class VendorBlockers(unittest.TestCase):
     def test_vendor_blockers_come_first_and_cards_lead_the_list(self):
         text = SKILL.read_text()
