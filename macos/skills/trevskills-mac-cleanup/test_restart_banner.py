@@ -30,7 +30,7 @@ DOCKER_RAW = "/Users/x/Library/Containers/com.docker.docker/Data/vms/0/data/Dock
 PARENT = {"launchd": "    1", "ghostty": "  900", "claude": "  700"}
 
 def report(up, swap_mb, owned=False, chain="launchd", etime="2-03:04:05", cwd="/Users/x/repo", code=False,
-           name="next-server (v15.1.0)", vm_files=(), projects=None, skills=None):
+           name="next-server (v15.1.0)", vm_files=(), projects=None, skills=None, free_disk=None):
     # stub uptime, swap, top, ps, lsof; throwaway HOME because report writes ~/.mac-cleanup. `projects` maps a repo
     # name to its scrum/project.md text (listed in ~/.claude/trevskills-scrum/projects.json); `skills` maps a skill
     # name to its SKILL.md text under ~/.claude/skills, the default SKILL_DIRS.
@@ -43,6 +43,9 @@ def report(up, swap_mb, owned=False, chain="launchd", etime="2-03:04:05", cwd="/
             (t / ".claude/trevskills-scrum/projects.json").write_text(json.dumps([str(t / r) for r in projects]))
         for skill, text in (skills or {}).items():
             (t / ".claude/skills" / skill).mkdir(parents=True); (t / ".claude/skills" / skill / "SKILL.md").write_text(text)
+        if free_disk is not None:
+            video = t / "Developer/vid-img-editing/motion/video"
+            video.mkdir(parents=True); (video / "free_disk.py").write_text(free_disk)
         (t / "vmfiles").write_text("p4766\n" + "".join(f"fREG\nn{f}\n" for f in vm_files))
         stubs = {"uptime": f"#!/bin/sh\necho '13:38  up {up}, 6 users'\n",
                  "sysctl": f"#!/bin/sh\necho 'total = 24576.00M  used = {swap_mb}.00M'\n",
@@ -63,6 +66,18 @@ class RestartBanner(unittest.TestCase):
             out = report(up, swap)
             got = ("RESTART RECOMMENDED" in out, "RESTART NOW-ISH" in out, "a restart will not help" in out)
             self.assertEqual(got, (restart, restart, note), f"up {up}, swap {swap} MB")
+
+class FinishedVideo(unittest.TestCase):
+    def test_free_disk_report_lines(self):
+        line = "Finished video folder over 1 GB: motion/video/instaReels/a (2.0 GB)"
+        script = "import sys\nif sys.argv[1:] == ['report']: print('{}')\n"
+        out = report("4:36", 100, free_disk=script.format(line))
+        self.assertIn(f"== Finished video folders ==\n  {line}\n", out)
+        for quiet in (None, script.format("nothing to do"), "raise SystemExit('unreadable board')\n"):
+            out = report("4:36", 100, free_disk=quiet)
+            self.assertNotIn("Finished video", out, quiet)
+            self.assertNotIn("nothing to do", out, quiet)
+            self.assertIn("== Memory & uptime ==", out, quiet)
 
 class MemoryHolder(unittest.TestCase):
     def test_orphan_named_and_stop_advised_before_restart(self):  # the 2026-11-22 case: 1 day up, 20 GB swap

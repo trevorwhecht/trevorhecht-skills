@@ -777,6 +777,12 @@ do_report() {
     echo "  (first tracked run — saved a baseline; next run will show GB/day fill rate)"
     rec_freq="MONTHLY"; rec_note="No history yet — start with monthly and adjust once trends show."
   fi
+  # Finished video work still on disk (report only, deletes nothing).
+  local video="${HOME_DIR}/Developer/vid-img-editing/motion/video/free_disk.py" video_lines=""
+  [[ -f "$video" ]] && video_lines="$(python3 "$video" report 2>/dev/null)"
+  if [[ -n "$video_lines" && "$video_lines" != "nothing to do" ]]; then
+    echo; echo "== Finished video folders =="; printf '%s\n' "$video_lines" | sed 's/^/  /'
+  fi
   echo
   echo "== Memory & uptime =="; mem_summary
   echo
