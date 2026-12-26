@@ -144,8 +144,11 @@ class Auto(unittest.TestCase):
         self.check(SCRUM_FREE_DISK_GB="14")
         self.assertNotIn("messages-media", self.script_log())
 
-    def test_held_disk_repeats_after_1h(self):
-        (self.dir / "last-run").write_text(str(int(time.time()) - 2 * 3600))
+    def test_held_disk_repeats_after_30_min(self):
+        self.seed(10, "5")
+        self.check(SCRUM_FREE_DISK_GB="5")
+        self.assertEqual(self.script_log(), "")
+        self.seed(31, "5")
         self.check(SCRUM_FREE_DISK_GB="5")
         self.assertIn("clean --apply", self.script_log())
 

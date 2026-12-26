@@ -7,7 +7,7 @@ import importlib.util, os, plistlib, re, shutil, subprocess, sys, time
 LABEL = "com.trevskills.mac-cleanup-auto"
 VOLUME = "/System/Volumes/Data"
 MIN_GAP_S = 6 * 3600
-DISK_HELD_GAP_S = 3600  # disk run repeat gap while scrum launches are held
+DISK_HELD_GAP_S = 1800  # disk run repeat gap while scrum launches are held
 DISK_MARGIN_GB = 5
 SKILL = "~/.claude/skills/trevskills-mac-cleanup"
 DISK_STEPS = (["clean", "--apply"], ["clean", "build-caches", "--apply"], ["assets", "trash", "--apply"],
