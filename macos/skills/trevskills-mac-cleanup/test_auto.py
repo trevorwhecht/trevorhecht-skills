@@ -205,6 +205,10 @@ class Auto(unittest.TestCase):
         self.seed(10, "12")
         self.check(SCRUM_FREE_DISK_GB="5")
         self.assertEqual((self.dir / "last-disk").read_text(), "12")
+        r = self.check(SCRUM_FREE_DISK_GB="")  # unknown while locked
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("holds the lock", r.stdout)
+        self.assertEqual((self.dir / "last-disk").read_text(), "12")
         self.check(SCRUM_FREE_DISK_GB="30")  # a recovery is still recorded while locked
         self.assertEqual((self.dir / "last-disk").read_text(), "30.0")
 
