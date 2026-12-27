@@ -11,7 +11,7 @@ Kit-first, modal-first, mobile-first UI for Next.js + Tailwind apps. The apps us
 
 `ui-behaviour.md` (the UB rules) decides whether a screen works and wins over anything here.
 
-With no DOM library (Jest `testEnvironment: 'node'`), test page wiring by mocking the child components, rendering the page with `renderToStaticMarkup` and asserting on the props each mock received, never on the page's source text.
+With no DOM library (Jest `testEnvironment: 'node'`), mock the child components, `renderToStaticMarkup` the page and assert each mock's props, never the page's source text. Walk a staff-only page as a seeded dev staff user.
 
 Load only the reference file the change touches (see Index).
 
