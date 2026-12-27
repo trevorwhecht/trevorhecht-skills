@@ -146,8 +146,20 @@ class VectorAsk(unittest.TestCase):
             "when art is not settled (never left under \"Can wait\")",
             "when the card cap is already full",
             "Checking file types for this is not the side research the Speed bullet bans",
+            "It does not override the two never-list bullets above: a confirm-only last message, or a slow "
+            "payer's small ask",
         ):
             self.assertIn(phrase, section)
+
+    def test_section_4_places_a_missing_vector_whoever_spoke_last(self):
+        text = SKILL.read_text()
+        section = flat(text[text.index("## 4. Decide"):text.index("## 5. Output")])
+        line = (
+            "- **A missing vector to ask for or offer on** (either case in section 1's art paragraph), whoever spoke "
+            "last → *Order asks waiting*."
+        )
+        self.assertIn(line, section)
+        self.assertLess(section.index(line), section.index("Anything else is left out"))
 
     def test_vectorizing_goes_on_the_quote_once_per_design(self):
         section = art_paragraph()

@@ -38,7 +38,8 @@ shouldnt be taking you 20 minutes"):
   one line of names under the cards ("Can wait: ...").
 - A missing vector (both cases in section 1's art paragraph) is always listed: even when the urgent Jev question says
   no, when Trevor spoke last, when art is not settled (never left under "Can wait"), and when the card cap is already
-  full. Checking file types for this is not the side research the Speed bullet bans.
+  full. Checking file types for this is not the side research the Speed bullet bans. It does not override the two
+  never-list bullets above: a confirm-only last message, or a slow payer's small ask.
 - Urgent cards rank: vendor blockers (section 0), then customers moving a new order forward, then replies about an
   order already placed (a pickup time, an add on, a "done today" update, someone who already said when their part
   happens), then a customer the private customer difficulty memory note says wastes Trevor's time. (Why, Trevor
@@ -196,6 +197,8 @@ Then place each person, taking the first line that fits:
 - **They spoke last, a call after their last message** (call log, same number) → *Maybe sorted by a call*. Its draft
   answers their open item from their last message, written as if the call never happened; it never mentions the call
   and never asks "all good?".
+- **A missing vector to ask for or offer on** (either case in section 1's art paragraph), whoever spoke last →
+  *Order asks waiting*.
 - **They spoke last, a work ask** → *Order asks waiting*. Order asks get a reply the same day.
 - **They spoke last, needs a reply, not a work ask** → *Other replies waiting*.
 - **Trevor spoke last, not resolved, quiet 3+ days, within 30 days** → *Stale, not resolved*.
