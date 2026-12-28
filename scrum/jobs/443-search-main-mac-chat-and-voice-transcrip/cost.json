@@ -1,0 +1,1 @@
+{"host": "OneWithArtss-MacBook-Pro", "rows": [{"ts": 1798435298.992, "model": "claude-sonnet-5-5", "input_tokens": 20, "output_tokens": 2881, "cache_read_input_tokens": 504859, "cache_creation_input_tokens": 45632}], "tools": {"Bash": 14, "Write": 1}, "image_reads": 0, "peak_context": 63984}
