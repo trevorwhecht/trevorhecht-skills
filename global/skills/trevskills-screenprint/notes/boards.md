@@ -13,6 +13,7 @@ We don't keep the boards super sticky, even when brand new. Some shirts stick to
 
 OPEN: lint under the screen.
 OPEN: hot platens.
+OPEN: swap or redo the hoodie boards before a hoodie run (lint crater, 2026-12-22); not said whether it was done.
 
 ## Hoodie boards
 
