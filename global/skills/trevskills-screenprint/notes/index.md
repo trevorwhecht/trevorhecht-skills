@@ -15,7 +15,7 @@ When Trevor teaches a number or a rule (by chat, voice or on press), save it in 
 | [placement.md](placement.md) | print height by size, film art and clamps, fixing placement |
 | [boards.md](boards.md) | board stickiness, lint, hoodie boards, pellon, scrubbing pallets |
 | [loading.md](loading.md) | counting in, loading by the collar, hands and ink, pulling shirts |
-| [ink.md](ink.md) | ink types, groups, brands, underbase, discharge, usage |
+| [ink.md](ink.md) | ink types, groups, brands, run order, underbase and its choke, discharge, usage |
 | [ink-mixing.md](ink-mixing.md) | the mixing steps and tips |
 | [dye-blocker-and-eco-discharge.md](dye-blocker-and-eco-discharge.md) | dye blocker, polyester bleed, Eco Discharge |
 | [ink-problems.md](ink-problems.md) | light ink, Permaset, Magna, retarder, Compa 560 on press |
@@ -23,7 +23,8 @@ When Trevor teaches a number or a rule (by chat, voice or on press), save it in 
 | [cleanup.md](cleanup.md) | end of run, cleaning screens and squeegees, folding, closing up |
 | [safety.md](safety.md) | burns, fumes, respirators, gear, fire extinguisher |
 | [run-times.md](run-times.md) | what to time, rates, the print time table |
-| [presses.md](presses.md) | the Kruzer and AP-67J, ganging, auto sequences |
+| [presses.md](presses.md) | the Kruzer and AP-67J, ganging, auto sequences, max print size |
+| [separations.md](separations.md) | art prep, halftone film, overlap between colors, the wet on wet gap |
 
 Other places: `reference.md` is the published production model (anatomy, capacity rules, throughput formulas, glossary) plus the still open questions; `onboarding.md` is the new hire guide, which links here and repeats none of it.
 

@@ -37,7 +37,7 @@ Magna white is the main white. It does not clog, but it gets very sticky as it d
 
 ## An overlap that shows through
 
-A mint overlapping under a red showed through the red on a white test tee, so the mint film and screen were remade with no overlap (order 592, 2026-12-23). Test an overlap under a see-through color before the run.
+A mint overlapping under a red showed through the red on a white test tee, so the mint film and screen were remade with no overlap (order 592, 2026-12-23). It is the exception to the overlap rule in [separations.md](separations.md): test an overlap under a see-through color before the run.
 
 ## Retarder spray
 
