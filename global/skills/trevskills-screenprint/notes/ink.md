@@ -46,7 +46,7 @@ OPEN: which shirts count as light for the black order.
 - Magna HSA on dark shirts is a double hit, like printing white, so about double the ink of a single hit (voice, 2026-12-21). Magna is denser than LSA: 800 g fills a 32 oz jar only about 3/5 to 3/4.
 - Weigh each jar before and after a run and save it with the order (voice, 2026-12-21). Keep jars of every mixed ink: an empty jar of a stock formula saves a new jar (about $1.50) and label.
 - Usage depends on mesh, stroke count (flood-print-flood-print possibly near double, unmeasured) and each screen's open area. Mixed discharge left in the screen after a run is thrown out, so a mix is the run's use plus enough to cover the screen.
-- First measured figure, discharge white on Bulldog #559 (2026-12-16): 8.38 x 17 in back, 46.2 sq in open, 125 mesh, one stroke, 150 prints; 637 g mixed, ~30 g tossed, ~607 g used: 4.05 g a print, 0.088 g per sq in, 1.7x the app starter rate at 125 (0.05). Full log: home repo `claude/skills/trevskills-ink-mix/SKILL.md` "Discharge white". The app's estimate INK_GRAMS_PER_SQ_IN_PER_STROKE by mesh (110: 0.06, 156: 0.045, 160: 0.044, 200: 0.036, 230: 0.03, 305: 0.02) is in `inkUsage.ts`.
+- First measured figure, discharge white on Bulldog #559 (2026-12-16): 8.38 x 17 in back, 46.2 sq in open, 125 mesh, one stroke, 150 prints; 637 g mixed (517 ran out with 25 left, then ~120 g top up), ~30 g tossed, ~607 g used: 4.05 g a print, 0.088 g per sq in, 1.7x the app starter rate at 125 (0.05). Full log: home repo `claude/skills/trevskills-ink-mix/SKILL.md` "Discharge white". The app's estimate INK_GRAMS_PER_SQ_IN_PER_STROKE by mesh (110: 0.06, 156: 0.045, 160: 0.044, 200: 0.036, 230: 0.03, 305: 0.02) is in `inkUsage.ts`.
 
 ## Ink structure (Trevor, 2026-10-27)
 
