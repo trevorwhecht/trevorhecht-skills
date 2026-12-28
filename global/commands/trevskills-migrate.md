@@ -252,7 +252,7 @@ npx prisma generate
   Exit `2` means a difference remains — the migration is incomplete. STOP. With `accept-drift=<folders>`, when exit is `2`, re-run the same diff with `--script` and treat a difference made only of statements that revert a listed folder's `migration.sql` (or that this job's own applied folders explain) as clean; any other statement is still a stop.
 - Re-run the dev row counts from Step 4 on every affected table and **compare against the before numbers**. Any drop in a count that wasn't explicitly intended is a failure — report it immediately.
 - `npx prisma validate`, then `npx tsc --noEmit` to confirm the regenerated client still matches the application code. **Do not run `npm run build`** — it overwrites `.next` and wedges Trevor's running dev server.
-- Run the test suite if the project has one (`npm test`).
+- Run the test suite if the project has one (`npm test`). In a scrum job, a full `Test: exit 0` in the newest `round-*/check.md` counts as this run only when `git rev-parse HEAD` equals that round's `head.txt` and `git status --porcelain` is empty; otherwise run it.
 
 ## Step 6b — Re-timestamp a branch-only migration
 
