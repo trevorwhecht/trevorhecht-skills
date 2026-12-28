@@ -174,7 +174,7 @@ Tick a box only after you've done it with Trevor watching.
 - [ ] Check every screen can reach the registration marks
 - [ ] Line up the darkest screen first and tape all screens before ink
 - [ ] Line up LSA a little high, HSA on the marks
-- [ ] Keep the board temperature at about 130F, never over 140F
+- [ ] Keep the board temperature in range (see the dryer notes)
 - [ ] Set up a stopper screen
 - [ ] Print the last color before pulling the shirt
 - [ ] Post expose a discharge screen

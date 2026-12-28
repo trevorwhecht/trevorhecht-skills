@@ -683,7 +683,7 @@ Sources disagree or the answer is shop-specific. Ask; store answers as config, n
 1. Manual max print area and frame size.
 2. ~~Does the AP-67J flash sit in a head (assumed yes) or in a flash port between heads?~~ Answered
    (Trevor, 2026-10-25): the flash takes a head (its station is covered in notes/presses.md).
-3. "Black Body 8 ft": forced air is settled (he bought a forced air conveyor dryer, 2026-11-19; see the dryers note above); the exact model is still unknown (BBC Forced Air FA-244, or the catalog's Big Buddy III infrared, which looks wrong). Belt width and
+3. "Black Body 8 ft": forced air is settled (he bought a forced air conveyor dryer, 2026-11-19; see notes/dryer.md); the exact model is still unknown (BBC Forced Air FA-244, or the catalog's Big Buddy III infrared, which looks wrong). Belt width and
    heated chamber length of each dryer if the catalog row is wrong.
 4. Compressor CFM / hp / tank; does it limit running the auto and a flash together?
 5. Platens owned: sleeve, pocket, youth, oversize, hoodie; which press each fits.
