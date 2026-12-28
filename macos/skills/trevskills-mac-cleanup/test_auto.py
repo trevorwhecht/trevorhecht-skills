@@ -98,7 +98,7 @@ class Auto(unittest.TestCase):
                                '[ "$1" != report ] || echo REPORT-BODY\n'
                                'if [ "$1" = empty-trash ]; then echo TRASH-OUTPUT; exit "$FAKE_TRASH_RC"; fi\n')
         for rc, blocked in (("3", True), ("0", False), ("1", False)):
-            for name in ("last-run", "osa.log", "script.log"):
+            for name in ("last-run", "last-disk-run", "osa.log", "script.log"):
                 (self.dir / name).unlink(missing_ok=True)
             self.check(SCRUM_FREE_DISK_GB="5", FAKE_TRASH_RC=rc)
             report = next(self.dir.glob("20*.md")).read_text()
@@ -153,14 +153,21 @@ class Auto(unittest.TestCase):
         self.assertIn("clean --apply", self.script_log())
 
     def test_not_held_disk_waits_6h(self):
-        (self.dir / "last-run").write_text(str(int(time.time()) - 2 * 3600))
+        (self.dir / "last-disk-run").write_text(str(int(time.time()) - 2 * 3600))
         self.check(SCRUM_FREE_DISK_GB="12")  # MIN + 2
         self.assertEqual(self.script_log(), "")
 
     def seed(self, ran_min_ago, disk=None):
-        (self.dir / "last-run").write_text(str(int(time.time()) - ran_min_ago * 60))
+        (self.dir / "last-disk-run").write_text(str(int(time.time()) - ran_min_ago * 60))
         if disk is not None:
             (self.dir / "last-disk").write_text(disk)
+
+    def test_ram_run_stamp_does_not_delay_a_held_disk_run(self):
+        (self.dir / "last-run").write_text(str(int(time.time()) - 60))  # a ram or swap run a minute ago
+        (self.dir / "last-disk").write_text("5")
+        self.check(SCRUM_FREE_DISK_GB="5")
+        self.assertIn("clean --apply", self.script_log())
+        self.assertTrue((self.dir / "last-disk-run").exists())
 
     def test_new_dip_runs_right_after_a_recent_run(self):
         for prev in ("12", "10", "", None):  # above the floor, at it, file left empty by a crash, no reading yet
@@ -220,7 +227,7 @@ class Auto(unittest.TestCase):
     HOG = "  Biggest memory holder: Spotify Helper (Renderer) (pid 41) at 22G (top MEM; ps RSS hides compressed memory)."
 
     def run_low(self, after="5"):
-        for name in ("last-run", "last-disk", "osa.log"):
+        for name in ("last-run", "last-disk-run", "last-disk", "osa.log"):
             (self.dir / name).unlink(missing_ok=True)
         r = self.check(SCRUM_FREE_DISK_GB=after)
         return r.stdout, (self.dir / "osa.log").read_text()
