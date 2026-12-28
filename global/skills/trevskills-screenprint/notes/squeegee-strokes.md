@@ -13,6 +13,7 @@ Pick a squeegee just slightly wider than the print, not the exact width: with th
 
 - Single flood: flood once, then two passes. The second pass makes sure no little bit of ink is left in the screen.
 - Flood print, flood print: flood, one pass, flood again, then two passes on the final one. One flood and hit can leave some cotton showing through the ink; flood print, flood print mats it down.
+- In his count, passes means hits: "3 passes" is hit, flood, hit, flood, hit. On mustard tees that 3 pass red, and mint hit, flash, hit, fixed weak opacity (2026-12-23).
 - Firm pressure (just more than average) has been coming out better.
 - In run notes, write the passes as well as the floods, since each one adds time ([run-times.md](run-times.md)).
 - On Compa 560 (2026-12-21): the gold needs one hit when it gets hit again after a flash; without the second gold: flood, hit, flood, hit, maybe a third. Fronts match backs: "I typically do the same ink on the front as the back" (2026-12-22).

@@ -11,6 +11,9 @@ Which ink for what, the shop's ink groups, brands, underbase, usage. Mixing step
 - Discharge: dark shirts when you want a soft feel, because it takes the dye out of the shirt instead of sitting on top.
 - Print fast and the ink won't clog.
 - Water based is the default. Plastisol is used only occasionally, mainly for specialty ink (puff, glow, shimmer) (Trevor, 2026-11-19).
+- Water based is a selling point: "I use waterbased ink so won't ever crack" (Trevor, 2026-11-18).
+- Dark garments: discharge (really soft, not as vibrant) or a white underbase (one more screen, costs a little more) (Trevor, 2026-11-17). No discharge on heavy polyester; default to LSA or HSA there (2026-12-05).
+- Small logos (left chest, sleeve) are still screen printed, not DTF: "a lot faster to do it and higher quality" (Trevor, 2026-12-02).
 - LSA: the ink is way more likely to slip through the cracks, like under the tape ([taping.md](taping.md)). Darker ink on a light shirt: it is way harder to get the ink out if it lands in the wrong spot.
 
 ## Shop ink groups (Trevor, 2026-10-26)
@@ -45,6 +48,7 @@ OPEN: which shirts count as light for the black order.
 
 - Magna HSA on dark shirts is a double hit, like printing white, so about double the ink of a single hit (voice, 2026-12-21). Magna is denser than LSA: 800 g fills a 32 oz jar only about 3/5 to 3/4.
 - Weigh each jar before and after a run and save it with the order (voice, 2026-12-21). Keep jars of every mixed ink: an empty jar of a stock formula saves a new jar (about $1.50) and label.
+- When a run uses leftover ink that can't be weighed, record the ink used as unknown, never zero or a guess. Ink left on the screen is not ink used (2026-12-22).
 - Usage depends on mesh, stroke count (flood-print-flood-print possibly near double, unmeasured) and each screen's open area. Mixed discharge left in the screen after a run is thrown out, so a mix is the run's use plus enough to cover the screen.
 - First measured figure, discharge white on Bulldog #559 (2026-12-16): 8.38 x 17 in back, 46.2 sq in open, 125 mesh, one stroke, 150 prints; 637 g mixed (517 ran out with 25 left, then ~120 g top up), ~30 g tossed, ~607 g used: 4.05 g a print, 0.088 g per sq in, 1.7x the app starter rate at 125 (0.05). Full log: home repo `claude/skills/trevskills-ink-mix/SKILL.md` "Discharge white". The app's estimate INK_GRAMS_PER_SQ_IN_PER_STROKE by mesh (110: 0.06, 156: 0.045, 160: 0.044, 200: 0.036, 230: 0.03, 305: 0.02) is in `inkUsage.ts`.
 

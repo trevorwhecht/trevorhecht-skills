@@ -7,6 +7,7 @@ Taping is important, and we tape every single screen. Tape off the parts of the 
 - LSA always gets blue tape. It is stronger and more secure than the PMI tape, and it goes under the registration marks. The trade: it can rip the emulsion off a screen, so a screen taped with it might be harder to reuse. Think about that before using it on a screen you're saving.
 - HSA doesn't need the blue tape underneath, just the normal PMI tape underneath.
 - Keep the blue tape on the press, in reach. If ink is leaking, put it over a leak.
+- Black once got under the blue tape with no air bubbles; he wants a stronger tape (2026-12-24).
 - Keep a little bit of space between the tape and the design, in case it pulls the emulsion off. Pull it off slowly so it doesn't rip the emulsion off the screen.
 
 ## Where to tape
