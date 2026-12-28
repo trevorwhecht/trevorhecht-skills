@@ -9,7 +9,8 @@ The conveyor dryer: settings, checks, running it, the bin, pallet temperature. E
 - Hoodies: drop the dryer 20 degrees from the cotton tee setting, so 740 with tees at 760 (Trevor, 2026-12-27). Polyester: drop it 10 degrees, so 750 (same). Hoodies also get the gates lifted, or they burn.
 - Dwell: plastisol about 30 s. Water based 1:30 to 2:00 (Trevor, 2026-11-23: "pallet temp i aim for 130 no more than 140a and drtyer time 1:30-2 min").
 - Pallets (boards): aim 130°F, never over 140°F, or the ink dries in the screen (Trevor, 2026-11-23, replacing the old 140 to 150°F). Watch it during multi-color setup, where flashing the same board over and over heats it. Let it cool when it needs it.
-- Cotton tee with water based ink: aim for the ink to read about 370, on any part of the ink (Trevor, 2026-12-27, thinks it is safe).
+- Cotton tee with water based ink: aim for the ink to read about 370, on any part of the ink (Trevor, 2026-12-27, thinks it is safe). Ink makers want all of the ink past 320°F.
+- Very thin French terry hoodies once read the same as tees, so no dryer change (Trevor, 2026-12-24, "first time ever"): blend tees read a little hotter than most cotton tees, and thin hoodies cooler than most hoodies.
 
 OPEN: dryer settings by garment and ink (the other garments).
 OPEN: how to use the temp gun.

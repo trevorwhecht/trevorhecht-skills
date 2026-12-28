@@ -9,6 +9,8 @@ Mesh, coating, exposing, washing out, stripping. Published mesh numbers are in `
 - The shop calls its 156 mesh "160" (Trevor, 2026-12-09), so a 160 in shop talk is the 156 screen.
 - Underbase mesh on the auto: UB 230, highlight 156, a higher mesh UB and a lower mesh on top for a softer hand ([presses.md](presses.md)).
 - A discharge white on a 125 mesh so he doesn't have to press hard (Trevor, 2026-12-16).
+- Fine lines in a black: whiskers kept getting a little muddy on a 160; use a 200 next time (Trevor, 2026-12-24). A black gap of 0 to 0.004 in was too thin for a 160 and printed as one dot of the color around it.
+- Next time screens are remeshed, do some in 86, for off-white and white on black fleece; remind him when he brings up remeshing (Trevor, 2026-12-27).
 
 OPEN: the one color LSA rule for a 160 (two prints) against the blue on one yellow job that needed only one round; which is right?
 OPEN: mesh defaults by ink and role.
@@ -19,13 +21,15 @@ OPEN: mesh defaults by ink and role.
 - Discharge screens need more: about 1 minute in direct sunlight (30 seconds is probably enough, but harder is better; his rule of thumb). No sun: about 2 minutes each side on the light box. Screen hardener can go on discharge screens too; it takes a full day to dry and cure.
 - Why: otherwise the emulsion can come off with discharge and get into the ink, which ruins shirts.
 - Pinholes are tiny holes in the emulsion that sometimes come from the exposure unit; see [taping.md](taping.md).
-- Emulsion: one coat on each side (Trevor, 2026-12-27).
+- Emulsion: one coat on each side, with the thicker edge of the scoop coater (Trevor, 2026-12-27).
+- The shop's emulsions are Chromaline ChromaBlue (blue) and Chromaline Hydro-X Red (looks pink on white mesh); water based and discharge jobs use Hydro-X (Trevor, 2026-11-17). Which one plastisol gets is not confirmed.
+- Discharge base eats into the emulsion unless the screen is post exposed in the sun or hardened; then the print turns the emulsion's color, usually pink (Trevor, 2026-12-07).
 - Let a coated screen dry at least 2 hours, with the dehumidifier and the shop lights on (Trevor, 2026-12-27).
 - The shop lights on also means the heater for the screen holder is on (Trevor, 2026-12-27).
 - Coat the shirt side first. He thinks that is standard for all shops (Trevor, 2026-12-27).
 - Set freshly coated screens in the screen box shirt side down (Trevor, 2026-12-27).
 
-OPEN: exposure times for the first exposure (only post exposing is written).
+Exposure time: 24 seconds (Trevor, 2026-12-27).
 
 ## Washing out
 

@@ -40,6 +40,7 @@ Then:
 - Get it right the first time. A small adjustment sets you back a lot, because the registration marks are now covered.
 - Line up each color using the square registration marks on the films (a plus inside square brackets). They are in the same spot on every color's film.
 - Check which ink you are using first. LSA: line the screen up slightly high, by about the width of the line in the plus mark (about 1 millimeter). HSA is pretty on point: line it up on the marks, don't aim high. On one job the HSA registrations kept coming out too high, and it lost two times.
+- Once, a remade LSA screen had to be aimed low on the marks (2026-12-23). His guess was screen tension, not proven; it is not a rule.
 - A second color a little off can be fixed with your stroke: printing fast pushes the second color a little lower, so print the first slow and the second fast, or pull the first and push the second very fast. Only for a small miss; more than that, line the screen up again.
 - Make sure the last color is printed before you pull the shirt. "I've done it before."
 - If a shirt comes off the board way too easily, restick the board ([boards.md](boards.md)).

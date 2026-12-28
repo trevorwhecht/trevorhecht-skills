@@ -16,6 +16,8 @@ Its own day, not an early one. Trevor picks the date and teaches it himself. Whi
 ## Tips
 
 - Any LSA mix with matte white gets RV additive, 3% of the batch. Otherwise the ink gets thick, dries on the screen quicker and loses the soft hand. That is why a mix with a 100% white base doesn't count as LSA, and isn't our HSA either.
+- Quick Additive is 10% of the batch, on top of it, for water based and discharge. Plastisol gets none by default.
+- Magna's AquaFlex pigment codes: G6155 Bling Silver, P205 Yellow HR, P210 Yellow HG, P220 Red HB, P245 Green HB, P6220 Black NGN, P630 Fluo Red HFR, P815 Violet H4B, P902 Blue HB, P904 Blue HG, P908 Navy HR, P918/A Orange HO, P920/A Pink H5B. Bases: G6653 Neutral, G6654 White.
 - Several inks at once: do the same step on every jar before moving on (quick additive in all 4 first). The spatula goes in the quick additive once.
 - Droppers: the dropper that matches the pigment's color. Wipe each with a paper towel after dropping, or it can clog.
 - Be absolutely certain which bucket you pull from. Quick Additive and clear look almost the same once open. Mixing them up has ruined a lot, and Quick Additive is expensive.

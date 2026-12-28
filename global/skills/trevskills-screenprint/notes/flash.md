@@ -8,7 +8,7 @@ Every flash means spinning the board to the flash and back, and the more spins, 
 
 - One color LSA: no flash. One board.
 - LSA, several colors that don't touch: wet on wet, no flash. Faster and more forgiving: a sticky screen matters less (only with LSA), and the colors don't touch so there is wiggle room.
-- Any wet inks that touch or overlap: flash the under layer first.
+- Any wet inks that touch or overlap: flash the under layer first. The one exception, LSA mixed on purpose, and how big the gap must be: [separations.md](separations.md).
 - HSA, several colors: always flash between colors, never wet on wet (Trevor, voice, 2026-12-21, on press: a flat NO). It is sticky, pulls off too much opacity and lifts a shirt that isn't stuck down well. The one exception: the customer wants a washed out look, asked and agreed before the job is on press. (One job gets one flash between colors.)
 - White HSA on a dark shirt: print, flash, print. One flash.
 - White under another color on a dark shirt, manual press: print, flash, print, flash, then the color. Two flashes.
@@ -24,5 +24,6 @@ Every flash means spinning the board to the flash and back, and the more spins, 
 - Flash time depends on how thick the garment is. A thick hoodie (or anything with a higher GSM) needs less time; a thin one needs more. Check the flash time whenever the thickness changes, and touch the ink after the first flash. Thin ones burn easily, so go up a second at a time.
 - Hoodie kangaroo pockets: the flash has three switches, each turning off rows of the quartz bulbs. Thick pockets can burn if they get heat too close, so on hoodies flip off the switch for the rows over the pocket.
 - Pellon: flash only for a couple of seconds.
+- The flash slowly gets brighter while a shirt is under it, and dims over time once it turns off.
 
 OPEN: flash settings by garment and ink.

@@ -14,6 +14,10 @@ How to time a run and the table of timed runs. Dryer rate math is in `reference.
 - Start and stop are what Trevor says out loud, with breaks taken out. Finishing ends when shirts are stacked or folded, ink is off the screens and the screens are ready for the next print.
 - Record his pace each run (fast as he can, normal, slow) and what slowed it down. Every row puts the estimate next to the real time (`estimate not recorded` when none was made).
 
+- The press, the print height and the width. Height matters more: a taller print means a longer squeegee stroke, and the dryer only slows things once the conveyor backs up. Width adds friction and fatigue late in a manual run, and more cleanup (Trevor, 2026-12-24).
+- Pace means his overall working pace ("going slow today"), not stroke speed. A new printer will probably start at about his slow pace; his full speed times are the goal (2026-12-24).
+- When he says "time me" without floods and hits, ask. While he talks during a job, ask for any missing detail one short question at a time, and hold it if he is busy (Trevor, 2026-12-22).
+
 ## Rates and estimates
 
 - A job time counts cleaning the screen and folding the shirts, not only printing (Trevor, 2026-12-10). Bulldog #559, 150 Lane Seven LS15000 on the Kruzer, one white screen: printing about 2.5 h as one hit white discharge (about 5 h plastisol print flash print), and his guess "it will take 4 hrs" all in. Measured (2026-12-16): 3 h exactly for printing, breakdown and stacking, 150 prints, one hit white discharge, mid run top up mix.
@@ -21,6 +25,9 @@ How to time a run and the table of timed runs. Dryer rate math is in `reference.
 - All rates are entered per press and dryer; the app never uses a published PPH. Auto rate is unknown until measured: "500/hr" claims are a label, never a default.
 - Timing note, 2026-12-19: on the Kruzer, the 30-piece red front of a client's job was finished at 9:53; the white back prints started straight after (red not yet printed) and finished at 12:15, as fast as possible: about 2 h 20 min for the white backs. No print rate is taken from this.
 - Cleanup plus folding was about 1.5 h on a 150 shirt one screen run (2026-12-10).
+- Small orders of mixed provided garments, or ones with an emblem in the print spot, take about double: 8 pieces, 1 color left chest, about an hour against a 30 minute estimate (order 601, 2026-12-23).
+- French terry hoodies on gel boards go faster than fleece, with no web adhesive to spray; how much is not measured (2026-12-23).
+- 1 color HSA, one flash, manual, one run at his FULL speed (order 594): setup about 25 min for both screens with counting in, backs 1:20 a piece, small fronts 0:53 (plan 1:00 at a normal pace), cleanup 7 to 9 min a screen.
 - Dryer limit on white discharge, estimate (derived): about 5 h print flash print at about 30 an hour vs about 2.5 h discharge, the dryer's 90 to 120 an hour at 1:30 to 2:00 the limit. He will time his runs.
 
 ## Print time table (add a row every run)

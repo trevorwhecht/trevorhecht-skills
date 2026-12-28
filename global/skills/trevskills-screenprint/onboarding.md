@@ -132,11 +132,12 @@ Tick a box only after you've done it with Trevor watching.
 - Lining up the print height: [placement](notes/placement.md).
 - Registering a screen, off contact: [registration](notes/registration.md).
 - Board stickiness, hoodie boards, lint: [boards](notes/boards.md).
+- Coating and exposing screens: [screens](notes/screens.md).
 - The stroke: [squeegee and strokes](notes/squeegee-strokes.md).
 - Light ink, the flash position and time: [flash](notes/flash.md) and [ink problems](notes/ink-problems.md).
 - Permaset clogging, Magna white getting sticky, retarder spray: [ink problems](notes/ink-problems.md).
 
-OPEN: temp gun, hot platens, V-necks, left chest and dye migration, flash settings, exposure times and coating screens: each is an OPEN line in its topic file.
+OPEN: temp gun, hot platens, V-necks, left chest and dye migration, flash settings: each is an OPEN line in its topic file.
 
 ### Checklist: Week one
 
@@ -154,9 +155,9 @@ Tick a box only after you've done it with Trevor watching.
 - [ ] Clear a Permaset clog in order
 - [ ] Keep Magna from getting sticky
 - [ ] Use retarder spray the right way
+- [ ] Coat a screen, let it dry and expose it
 - [ ] Temp gun, hot platens, V-necks, left chest and dye migration (OPEN)
 - [ ] Dryer and flash settings (OPEN)
-- [ ] Exposure times and coating screens (OPEN)
 
 ## Later: multi-color and discharge
 

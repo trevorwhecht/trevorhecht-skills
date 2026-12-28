@@ -25,6 +25,7 @@ Water-based Permaset. Half the print is good and half has texture, holes or gaps
 - Permaset dries up quick in little line details and they clog easily. On fine lines, keep moving fast.
 - Permaset Supercover is usually hit, flood, hit or hit, flash, hit. They are all HSAs. On a light garment you wouldn't want to use the Permaset. On one job the yellow needed a flash: hit, flash, hit, one flash a side.
 - Cleanup: Permaset dries in the screen way easier than Magna, so clean the screen first ([cleanup.md](cleanup.md)).
+- Permaset Perm Yellow is not really an HSA+ like his other Permaset inks: yellow is a tricky, low coverage color. Planned, not run: an HSA+ version of the same yellow mixed with Magna.
 
 ## Magna white getting sticky
 
@@ -33,6 +34,10 @@ Magna white is the main white. It does not clog, but it gets very sticky as it d
 - Magna gets sticky right after you print it. Don't slow down or pause: if it dries in the screen it lifts the print off the shirt.
 - Don't let a flooded screen sit: if you flood and wait, flood again before you hit.
 - Extra careful on hoodies, which lift more easily because we keep the web adhesive light. White on both shirts and hoodies: print the hoodies first, while the ink is fresh. If the hoodies come last anyway, add fresh ink, print through it once on a shirt, then do the hoodies.
+
+## An overlap that shows through
+
+A mint overlapping under a red showed through the red on a white test tee, so the mint film and screen were remade with no overlap (order 592, 2026-12-23). It is the exception to the overlap rule in [separations.md](separations.md): test an overlap under a see-through color before the run.
 
 ## Retarder spray
 

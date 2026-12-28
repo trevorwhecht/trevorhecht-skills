@@ -89,6 +89,15 @@ class GuideTest(unittest.TestCase):
             linked.add(Path(target).name)
         self.assertGreaterEqual(len(linked), 12)
 
+    def test_answered_topics_are_not_open(self):
+        """Exposing and coating are answered in notes/screens.md, so the guide links them."""
+        for line in GUIDE.splitlines():
+            if "OPEN" in line:
+                with self.subTest(line=line):
+                    self.assertNotIn("exposure time", line.lower())
+                    self.assertNotIn("coating", line.lower())
+        self.assertIn("Coating and exposing screens: [screens](notes/screens.md)", stage("Week one"))
+
     def test_guide_repeats_no_note(self):
         copied = long_lines(GUIDE) & long_lines(ALL_NOTES)
         self.assertEqual(copied, set())
@@ -167,6 +176,36 @@ class NotesTest(unittest.TestCase):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase.lower(), body)
         self.assertNotIn("always blue tape", body)
+
+    def test_separation_facts_present(self):
+        """Facts moved from the onewitharts screen-printing doc (job 448), each in its topic file."""
+        facts = {
+            "ink.md": [
+                "underbase choke starts at 0.016 in", "never a light garment",
+                "thinner ink to thicker", "plastisol lighter ink to darker",
+                "186 C ish", "its formula is one pigment"],
+            "separations.md": [
+                "overlap wherever two colors touch, at least 0.008 in",
+                "never a butted exact knockout",
+                "ends in the middle of the black line",
+                "smallest dot that holds on film is about 0.005 in",
+                "about 75 lpi", "outline every stroke before any resize",
+                "one expanded vector", "0.016 in, or half the black width"],
+            "dye-blocker-and-eco-discharge.md": [
+                "choked about 0.055 in", "trapped about 0.003 in",
+                "yellow 110 over the 160 blocker", "stays under every color"],
+            "presses.md": [
+                "up to 17 in wide", "16.7 in",
+                "flood stroke goes out and the print stroke comes back in",
+                "film plan's defaults, not his starting choke"],
+            "flash.md": ["slowly gets brighter"],
+            "ink-mixing.md": ["10% of the batch"],
+        }
+        for name, phrases in facts.items():
+            for phrase in phrases:
+                with self.subTest(file=name, phrase=phrase):
+                    self.assertIn(phrase.lower(), flat(TOPICS.get(name, "")))
+        self.assertNotIn("choke starts at 0.008", flat(ALL_NOTES))
 
 
 if __name__ == "__main__":
