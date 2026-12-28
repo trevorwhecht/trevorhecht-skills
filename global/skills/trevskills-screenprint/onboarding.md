@@ -91,7 +91,7 @@ Tick a box only after you've done it with Trevor watching.
 - [ ] Load each size by the collar
 - [ ] Start with the front pocket when there is also a back print
 - [ ] Tape the screen: the right tape, marks and pinholes covered, no bubbles
-- [ ] Pick a squeegee just slightly wider than the print
+- [ ] Pick a squeegee for the print
 - [ ] Do the flood and passes for the job
 - [ ] Look closely at the first printed shirt
 - [ ] Check your hands every time you leave the ink area
@@ -153,7 +153,7 @@ Tick a box only after you've done it with Trevor watching.
 - [ ] Use the same stroke on both layers of a print-flash-print
 - [ ] Clear a Permaset clog in order
 - [ ] Keep Magna from getting sticky
-- [ ] Use retarder spray only when walking away
+- [ ] Use retarder spray the right way
 - [ ] Temp gun, hot platens, V-necks, left chest and dye migration (OPEN)
 - [ ] Dryer and flash settings (OPEN)
 - [ ] Exposure times and coating screens (OPEN)
@@ -173,7 +173,7 @@ Tick a box only after you've done it with Trevor watching.
 - [ ] Work out how many flashes a run needs
 - [ ] Check every screen can reach the registration marks
 - [ ] Line up the darkest screen first and tape all screens before ink
-- [ ] Line up LSA a little high, HSA on the marks
+- [ ] Line up a screen for its ink, LSA or HSA
 - [ ] Keep the board temperature in range (see the dryer notes)
 - [ ] Set up a stopper screen
 - [ ] Print the last color before pulling the shirt
