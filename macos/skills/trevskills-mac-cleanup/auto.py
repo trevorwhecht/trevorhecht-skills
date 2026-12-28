@@ -69,17 +69,19 @@ def trash_state():
     return "ok"
 
 
-def decide(r, board, last_run, now, cooling=False, prev_disk=None):
+def decide(r, board, last_run, now, cooling=False, prev_disk=None, last_disk_run=None):
     """None, or the first trigger that holds in the order disk, ram, swap. An unknown (None) reading never triggers.
     A new dip under MIN_FREE_DISK_GB (prev_disk, the last check's reading, at or above it or None) runs disk at once.
     Else disk may repeat after DISK_HELD_GAP_S while launches are held (under that floor), else after 6 h; a disk run starts no
-    Claude session, so cool down does not block it. ram and swap wait 6 h and cool down."""
+    Claude session, so cool down does not block it. ram and swap wait 6 h and cool down. The disk gap counts from the last
+    disk run only (last_disk_run), so a ram or swap run never delays a disk run."""
     since = None if last_run is None else now - last_run
+    disk_since = None if last_disk_run is None else now - last_disk_run
     if r["disk"] is not None and r["disk"] < board.MIN_FREE_DISK_GB + DISK_MARGIN_GB:
         low = r["disk"] < board.MIN_FREE_DISK_GB
         new_dip = low and (prev_disk is None or prev_disk >= board.MIN_FREE_DISK_GB)
         gap = DISK_HELD_GAP_S if low else MIN_GAP_S
-        if new_dip or since is None or since >= gap:
+        if new_dip or disk_since is None or disk_since >= gap:
             return "disk"
     if cooling or (since is not None and since < MIN_GAP_S):
         return None
@@ -266,9 +268,10 @@ def check(dry):
     line = f"disk={fmt(r['disk'])} GB swap={fmt(r['swap'])}% ram={fmt(r['ram'])}% {trash}"
     d = state_dir()
     stamp = os.path.join(d, "last-run")
+    disk_run_stamp = os.path.join(d, "last-disk-run")  # only a disk run writes it: ram and swap runs use last-run
     disk_stamp = os.path.join(d, "last-disk")  # the last known free disk GB, so a new dip is told from a held one
     if dry:
-        trig = decide(r, board, read_stamp(stamp), time.time(), cooling, read_stamp(disk_stamp))
+        trig = decide(r, board, read_stamp(stamp), time.time(), cooling, read_stamp(disk_stamp), read_stamp(disk_run_stamp))
         print(f"mac-cleanup auto: {'would run: ' + trig if trig else 'no run'} ({line})")
         return 0
     claude = os.environ.get("MAC_CLEANUP_AUTO_CLAUDE") or shutil.which("claude", path=search_path())
@@ -283,7 +286,7 @@ def check(dry):
     try:
         prev = read_stamp(stamp)
         now = time.time()
-        trig = decide(r, board, prev, now, cooling, read_stamp(disk_stamp))
+        trig = decide(r, board, prev, now, cooling, read_stamp(disk_stamp), read_stamp(disk_run_stamp))
         if r["disk"] is not None:  # unknown is neither a dip nor a recovery
             write_disk(disk_stamp, r["disk"])
         if not trig:
@@ -292,7 +295,7 @@ def check(dry):
         if trig != "disk" and (not claude or not os.access(claude, os.X_OK)):
             print(f"mac-cleanup auto: claude binary not found; nothing run ({line})")
             return 0
-        with open(stamp, "w") as f:
+        with open(disk_run_stamp if trig == "disk" else stamp, "w") as f:
             f.write(str(int(now)))
         if trig == "disk":
             msg = run_disk(r, board, d)
