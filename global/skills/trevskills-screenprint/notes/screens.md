@@ -19,9 +19,13 @@ OPEN: mesh defaults by ink and role.
 - Discharge screens need more: about 1 minute in direct sunlight (30 seconds is probably enough, but harder is better; his rule of thumb). No sun: about 2 minutes each side on the light box. Screen hardener can go on discharge screens too; it takes a full day to dry and cure.
 - Why: otherwise the emulsion can come off with discharge and get into the ink, which ruins shirts.
 - Pinholes are tiny holes in the emulsion that sometimes come from the exposure unit; see [taping.md](taping.md).
+- Emulsion: one coat on each side (Trevor, 2026-12-27).
+- Let a coated screen dry at least 2 hours, with the dehumidifier and the shop lights on (Trevor, 2026-12-27).
+- The shop lights on also means the heater for the screen holder is on (Trevor, 2026-12-27).
+- Coat the shirt side first. He thinks that is standard for all shops (Trevor, 2026-12-27).
+- Set freshly coated screens in the screen box shirt side down (Trevor, 2026-12-27).
 
 OPEN: exposure times for the first exposure (only post exposing is written).
-OPEN: coating screens.
 
 ## Washing out
 
