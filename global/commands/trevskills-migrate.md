@@ -310,7 +310,7 @@ That makes this gate the thing standing between a schema change and live data. T
 - The Step 6.4 `migrate diff --exit-code` did not exit `0`. A remaining difference means the migration does not finish the job. With `accept-drift=<folders>`, a difference made only of accepted statements (see Step 6.4) does not count; any other one is still a stop.
 - A dev row count dropped in a way that wasn't the explicit, intended point of the migration.
 - The type check (`npx tsc --noEmit`) failed.
-- The test suite failed — or the project has tests and they weren't run.
+- The test suite failed — or the project has tests and they weren't run. A failing test does not count only when it also fails on a clean checkout of `origin/main` or passes when run alone, and it reads no table or column this migration changes. Name each such test in the report.
 - Step 3's ordering check failed and Step 6b was not run, or was run and the check still fails.
 - You hand-edited `migration.sql` (a rename fix, an expand/contract split) and haven't re-applied it to dev since.
 - Step 4 flagged a destructive statement and you cannot say, in one sentence, why production is safe.
