@@ -8,6 +8,8 @@ Input font size and the keyboard are in `mobile.md`.
 
 **Validation timing:** Validate on blur, not on every keystroke, and never on first render (UB-41).
 
+**Typed values win:** When a typed value drives a canvas or calculation that publishes a value back, mark each published update with what caused it and never write a typed value's own echo into its field. A one-time flag fails on the second echo. Test two or more late echoes, then save and reopen.
+
 **Mobile keyboard type:** Use the right `inputMode` or `type` so mobile shows the correct keyboard:
 ```tsx
 <Input type="email" inputMode="email" />        // email keyboard
