@@ -8,6 +8,7 @@ How to time a run and the table of timed runs. Dryer rate math is in `reference.
 - Mesh, pressure, flashes, and how many boards are in use.
 - The times. One full timer runs from the start of setup until the screen is clean, split into setup (lining up), printing and cleanup (finishing). "Printing is done" ends the printing part only. The full time is the number that counts, never the printing part alone: estimates count cleanup too. If only the whole job was timed, save just the full time.
 - The print recipe (Trevor, voice, 2026-12-21): color order, strokes per color and where it is flashed, plus the shirt color and whether there is an underbase. He wants it for setups and reruns.
+- Counting the shirts in, timed on its own as part of setup (Trevor, 2026-12-24).
 - Anything that made it come out better.
 - How hard the job was, so we can pick which jobs an employee is ready for.
 - One embellishment is printed at a time, so print times are per embellishment: a left chest, a back and a sleeve are separate prints, one row each.

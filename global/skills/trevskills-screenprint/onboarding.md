@@ -26,7 +26,9 @@ OPEN: breaks.
 
 OPEN: paperwork.
 
-OPEN: the role rules to check with an accountant or employment lawyer before the start date.
+OPEN: the role rules to check with an accountant or employment lawyer before the start date. The first new person is an unpaid intern, not an employee (Trevor, 2026-12-23), so there is no pay section.
+
+OPEN: whether a medical questionnaire and fit test are needed before a required respirator (Cal/OSHA Title 8, section 5144) for an unpaid intern.
 
 ### Checklist: Before the first shift
 

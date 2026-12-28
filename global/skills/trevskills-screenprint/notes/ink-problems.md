@@ -13,6 +13,8 @@ Off-white Magna on black Gildan crewnecks, 125 mesh, black showing through. "Not
 2. Longer flash: 9 seconds left the ink not fully dry (the flash was still set from thicker hoodies).
 3. Pressure mattered more than angle: lighter with the 70.
 
+Raising the off contact, along with the longer flashes, also helped some.
+
 What got it opaque: 3 rounds of hit, flood, hit, with a flash between rounds (2 flashes). An 86 mesh probably wouldn't need 3 rounds (not tested).
 
 ## Permaset clogging

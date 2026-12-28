@@ -46,7 +46,9 @@ With Trevor there. The screen sits in a dip tank, then is pulled out and sprayed
 2. Soak time depends on how old the solution is. Pull the screen out after about 2 minutes and wipe a finger on the emulsion, glove on. If it starts to slide off, it is ready.
 3. Then spray it with water.
 
-OPEN: the exact dip tank product name and its safety sheet.
+Easiway's own reclaim guide (not Trevor's words, checked 2026-12-23): 1 to 2 minutes in the tank, high pressure rinse on both sides, stain and haze remover, scrub, flood rinse ([guide](https://blog.easiway.com/your-guide-to-reclaiming-screens)).
+
+OPEN: the exact dip tank product name and its safety sheet. It may be [EasiStrip Supra](https://www.easiway.com/products/easistrip-supra-one-step-ink-cleaner-and-emulsion-remover) (not confirmed: 2 to 3 minutes, up to 1:7 with water, pH 2 to 3, so acidic; gloves and eye or face protection).
 OPEN: the other chemicals in the shop.
 OPEN: whether the new person may strip screens alone.
 
