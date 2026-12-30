@@ -81,7 +81,8 @@ class GuideTest(unittest.TestCase):
                 "keep it from overfilling", "fire extinguisher", "shirt on fire",
                 "extinguisher type"],
             "Day one, stop 7: the first order": ["calendar", "biggest sizes first"],
-            "Day one, stop 9: board stick and loading": ["restick", "front pocket"],
+            "Day one, stop 9: board stick and loading": [
+                "restick", "front pocket", "loading the press"],
             "Day one, stop 11: stroke": [
                 "flood and passes", "onto pellon", "fix placement mid run",
                 "fix a ruined shirt"],

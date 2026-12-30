@@ -101,7 +101,6 @@ Tick a box only after you've done it with Trevor watching.
 - [ ] Wear your respirator for polyester
 - [ ] Wear the formaldehyde cartridges when flashing a shirt that gives off fumes
 - [ ] Flip off the flash switches over a hoodie's kangaroo pocket
-- [ ] Loading the press, step by step (OPEN)
 
 ## Day one, stop 6: the dryer
 
@@ -154,6 +153,7 @@ Tick a box only after you've done it with Trevor watching.
 - [ ] Restick the board when a shirt comes off too easily
 - [ ] Load each size by the collar
 - [ ] Start with the front pocket when there is also a back print
+- [ ] Loading the press, step by step (OPEN)
 
 ## Day one, stop 10: tape
 
