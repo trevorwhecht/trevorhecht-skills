@@ -11,9 +11,18 @@ ALL_NOTES = "\n".join(NOTES.values())
 
 STAGES = [
     "Before the first shift",
-    "Day one: safety",
-    "Day one: one job start to finish",
-    "Day one: cleanup",
+    "Day one, stop 1: clock in",
+    "Day one, stop 2: front space",
+    "Day one, stop 3: squeegees",
+    "Day one, stop 4: ink station and spatulas",
+    "Day one, stop 5: print station",
+    "Day one, stop 6: the dryer",
+    "Day one, stop 7: the first order",
+    "Day one, stop 8: check in",
+    "Day one, stop 9: board stick and loading",
+    "Day one, stop 10: tape",
+    "Day one, stop 11: stroke",
+    "Day one, stop 12: finish the job",
     "Week one",
     "Later: multi-color and discharge",
     "Ink mixing day",
@@ -62,14 +71,23 @@ class GuideTest(unittest.TestCase):
 
     def test_checklists_cover_tasks(self):
         tasks = {
-            "Day one: safety": [
-                "drop the dryer setting and lift the gates",
-                "bin back in its spot", "biggest sizes first"],
-            "Day one: one job start to finish": [
-                "pick a squeegee", "flood and passes", "onto pellon",
-                "write down the run", "fix placement mid run",
-                "front pocket", "fix a ruined shirt"],
-            "Week one": ["same stroke on both layers", "restick"],
+            "Day one, stop 1: clock in": ['text "time in"'],
+            "Day one, stop 3: squeegees": ["pick a squeegee"],
+            "Day one, stop 5: print station": [
+                "open the shop door", "respirator for polyester", "formaldehyde",
+                "kangaroo pocket"],
+            "Day one, stop 6: the dryer": [
+                "drop the dryer setting and lift the gates", "bin back in its spot",
+                "keep it from overfilling", "fire extinguisher", "shirt on fire",
+                "extinguisher type"],
+            "Day one, stop 7: the first order": ["calendar", "biggest sizes first"],
+            "Day one, stop 9: board stick and loading": [
+                "restick", "front pocket", "loading the press"],
+            "Day one, stop 11: stroke": [
+                "flood and passes", "onto pellon", "fix placement mid run",
+                "fix a ruined shirt"],
+            "Day one, stop 12: finish the job": ["write down the run", 'text "time out"'],
+            "Week one": ["same stroke on both layers"],
             "Later: multi-color and discharge": ["stopper screen", "board temperature"],
             "Ink mixing day": ["RV additive"],
         }
