@@ -16,7 +16,7 @@ Which ink for what, the shop's ink groups, brands, underbase, usage. Mixing step
 - Discharge is only for dark garments, never a light garment: picking it for a white shirt meant mixing LSA anyway (Trevor, 2026-11-21). On black shirts the colors are HSA or discharge: "LSA should not be offered on a black shirt" (2026-11-24); a black in the design is still LSA black.
 - Light and dark blanks in one design: some runs print LSA on the light ones, then swap to discharge for the black cotton ones. Each re-inked screen adds setup time.
 - Small logos (left chest, sleeve) are still screen printed, not DTF: "a lot faster to do it and higher quality" (Trevor, 2026-12-02).
-- LSA: the ink is way more likely to slip through the cracks, like under the tape ([taping.md](taping.md)). Darker ink on a light shirt: it is way harder to get the ink out if it lands in the wrong spot.
+- LSA: the ink is way more likely to slip through the cracks, like under the tape ([taping.md](../taping.md)). Darker ink on a light shirt: it is way harder to get the ink out if it lands in the wrong spot.
 
 ## Shop ink groups (Trevor, 2026-10-26)
 
@@ -35,10 +35,10 @@ OPEN: which shirts count as light for the black order.
 
 ## Underbase
 
-- Auto: two UB screens, a second revolution at half speed ([presses.md](presses.md)). Manual: ONE screen, print, flash, print, never two white screens (Trevor, 2026-12-09: "KRUZER WOULD NEVER print with two white screens.... NO MANUAL would ever you should know that").
-- Discharge never needs an underbase. This shop never flashes discharge ([flash.md](flash.md)); never suggest it.
+- Auto: two UB screens, a second revolution at half speed ([presses.md](../presses.md)). Manual: ONE screen, print, flash, print, never two white screens (Trevor, 2026-12-09: "KRUZER WOULD NEVER print with two white screens.... NO MANUAL would ever you should know that").
+- Discharge never needs an underbase. This shop never flashes discharge ([flash.md](../flash.md)); never suggest it.
 - No separate white underbase: a design colour can be the underbase (Trevor, voice, 2026-12-21). He picks the one closest to white, with the least pigment, because it shows up best on a dark shirt, and checks it the other way: which colour would show through the other? Example, Compa 560 on Vintage Black: the 6218 C grey is the base and the 6003 C gold prints on top. His feel, not measured. Many shops would add a third screen; on the manual press we use the colour because it saves a screen and a lot of time.
-- Underbase choke starts at 0.016 in, on every underbase film and every base color film (Trevor, 2026-11-03 and 2026-12-14). Choke less only where the art is so thin that the choke leaves the top color with no base under it. 0.008 in was too minimal on the Compa 560 sun's grey base: "i just feel like the choke was almost too minimal", and it made it harder to line up (2026-12-14). Overlap between colors that touch is a different thing: [separations.md](separations.md).
+- Underbase choke starts at 0.016 in, on every underbase film and every base color film (Trevor, 2026-11-03 and 2026-12-14). Choke less only where the art is so thin that the choke leaves the top color with no base under it. 0.008 in was too minimal on the Compa 560 sun's grey base: "i just feel like the choke was almost too minimal", and it made it harder to line up (2026-12-14). Overlap between colors that touch is a different thing: [separations.md](../separations.md).
 - White HSA plus a dark LSA colour (Trevor, 2026-11-23): the same choke applies on auto and manual, only the order differs; LSA is opaque only when not lighter than the shirt; print the LSA with offset first, then the HSA on top. Still open: for white HSA plus a coloured HSA, which layer is choked.
 - Water-based stack on a dark shirt with a black and HSA (the film plan's order, from the 2026-11-23 answers): LSA black, white underbase, the other colors, then the HSA inks last, an HSA white's highlight too. It replaces the 2026-11-03 stack, which put the second white before the colors.
 
@@ -46,7 +46,7 @@ OPEN: which shirts count as light for the black order.
 
 - Never suggest discharge unless Trevor says the order is discharge (voice, 2026-12-21). It works best on 100% cotton. Garment dyed blanks come out more washed out, and hoodies (about 20% polyester) don't discharge well; on those, only when the customer wants a distressed look.
 - White discharge skips the flash on 100% cotton: one hit, then the dryer (Trevor, 2026-12-09, Bulldog #559). He put it on a 125 mesh so he won't press so hard, and chose discharge for the softer hand (2026-12-16).
-- Post exposing and hardener for discharge screens: [screens.md](screens.md).
+- Post exposing and hardener for discharge screens: [screens.md](../screens.md).
 
 ## Usage
 

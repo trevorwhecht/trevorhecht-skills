@@ -9,7 +9,7 @@
 - The shirt lifting off the board during print, flash, print, or stretching when the board is too sticky ([boards.md](boards.md)).
 - Dye migration on polyester when the dryer is too hot ([dryer.md](dryer.md)).
 - Emulsion coming off a discharge screen that was not post exposed ([screens.md](screens.md)).
-- Raw pigment left on the sides of an ink jar ([ink-mixing.md](ink-mixing.md)).
+- Raw pigment left on the sides of an ink jar ([ink-mixing.md](ink/ink-mixing.md)).
 
 OPEN: dye migration, beyond the dryer line.
 

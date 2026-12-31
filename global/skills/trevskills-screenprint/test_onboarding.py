@@ -1,12 +1,15 @@
 """Checks on onboarding.md (the guide) and the notes/ topic files it links to."""
+import posixpath
 import re
 import unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 GUIDE = (HERE / "onboarding.md").read_text(encoding="utf-8")
-NOTES = {p.name: p.read_text(encoding="utf-8") for p in sorted((HERE / "notes").glob("*.md"))}
-TOPICS = {k: v for k, v in NOTES.items() if k != "index.md"}
+NOTES_DIR = HERE / "notes"
+NOTES = {p.relative_to(NOTES_DIR).as_posix(): p.read_text(encoding="utf-8")
+         for p in sorted(NOTES_DIR.rglob("*.md"))}
+TOPICS = {k: v for k, v in NOTES.items() if posixpath.basename(k) != "index.md"}
 ALL_NOTES = "\n".join(NOTES.values())
 
 STAGES = [
@@ -123,13 +126,27 @@ class GuideTest(unittest.TestCase):
 
 class NotesTest(unittest.TestCase):
     def test_index_lists_every_topic_file(self):
-        index = NOTES["index.md"]
-        for name in TOPICS:
-            with self.subTest(file=name):
-                self.assertIn("](%s)" % name, index)
-        for name in re.findall(r"\]\(([^)]+\.md)\)", index):
-            with self.subTest(listed=name):
-                self.assertIn(name, TOPICS)
+        folders = {posixpath.dirname(k) for k in NOTES}
+        for folder in folders:
+            index = NOTES.get(posixpath.join(folder, "index.md"))
+            with self.subTest(folder=folder or "notes"):
+                self.assertIsNotNone(index)
+            if index is None:
+                continue
+            expected = set()
+            for key in NOTES:
+                parent = posixpath.dirname(key)
+                if parent == folder and posixpath.basename(key) != "index.md":
+                    expected.add(posixpath.relpath(key, folder or "."))
+                elif posixpath.dirname(parent) == folder and parent != folder \
+                        and posixpath.basename(key) == "index.md":
+                    expected.add(posixpath.relpath(key, folder or "."))
+            for name in sorted(expected):
+                with self.subTest(folder=folder or "notes", file=name):
+                    self.assertIn("](%s)" % name, index)
+            for name in re.findall(r"\]\(([^):]+\.md)\)", index):
+                with self.subTest(folder=folder or "notes", listed=name):
+                    self.assertIn(name, expected)
 
     def test_topic_files_stay_short(self):
         for name, text in TOPICS.items():
@@ -138,9 +155,31 @@ class NotesTest(unittest.TestCase):
 
     def test_relative_links_resolve(self):
         for name, text in NOTES.items():
-            for target in re.findall(r"\]\(([a-z-]+\.md)\)", text):
+            for target in re.findall(r"\]\(((?:\.\./|[a-z-]+/)*[a-z-]+\.md)\)", text):
+                resolved = posixpath.normpath(posixpath.join(posixpath.dirname(name), target))
                 with self.subTest(file=name, link=target):
-                    self.assertIn(target, NOTES)
+                    self.assertIn(resolved, NOTES)
+
+    def test_white_ink_technique_in_one_file(self):
+        home = "ink/hsa/white-ink.md"
+        for phrase in [
+            "black Gildan crewnecks are not good",
+            "Off-white Magna on black Gildan crewnecks",
+            "gets very sticky as it dries",
+            "print the hoodies first",
+            "White HSA on a dark shirt: print, flash, print. One flash.",
+            "White under another color on a dark shirt",
+            "the same white screen does print-flash-print",
+            "Off-white or white not covering in one spot",
+            "for off-white and white on black fleece",
+            "White UB: a low-mesh UB",
+        ]:
+            with self.subTest(phrase=phrase):
+                holders = [k for k, v in TOPICS.items() if phrase.lower() in flat(v)]
+                self.assertEqual(holders, [home])
+        self.assertIn("](ink/index.md)", NOTES["index.md"])
+        self.assertIn("](hsa/index.md)", NOTES.get("ink/index.md", ""))
+        self.assertIn("](white-ink.md)", NOTES.get("ink/hsa/index.md", ""))
 
     def test_each_fact_in_one_file(self):
         seen = {}
@@ -198,7 +237,7 @@ class NotesTest(unittest.TestCase):
     def test_separation_facts_present(self):
         """Facts moved from the onewitharts screen-printing doc (job 448), each in its topic file."""
         facts = {
-            "ink.md": [
+            "ink/ink.md": [
                 "underbase choke starts at 0.016 in", "never a light garment",
                 "thinner ink to thicker", "plastisol lighter ink to darker",
                 "186 C ish", "its formula is one pigment"],
@@ -217,7 +256,7 @@ class NotesTest(unittest.TestCase):
                 "flood stroke goes out and the print stroke comes back in",
                 "film plan's defaults, not his starting choke"],
             "flash.md": ["slowly gets brighter"],
-            "ink-mixing.md": ["10% of the batch"],
+            "ink/ink-mixing.md": ["10% of the batch"],
         }
         for name, phrases in facts.items():
             for phrase in phrases:

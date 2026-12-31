@@ -25,7 +25,7 @@ any published figure.
 | Real auto speed | 250–420 PPH solo, 500–850 with loader + catcher, on runs over 100. Makers claim 1,000+. Colour count slows a manual, not an auto. |
 | Setup | `base + per screen`: ≈ 5 + 2–3 min/screen with pin registration, ≈ 45 min total without. Autos need an extra UB screen, so setup is longer than the manual's. |
 | Manual vs auto | Break-even 50–72 pieces (shop: ≤ 50 → manual). Forced to manual: more heads than the press has, print bigger than the auto's platen, ink the auto's dryer cannot cure, odd garments (sleeves, bags, zippers). |
-| Shop ink groups | Waterbased HSA, HSA+, LSA, discharge; plastisol Normal, Softhand. Details, brands and the underbase rules: `notes/ink.md`. |
+| Shop ink groups | Waterbased HSA, HSA+, LSA, discharge; plastisol Normal, Softhand. Details, brands and the underbase rules: `notes/ink/ink.md`. |
 | Published PPH | Display only. Estimates use the shop's entered rates; a press with no rate falls back to the global model. |
 
 ## Where to read more

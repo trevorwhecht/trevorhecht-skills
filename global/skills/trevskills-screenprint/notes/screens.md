@@ -10,7 +10,7 @@ Mesh, coating, exposing, washing out, stripping. Published mesh numbers are in `
 - Underbase mesh on the auto: UB 230, highlight 156, a higher mesh UB and a lower mesh on top for a softer hand ([presses.md](presses.md)).
 - A discharge white on a 125 mesh so he doesn't have to press hard (Trevor, 2026-12-16).
 - Fine lines in a black: whiskers kept getting a little muddy on a 160; use a 200 next time (Trevor, 2026-12-24). A black gap of 0 to 0.004 in was too thin for a 160 and printed as one dot of the color around it.
-- Next time screens are remeshed, do some in 86, for off-white and white on black fleece; remind him when he brings up remeshing (Trevor, 2026-12-27).
+- Mesh for white HSA, the fleece remesh and a white underbase: [white-ink.md](ink/hsa/white-ink.md).
 
 OPEN: the one color LSA rule for a 160 (two prints) against the blue on one yellow job that needed only one round; which is right?
 OPEN: mesh defaults by ink and role.
@@ -59,5 +59,4 @@ Print on pellon, not on a shirt, when a screen is clogged, messed up or needs cl
 ## Mesh and tension, shop advice (Trevor, 2026-11-17)
 
 - 160 is the play-it-safe middle mesh when unsure whether a print needs low or high. A beginner who can buy only two or three screens should get all 160s.
-- White UB: a low-mesh UB lays down much white, so the print is thick (felt on the back) and needs a long flash. A higher-mesh UB lays less white, a thinner layer and a shorter flash, the shop's reason for 200 to 230 UB on the auto.
 - Check tension on screens a supplier burns for you: his pre-burned jumbo screens arrived way off. All screens in a multicolor print need the same tension; too loose causes several problems.
