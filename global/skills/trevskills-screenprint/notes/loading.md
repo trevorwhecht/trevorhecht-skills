@@ -2,6 +2,7 @@
 
 - Count the shirts in before you put any ink on the screen. If you ink first and then stop to count, the ink can start drying in the screen. Counting first also keeps your hands clean; if you already inked the screen, wash your hands before you touch the shirts to count.
 - Stack the shirts in size order before you print. Either direction works (hoodie-only runs with big sizes print the biggest first, see [dryer.md](dryer.md)).
+- Keep each size in its own stack. A mixed-in size also ends up with the print at the wrong height, and a mix up like that could mess up a future order.
 - Pull the shirt table right up to your hip before you start, so you aren't walking back and forth. It doesn't feel like it saves time, but it definitely does.
 - Use the collar to load each size at the right spot, on all boards. The collar is thick, so which edge you line up matters. Small: the top of the collar sits at the end of the board. Large and XL: the bottom of the collar sits at the end of the board. Trevor shows this in person.
 - Every time you reach a new size, check the tag: each size loads at a different spot, so if you mix up a large and an XL the print lands a little off.
