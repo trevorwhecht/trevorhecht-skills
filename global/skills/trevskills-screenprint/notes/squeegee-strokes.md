@@ -24,4 +24,4 @@ Pick a squeegee just slightly wider than the print, not the exact width: with th
 - A design with a long flat line can hang up the tip of the squeegee. Print at an angle so it glides over. The push is the stroke that needs the angle, not the pull.
 - Thin open lines inside a black (like whiskers): a steep angle, a really fast stroke and lowish pressure. One job so far.
 - Print-flash-print: use the same stroke on both layers. "If you're pushing on the first underbase and then pulling on the next one or vice versa, you'll see a little bit of difference", it "doesn't perfectly line up." Stroke speed could affect that too.
-- Don't pause when printing a sticky ink: see [ink-problems.md](ink-problems.md).
+- Don't pause when printing a sticky ink: see [white-ink.md](ink/hsa/white-ink.md).

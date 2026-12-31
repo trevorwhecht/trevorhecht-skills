@@ -9,7 +9,7 @@ We don't keep the boards super sticky, even when brand new. Some shirts stick to
 - A big enough lint ball on a gel board shows through the print on a t-shirt. Thick hoodies are usually fine, since the inside fuzz makes its own flat spot; on a thin hoodie a big crater will ruin the print. To find a lint ball, rub your hand over the loaded shirt to feel for a bump. If you can see it, it will cause an issue.
 - Check the hoodie boards for lint every few hoodies.
 - Before a run of thin or cheaper crewnecks, swap the pallet tape during setup so the boards are free of lint instead of patching mid run. Gildans don't print well with a lot of lint.
-- Off-white or white not covering in one spot right off the press, even after print, flash, print, flash, print? Check the board first: lint can leave a crater and the ink doesn't press in over a low spot. If you are already printing: scrape off the lint, level the dip with short strips of masking tape, lay one bigger strip over it, then a little spray tack. It is a patch: swap the hoodie board when there is time. (Black that only comes through after the dryer is dye bleeding, a different problem.)
+- White ink that won't cover over a lint crater: [white-ink.md](ink/hsa/white-ink.md).
 
 OPEN: lint under the screen.
 OPEN: hot platens.

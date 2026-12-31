@@ -1,6 +1,6 @@
 # Art prep, overlap and chokes
 
-Getting art ready for film and how colors meet. How far to choke an underbase is in [ink.md](ink.md); press sequences are in [presses.md](presses.md); when to flash is in [flash.md](flash.md).
+Getting art ready for film and how colors meet. How far to choke an underbase is in [ink.md](ink/ink.md); press sequences are in [presses.md](presses.md); when to flash is in [flash.md](flash.md).
 
 ## Art prep
 
@@ -24,7 +24,7 @@ An overlap is a stroke in the color's own color, growing it under its neighbor. 
 - Overlap wherever two colors touch, at least 0.008 in (Trevor, 2026-11-19), because registration never lines up perfectly. Colors that don't touch need none.
 - The earlier ink grows under the later one, the later one keeps its exact edge, and a flash goes between them: never a butted exact knockout (Trevor, 2026-12-16, on his butted mint and red for order 592: "way to hard to line up"). The order planned for that job: mint, flash, red, flash, black.
 - More overlap makes registration easier, but too much makes inner edges, holes and gaps hard to line up. Take the most the smallest detail allows, never under 0.008 in.
-- The exception to test: under a see-through color the overlap can show. Order 592's mint did, and its film was remade with none ([ink-problems.md](ink-problems.md)).
+- The exception to test: under a see-through color the overlap can show. Order 592's mint did, and its film was remade with none ([ink-problems.md](ink/ink-problems.md)).
 - Index and other dot seps: grow each color into the colors it touches, never into bare shirt. A 0.006 in index dot can't be placed exactly against its neighbor. Their dots are under 0.008 in, so the amount is per design (0.002 and 0.006 in were tried on a test, 2026-11-19).
 
 OPEN: how much overlap index and other dot seps get.

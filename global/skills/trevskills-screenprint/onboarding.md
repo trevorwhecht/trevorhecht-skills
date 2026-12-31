@@ -77,7 +77,7 @@ Tick a box only after you've done it with Trevor watching.
 
 ## Day one, stop 4: ink station and spatulas
 
-What each ink is good for, and choosing the ink: [ink](notes/ink.md). Keeping ink off the shirts: [loading](notes/loading.md).
+What each ink is good for, and choosing the ink: [ink](notes/ink/ink.md). Keeping ink off the shirts: [loading](notes/loading.md).
 
 OPEN: where the spatulas go and how to clean them is not written down yet.
 
@@ -214,8 +214,8 @@ Tick a box only after you've done it with Trevor watching.
 - Registering a screen, off contact: [registration](notes/registration.md).
 - Lint on hoodie boards: [boards](notes/boards.md).
 - Coating and exposing screens: [screens](notes/screens.md).
-- Light ink, the flash position and time: [flash](notes/flash.md) and [ink problems](notes/ink-problems.md).
-- Permaset clogging, Magna white getting sticky, retarder spray: [ink problems](notes/ink-problems.md).
+- Light ink, the flash position and time: [flash](notes/flash.md) and [white ink](notes/ink/hsa/white-ink.md).
+- Permaset clogging, retarder spray: [ink problems](notes/ink/ink-problems.md). Magna white getting sticky: [white ink](notes/ink/hsa/white-ink.md).
 
 OPEN: temp gun, hot platens, V-necks, left chest and dye migration, flash settings: each is an OPEN line in its topic file.
 
@@ -240,7 +240,7 @@ Tick a box only after you've done it with Trevor watching.
 
 - When to flash, when to spin: [flash](notes/flash.md).
 - Multi-color setup and the stopper screen: [registration](notes/registration.md).
-- What can go wrong by job (LSA, darker ink on a light shirt): [ink](notes/ink.md).
+- What can go wrong by job (LSA, darker ink on a light shirt): [ink](notes/ink/ink.md).
 - Post exposing screens, discharge screens: [screens](notes/screens.md).
 - Board temperature: [dryer](notes/dryer.md).
 
@@ -260,7 +260,7 @@ Tick a box only after you've done it with Trevor watching.
 
 ## Ink mixing day
 
-Its own day, not an early one: Trevor picks the date and teaches it himself. The steps and tips are in [ink mixing](notes/ink-mixing.md); which brand for which ink, and the open Permaset question, are in [ink](notes/ink.md).
+Its own day, not an early one: Trevor picks the date and teaches it himself. The steps and tips are in [ink mixing](notes/ink/ink-mixing.md); which brand for which ink, and the open Permaset question, are in [ink](notes/ink/ink.md).
 
 
 ### Checklist: Ink mixing day

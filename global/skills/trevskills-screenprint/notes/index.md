@@ -2,7 +2,7 @@
 
 One short file per topic. Open only the file the question is about. Each fact lives in exactly one file; link to it, never copy it.
 
-When Trevor teaches a number or a rule (by chat, voice or on press), save it in its topic file the same turn with the exact number he said and the date, then read it back from there. A fact with no topic goes in the closest file, and a new topic gets a new file and a line here.
+When Trevor teaches a number or a rule (by chat, voice or on press), save it in its topic file the same turn with the exact number he said and the date, then read it back from there. A fact with no topic goes in the closest file, and a new topic gets a new file and a line in its folder's `index.md`.
 
 | File | Holds |
 |---|---|
@@ -15,10 +15,8 @@ When Trevor teaches a number or a rule (by chat, voice or on press), save it in 
 | [placement.md](placement.md) | print height by size, film art and clamps, fixing placement |
 | [boards.md](boards.md) | board stickiness, lint, hoodie boards, pellon, scrubbing pallets |
 | [loading.md](loading.md) | counting in, loading by the collar, hands and ink, pulling shirts |
-| [ink.md](ink.md) | ink types, groups, brands, run order, underbase and its choke, discharge, usage |
-| [ink-mixing.md](ink-mixing.md) | the mixing steps and tips |
+| [ink/index.md](ink/index.md) | ink: types, brands, underbase, mixing, ink problems, and the white HSA technique |
 | [dye-blocker-and-eco-discharge.md](dye-blocker-and-eco-discharge.md) | dye blocker, polyester bleed, Eco Discharge |
-| [ink-problems.md](ink-problems.md) | light ink, Permaset, Magna, retarder, Compa 560 on press |
 | [ruined-shirts.md](ruined-shirts.md) | ways to ruin a shirt, fixes, misprints and defects |
 | [cleanup.md](cleanup.md) | end of run, cleaning screens and squeegees, folding, closing up |
 | [safety.md](safety.md) | burns, fumes, respirators, gear, fire extinguisher |

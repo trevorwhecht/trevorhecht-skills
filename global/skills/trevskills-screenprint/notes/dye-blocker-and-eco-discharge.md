@@ -1,6 +1,6 @@
 # Dye blocker, polyester bleed and Eco Discharge
 
-Which ink for what is in [ink.md](ink.md).
+Which ink for what is in [ink.md](ink/ink.md).
 
 ## Polyester bleed
 

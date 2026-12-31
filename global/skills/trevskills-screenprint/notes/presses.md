@@ -16,14 +16,14 @@ What the shop owns and how the auto's heads and screens are planned. Manual/auto
 
 ## Underbase on each press
 
-- Auto = two screens (UB on head 1, flash head 2, cool-down head 3 if available, colours after). Manual = one screen on the same platen ([ink.md](ink.md)).
-- Underbase choke and colour-as-underbase: [ink.md](ink.md).
+- Auto = two screens (UB on head 1, flash head 2, cool-down head 3 if available, colours after). Manual = one screen on the same platen ([ink.md](ink/ink.md)).
+- Underbase choke and colour-as-underbase: [ink.md](ink/ink.md).
 
 ## Separations (Trevor, 2026-10-25)
 
-- Wet on wet on the auto: smallest area first up to the largest (tiny black detail first, but see the black order in [ink.md](ink.md)). Add at least one choke so wet colours never meet, and ideally the other colours don't touch.
+- Wet on wet on the auto: smallest area first up to the largest (tiny black detail first, but see the black order in [ink.md](ink/ink.md)). Add at least one choke so wet colours never meet, and ideally the other colours don't touch.
 - Colors that touch overlap, with a flash between: [separations.md](separations.md).
-- The underbase chokes in the sequences below (0.008 to 0.012 in) are the film plan's defaults, not his starting choke, which is in [ink.md](ink.md).
+- The underbase chokes in the sequences below (0.008 to 0.012 in) are the film plan's defaults, not his starting choke, which is in [ink.md](ink/ink.md).
 - The highlight white is always its own film on the auto.
 - Manual, white plus a color: the color over the white is choked 0.008 in, so it pops.
 - Inner-only offset for LSA black: about 0.006 to 0.01 in (by line thinness), offset inward only, then pathfinder; never outward. A choke is a negative offset.

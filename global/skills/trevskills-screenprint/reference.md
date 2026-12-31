@@ -673,7 +673,7 @@ Evaluate each press for a job; reject on hard constraints, then rank by estimate
 
 ## 10. Shop answers and open questions
 
-Trevor's answers are not kept here. Each lives in one topic file under `notes/` (see `notes/index.md`): equipment and press sequences in `notes/presses.md`, dryers in `notes/dryer.md`, ink in `notes/ink.md`, timed runs in `notes/run-times.md`, and so on. Use them and do not re-ask.
+Trevor's answers are not kept here. Each lives in one topic file under `notes/` (see `notes/index.md`): equipment and press sequences in `notes/presses.md`, dryers in `notes/dryer.md`, ink in `notes/ink/ink.md`, timed runs in `notes/run-times.md`, and so on. Use them and do not re-ask.
 
 ### Still open
 

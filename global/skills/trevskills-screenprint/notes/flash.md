@@ -10,12 +10,10 @@ Every flash means spinning the board to the flash and back, and the more spins, 
 - LSA, several colors that don't touch: wet on wet, no flash. Faster and more forgiving: a sticky screen matters less (only with LSA), and the colors don't touch so there is wiggle room.
 - Any wet inks that touch or overlap: flash the under layer first. The one exception, LSA mixed on purpose, and how big the gap must be: [separations.md](separations.md).
 - HSA, several colors: always flash between colors, never wet on wet (Trevor, voice, 2026-12-21, on press: a flat NO). It is sticky, pulls off too much opacity and lifts a shirt that isn't stuck down well. The one exception: the customer wants a washed out look, asked and agreed before the job is on press. (One job gets one flash between colors.)
-- White HSA on a dark shirt: print, flash, print. One flash.
-- White under another color on a dark shirt, manual press: print, flash, print, flash, then the color. Two flashes.
+- White HSA on a dark shirt, how many flashes and which screen: [white-ink.md](ink/hsa/white-ink.md).
 - Discharge: never flash it. It gives off ammonia when heated and the flash has no exhaust (formaldehyde, poor ventilation).
 - Don't skip a needed flash to save time.
 - Wet on wet colors print from the smallest area first up to the largest (the auto's order; gold sun then the big grey on Compa 560 cost the gold some opacity, smallest first stays the rule). Add at least one choke so wet colours never meet.
-- Manual: flashing costs little, so always choke. White only: the same white screen does print-flash-print. White plus a second colour: print-flash-print-flash, then the colour once over it.
 - The Kruzer has no built-in flash; a manual job that needs one is flashed with a flash that takes no head (Trevor, 2026-11-18).
 
 ## Position and time
