@@ -15,6 +15,7 @@ Every flash means spinning the board to the flash and back, and the more spins, 
 - Don't skip a needed flash to save time.
 - Wet on wet colors print from the smallest area first up to the largest (the auto's order; gold sun then the big grey on Compa 560 cost the gold some opacity, smallest first stays the rule). Add at least one choke so wet colours never meet.
 - The Kruzer has no built-in flash; a manual job that needs one is flashed with a flash that takes no head (Trevor, 2026-11-18).
+- Two colors that overlap, LSA, flashed (order 602, 2026-12-30): the red is always flashed first. Flash the red and spin, and print the black on the next spin while the red flashes; the flash barely slows it. Don't flash after the black: it costs a full extra rotation per shirt.
 
 ## Position and time
 

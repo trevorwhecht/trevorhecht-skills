@@ -10,6 +10,13 @@
 - Dye migration on polyester when the dryer is too hot ([dryer.md](dryer.md)).
 - Emulsion coming off a discharge screen that was not post exposed ([screens.md](screens.md)).
 - Raw pigment left on the sides of an ink jar ([ink-mixing.md](ink/ink-mixing.md)).
+- Mixed sizes, so the print lands too high or low ([loading.md](loading.md)).
+- A clamp not tightened all the way that comes loose ([registration.md](registration.md)).
+- Stopping mid stroke, which leaves a line ([squeegee-strokes.md](squeegee-strokes.md)).
+- Pulling the shirt before the last color or layer ([loading.md](loading.md)).
+- Pushing one layer and pulling the next on a print flash print ([squeegee-strokes.md](squeegee-strokes.md)).
+- The flash not covering the whole print, or burning a thin shirt or hoodie pocket ([flash.md](flash.md)).
+- The wrong bucket: Quick Additive and clear look the same ([ink-mixing.md](ink/ink-mixing.md)).
 
 OPEN: dye migration, beyond the dryer line.
 
@@ -24,6 +31,7 @@ Sometimes you can fix it, sometimes you can't.
 - Small gaps in a print: if a clogged screen leaves a spot that didn't print well, dip the star tool in a little of the same ink and dot it on the bad spot. It also covers a small spot of the wrong color, like a bit of white in the grey.
 - The shirt lifts mid print: make a call. Leave the print a little light, or hit it again and risk a double print. Light is passable sometimes. A double print looks blurry and is pretty bad. If you're not sure it will land in the exact same spot, leave it light.
 - Spot cleaner gun: sprays ink out of a spot where it shouldn't be. Works best on dry (cured) ink, not wet. Use it on straight cotton shirts that aren't garment dyed. Never on garment-dyed shirts (it sprays the dye out too), and be careful on polyester, where it can ruin the fibers.
+- A shirt pulled before the last color can sometimes be saved by registering it back to the first color's screen, then printing the rest. On order 602 (2026-12-30) it came out a little off, but nothing came out unpassable.
 
 ## A misprint or a factory defect
 

@@ -14,6 +14,8 @@ Check the off contact before you register. If it is crooked or wrong and you onl
 
 It is better to spend a little more time being positive your registration is on, because adjusting it with ink on the screen takes longer. You have to use a film to register to. While that film is down on the board, line up as many screens as you can.
 
+- Shop rule for anyone printing: tighten every clamp all the way when setting up. On order 602 (2026-12-30) one clamp on the right hand side was not fully tightened and broke loose.
+
 ## Off contact
 
 - Lining up screens with the transparent line print: the green boards are hard to see through the screen, so use the transparent line print, which shows the center line and the line 4 inches off to the side. It makes lining up much easier and lets you check off contact without pressing the screen onto the board. Pressing a screen onto a very sticky gel board can ruin the gel; the first board we ever had was ruined that way.
@@ -46,5 +48,6 @@ Then:
 - If a shirt comes off the board way too easily, restick the board ([boards.md](boards.md)).
 - Board temperature during setup: [dryer.md](dryer.md). Get the test print perfect before going into production.
 - Stopper screen, for going "crazy fast" only: keep a second screen on the press right next to the main one, on the immediate left or right. The main screen spins out of the way to load each shirt; the second screen rests against your shoulder as a stopper so the main screen never gets too far away.
+- Shop rule for anyone printing: lock in the registration on every screen before the first shirt. On order 602 (2026-12-30) it was not locked in on the first screen, so it was lost midway through the run and had to be registered again.
 
 OPEN: the full quick multi-color setup.
