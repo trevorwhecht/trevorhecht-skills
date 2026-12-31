@@ -29,6 +29,7 @@ Which ink for what, the shop's ink groups, brands, underbase, usage. Mixing step
 - Light shirts never get an underbase. Whether a print needs one depends on how dark the garment is and on the ink type.
 - Run order when one design prints in different ink sets on different shirts (Trevor, 2026-12-10): plastisol lighter ink to darker, waterbased thinner ink to thicker, so LSA (and discharge) runs before HSA, then HSA+. This orders whole runs, not the screens inside one print.
 - Stock red is 179 C: its formula is one pigment (other reds take 3 or 4), so it mixes fastest. Main black: Matsui LSA, Clear 301C 91% and Black 9%. A mix the shop creates is named after its Pantone plus "ish", like `186 C ish`, never a free name (Trevor, 2026-11-21).
+- Never put ink on the screen unless every shirt for that ink's whole run is in the shop, because it adds a whole extra cleaning (Trevor, 2026-12-30).
 
 OPEN: does Matsui for LSA and Magna for HSA hold for every HSA, given that Permaset Supercover is an HSA too?
 OPEN: which shirts count as light for the black order.
