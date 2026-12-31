@@ -234,6 +234,9 @@ variables, never per-table copies.
   data to dodge a scroll, except long text in a narrow cell as the long-text rule allows — once you
   are at step 2 of the ladder, scrolling is the correct answer.
 - Give the scroll container `scrollbarWidth: 'thin'` and a muted thumb.
+- In a table that scrolls sideways, left-align an empty, failed or loading message on phones and centre it
+  only from `sm:` up, and wrap a note added to a cell inside its column (`w-0 min-w-full`), so neither is
+  cut off nor pushes a column off screen at 430 px.
 - A totals row carries one empty cell per column it does not fill, so it stays on the same tracks as
   the rows above. Never span or pad it into position.
 
