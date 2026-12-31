@@ -29,7 +29,7 @@ OPEN: mesh defaults by ink and role.
 - Coat the shirt side first. He thinks that is standard for all shops (Trevor, 2026-12-27).
 - Set freshly coated screens in the screen box shirt side down (Trevor, 2026-12-27).
 
-Exposure time: 24 seconds (Trevor, 2026-12-27).
+Exposure time: 24 seconds for the first exposure and for the post exposure (Trevor, 2026-12-27 and 2026-12-31).
 
 ## Washing out
 
