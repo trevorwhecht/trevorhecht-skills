@@ -23,7 +23,9 @@ Clean every squeegee at the end of the job: they are a pain to clean once the in
 
 ## Fold
 
-Fold and box as you go: there is a working fold and a final fold, both shown in person. Try not to leave shirts in the dryer bin too long or overnight, because they wrinkle (the wrinkles come out). When the vendor packed the box tight, fold hot dog style first, then once the other way, so they fit back in.
+Fold and box as you go: after each size is printed, fold all of that size before starting the next, so there is no huge backup. Never push a finished size to the side in a big pile; folding all 100 shirts at the end is a mess. Folding each size before the next also keeps sizes from getting mixed together. There is a working fold and a final fold, both shown in person. Try not to leave shirts in the dryer bin too long or overnight, because they wrinkle (the wrinkles come out). When the vendor packed the box tight, fold hot dog style first, then once the other way, so they fit back in.
+
+Stack finished shirts right side up. Stacked upside down, every shirt has to be flipped again when folding and stacking.
 
 OPEN: the working fold and the final fold, written out.
 OPEN: box labels.
