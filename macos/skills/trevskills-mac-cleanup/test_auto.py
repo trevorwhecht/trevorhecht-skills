@@ -108,6 +108,7 @@ class Auto(unittest.TestCase):
             self.assertEqual("Trash not emptied: turn on Full Disk Access" in note, blocked, note)
             self.assertEqual(self.script_log().splitlines()[-2:], ["messages-media --apply", "report 4882812"])
 
+    @unittest.skipIf(os.geteuid() == 0, "root reads chmod 0 folders, so the Trash is never blocked")
     def test_tick_reports_trash_access(self):
         home = Path(self.tmp.name)
         trash, cloud = home / ".Trash", home / "Library/Mobile Documents/.Trash"
