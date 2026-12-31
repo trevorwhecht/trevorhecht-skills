@@ -1,5 +1,5 @@
 """tabs.py: close finished Ghostty chat tabs. Run: python3 -m unittest discover -s macos/skills/trevskills-mac-cleanup -p 'test_*.py'"""
-import importlib.util, io, json, os, pty, signal, subprocess, tempfile, time, unittest
+import importlib.util, io, json, os, pty, signal, subprocess, sys, tempfile, time, unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
@@ -892,6 +892,7 @@ class DraftInput(unittest.TestCase):
             self.assertEqual((rig.kills, rig.closes(), rig.marks), ([], [], []))
             self.assertEqual(len(reads), 2)
 
+    @unittest.skipUnless(sys.platform == "darwin", "needs macOS /dev/ttysNNN names; Linux ptys are /dev/pts/N")
     def test_write_mark_restores_tty_mtime(self):
         master, slave = pty.openpty()
         try:
@@ -909,6 +910,7 @@ class DraftInput(unittest.TestCase):
             os.close(master)
             os.close(slave)
 
+    @unittest.skipUnless(sys.platform == "darwin", "needs macOS /dev/ttysNNN names; Linux ptys are /dev/pts/N")
     def test_tty_output_idle_reads_mtime_or_none(self):
         master, slave = pty.openpty()
         try:

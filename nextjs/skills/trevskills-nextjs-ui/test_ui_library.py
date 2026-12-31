@@ -154,6 +154,7 @@ class CheckTest(UiLibraryCase):
                 self.assertEqual(len(result.stderr.strip().splitlines()), 1, result.stderr)
                 self.assertIn("not a folder", result.stderr)
 
+    @unittest.skipIf(os.geteuid() == 0, "root reads chmod 0 files")
     def test_check_unreadable_file_is_not_clean(self):
         path = self.write("site/locked.tsx", PIECE)
         path.chmod(0)
@@ -164,6 +165,7 @@ class CheckTest(UiLibraryCase):
         self.assertIn(str(path), result.stderr)
         self.assertNotIn("dangling", result.stderr)
 
+    @unittest.skipIf(os.geteuid() == 0, "root lists chmod 0 folders")
     def test_check_unlistable_folder_is_not_clean(self):
         self.write("site/locked/components/ui/phone-menu.tsx", EDITED)
         folder = self.root / "site" / "locked"

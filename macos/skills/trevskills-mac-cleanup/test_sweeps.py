@@ -535,6 +535,7 @@ class EmptyTrash(unittest.TestCase):
         for p in keep:
             self.assertEqual(p.read_text(), "keep")
 
+    @unittest.skipIf(not hasattr(os, "chflags") or os.geteuid() == 0, "os.chflags is macOS-only and root reads chmod 0 folders")
     def test_empty_trash_unreadable_locked_and_empty(self):
         r = self.sh("--apply")
         self.assertEqual((r.returncode, "Trash is empty, 0.00 GB\n" in r.stdout), (0, True), r.stdout + r.stderr)
@@ -580,6 +581,7 @@ class EmptyTrash(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0)
         self.assertNotIn("is empty", r.stdout)
 
+    @unittest.skipUnless(hasattr(os, "chflags"), "os.chflags is macOS-only")
     def test_empty_trash_log_keeps_earlier_runs(self):
         log = self.home / ".mac-cleanup" / "emptied.log"
         (self.trash / "first.bin").write_bytes(b"x" * 20 * MB)
