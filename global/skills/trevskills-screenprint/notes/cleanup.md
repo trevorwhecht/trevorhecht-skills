@@ -27,6 +27,8 @@ Fold and box as you go: after each size is printed, fold all of that size before
 
 Stack finished shirts right side up. Stacked upside down, every shirt has to be flipped again when folding and stacking.
 
+- To pull shirts out of the dryer bucket so the stack stays right side up: put your arm down the back side of the bucket, the side away from the dryer. Lift the stack out like you're moving a pancake, but keep it upright. Lay your arm down on the bench and shuffle it out from under, so the stack never flips over.
+
 OPEN: the working fold and the final fold, written out.
 OPEN: box labels.
 
