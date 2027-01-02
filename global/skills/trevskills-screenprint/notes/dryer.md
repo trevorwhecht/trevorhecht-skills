@@ -11,6 +11,7 @@ The conveyor dryer: settings, checks, running it, the bin, pallet temperature. E
 - Pallets (boards): aim 130°F, never over 140°F, or the ink dries in the screen (Trevor, 2026-11-23, replacing the old 140 to 150°F). Watch it during multi-color setup, where flashing the same board over and over heats it. Let it cool when it needs it.
 - Cotton tee with water based ink: aim for the ink to read about 370, on any part of the ink (Trevor, 2026-12-27, thinks it is safe). Ink makers want all of the ink past 320°F.
 - Very thin French terry hoodies once read the same as tees, so no dryer change (Trevor, 2026-12-24, "first time ever"): blend tees read a little hotter than most cotton tees, and thin hoodies cooler than most hoodies.
+- Switching from hoodies to shirts, it is really hard to remember to change the dryer temp, so there should be a visual sign for it (Trevor, 2027-01-01).
 
 OPEN: dryer settings by garment and ink (the other garments).
 OPEN: how to use the temp gun.

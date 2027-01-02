@@ -4,6 +4,8 @@
 
 We don't keep the boards super sticky, even when brand new. Some shirts stick to the board a lot less than others, so adjust for the shirt. Bella+Canvas triblend tees need less tack than usual. Heather CVC tees and thin French terry zip hoodies didn't need much stick either. Lane Seven hoodies need extra tack or they lift off. The Cotton Collective tee in vintage black is hard to stick down: use extra sticky boards. If a shirt comes off the board way too easily, restick the board before the next shirt. Little lint balls are still an issue, so make sure the board is clean.
 
+Always rub a shirt after you put it on the board, to make sure it stays in one place. Works for shirts too. It is a way to check how tacky the board is (Trevor, 2027-01-01).
+
 ## Lint
 
 - A big enough lint ball on a gel board shows through the print on a t-shirt. Thick hoodies are usually fine, since the inside fuzz makes its own flat spot; on a thin hoodie a big crater will ruin the print. To find a lint ball, rub your hand over the loaded shirt to feel for a bump. If you can see it, it will cause an issue.
@@ -20,6 +22,7 @@ OPEN: swap or redo the hoodie boards before a hoodie run (lint crater, 2026-12-2
 - We rarely change the pallet tape. Let it ride, but not forever. Old tape gets so linty that matting the glue down with the card just picks the glue back up with the lint, and hoodies start lifting even with fresh ink. Then change the pallet tape. Until you can, lift the screen slowly after each print instead of popping it up fast.
 - Hoodies with no fuzz inside (French terry) go on the gel boards, so you don't have to spray web adhesive and get glue on them. Fuzzy fleece hoodies stay on the hoodie boards.
 - Web adhesive: bad adhesive transfers onto a hoodie. When the nozzle clogs (some brands clog much more often), it sprays concentrated glue instead of a web and that glue sticks to the hoodie no matter what. If the spray doesn't come out as a web, stop and fix or swap the can.
+- Whenever you spray web adhesive for hoodies, always check that the glue is wiped down (Trevor, 2027-01-01).
 
 ## Pellon
 
