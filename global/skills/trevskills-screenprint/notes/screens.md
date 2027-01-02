@@ -28,6 +28,7 @@ OPEN: mesh defaults by ink and role.
 - The shop lights on also means the heater for the screen holder is on (Trevor, 2026-12-27).
 - Coat the shirt side first. He thinks that is standard for all shops (Trevor, 2026-12-27).
 - Set freshly coated screens in the screen box shirt side down (Trevor, 2026-12-27).
+- Keep firm pressure all the way, until you have tilted the scoop coater back and the emulsion is back in the coater and not going to goop out onto everything (Trevor, 2027-01-01).
 
 Exposure time: 24 seconds for the first exposure and for the post exposure (Trevor, 2026-12-27 and 2026-12-31).
 
